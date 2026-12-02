@@ -15,6 +15,13 @@ async function response(path){const r=await fetch(ASSETS+path);if(!r.ok)throw Er
 async function unpack(path){const r=await response(path);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
 function requestRender(){needsRender=true;if(active&&renderer&&!frame&&!rendering&&!document.hidden)frame=requestAnimationFrame(animate);}
+function applyMouseResolution(){
+ const quality=$('mouseRenderQuality');if(!renderer||!quality)return;
+ quality.parentElement.hidden=!cells?.active;
+ const cap=cells?.active&&quality.value==='balanced'?1.25:2;
+ const ratio=Math.min(devicePixelRatio,cap);
+ if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize();}
+}
 function resize(){
   if(!renderer)return;const rect=$('mouseScene').getBoundingClientRect();if(!rect.width||!rect.height)return;
   camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();renderer.setSize(rect.width,rect.height);requestRender();
@@ -145,7 +152,7 @@ async function load(){
   geometry.computeVertexNormals();geometry.computeBoundingSphere();geometry.computeBoundingBox();scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xdbf5ef,0x223c45,2));
   const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,5,4);scene.add(key);const rim=new THREE.DirectionalLight(0x87c8d6,1.2);rim.position.set(-3,1,-2);scene.add(rim);
   mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:THREE.DoubleSide}));applyBrainOpacity(mesh.material,$('mouseBrainOpacity').value);scene.add(mesh);camera=new THREE.PerspectiveCamera(38,1,.01,100);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;$('mouseScene').replaceChildren(renderer.domElement);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;$('mouseScene').replaceChildren(renderer.domElement);
   controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=.1;controls.maxDistance=18;controls.autoRotateSpeed=.5;controls.addEventListener('change',requestRender);
   let down=null;renderer.domElement.addEventListener('pointerdown',event=>{if(event.button===0)down=[event.clientX,event.clientY];});
   renderer.domElement.addEventListener('pointerup',event=>{
@@ -163,10 +170,10 @@ async function load(){
   $('mouseSlice').onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();const rect=$('mouseSlice').getBoundingClientRect();pickSlice({clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2});}};
   reset();setPlane();renderRegionList();showRegionInfo();
   expression=await createMouseExpression(regions,updateGeometry);
-  cells=createMouseCells({scene,template:metadata,regions,expression,onRender:requestRender,onChange({dataOnly=false}={}){if(!dataOnly){applyBrainOpacity(mesh.material,$('mouseBrainOpacity').value);if(cells?.active)mesh.material.depthWrite=false;updateGeometry();}drawSlice();requestRender();}});
+  cells=createMouseCells({scene,template:metadata,regions,expression,onRender:requestRender,onChange({dataOnly=false}={}){if(!dataOnly){applyMouseResolution();applyBrainOpacity(mesh.material,$('mouseBrainOpacity').value);if(cells?.active)mesh.material.depthWrite=false;updateGeometry();}drawSlice();requestRender();}});
   const qualityLabel=el('label','Display quality','mouse-render-quality'),quality=document.createElement('select');quality.id='mouseRenderQuality';qualityLabel.htmlFor=quality.id;
   for(const [value,text] of [['balanced','Balanced'],['high','High resolution']]){const option=el('option',text);option.value=value;quality.append(option);}
-  quality.onchange=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,quality.value==='high'?2:1.25));resize();};qualityLabel.append(quality);$('mouseCellControls').append(qualityLabel);
+  quality.onchange=applyMouseResolution;qualityLabel.append(quality);$('mouseCellControls').append(qualityLabel);applyMouseResolution();
   $('mouseLoading').hidden=true;requestRender();
 }
 export async function showMouse(){
