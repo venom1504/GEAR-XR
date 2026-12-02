@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createMouseCells} from './mouse-cells.js?v=cell-review-3';
+import {createMouseCells} from './mouse-cells.js?v=performance-1';
 import {applyBrainOpacity} from './brain-display.js?v=2';
 import {createMouseExpression} from './mouse-expression.js?v=abc-cells-1';
 import {OrbitControls} from './assets/OrbitControls.js';
@@ -8,15 +8,16 @@ import {planes,voxelOffset,slicePixelToVoxel,regionValues} from './mouse-annotat
 const $=id=>document.getElementById(id),ASSETS='assets/mouse-ccf/';
 let expression,cells;
 let metadata,annotation,volume,labels,regions,parts,renderer,scene,camera,controls,mesh;
-let frame=0,pending,active=false,selected=null,point=null,isolated=false,browseAll=false;
+let frame=0,needsRender=true,rendering=false,pending,active=false,selected=null,point=null,isolated=false,browseAll=false;
 let byValue,byId,baseIndices,faceValues,colors,selectedValues=new Set();
 const selectedSlices={},ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
 async function response(path){const r=await fetch(ASSETS+path);if(!r.ok)throw Error(`Mouse asset unavailable (${r.status})`);return r;}
 async function unpack(path){const r=await response(path);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}
 function el(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
+function requestRender(){needsRender=true;if(active&&renderer&&!frame&&!rendering&&!document.hidden)frame=requestAnimationFrame(animate);}
 function resize(){
   if(!renderer)return;const rect=$('mouseScene').getBoundingClientRect();if(!rect.width||!rect.height)return;
-  camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();renderer.setSize(rect.width,rect.height);
+  camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();renderer.setSize(rect.width,rect.height);requestRender();
 }
 function fit(box){
   resize();const target=box.getCenter(new THREE.Vector3()),radius=box.getSize(new THREE.Vector3()).length()/2;
@@ -28,7 +29,7 @@ function fit(box){
 function reset(){if(!mesh)return;isolated=false;updateGeometry();fit(mesh.geometry.boundingBox);}
 function updateGeometry(){
   if(!mesh)return;
-  mesh.visible=!cells?.active||cells.contextVisible;
+  requestRender();mesh.visible=!cells?.active||cells.contextVisible;
   const index=mesh.geometry.index.array,positions=mesh.geometry.attributes.position.array;
   let indexOffset=0;const box=new THREE.Box3(),v=new THREE.Vector3();
   for(const part of parts){
@@ -121,7 +122,14 @@ function nearestVoxel(world,value){
   }
   return best||byValue.get(value).representative_voxel;
 }
-function animate(){if(!active||!renderer){frame=0;return;}controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(animate);}
+function animate(){
+ frame=0;if(!active||!renderer||document.hidden)return;
+ rendering=true;const moved=controls.update();
+ if(needsRender||moved){renderer.render(scene,camera);needsRender=false;}
+ rendering=false;
+ if(controls.autoRotate||moved)requestRender();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;}else requestRender();});
 async function load(){
   $('mouseLoading').hidden=false;$('mouseLoading').textContent='Loading Allen region labels and anatomical surfaces…';
   [metadata,annotation]=await Promise.all([response('template.json').then(r=>r.json()),response('annotation.json').then(r=>r.json())]);
@@ -137,8 +145,8 @@ async function load(){
   geometry.computeVertexNormals();geometry.computeBoundingSphere();geometry.computeBoundingBox();scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xdbf5ef,0x223c45,2));
   const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,5,4);scene.add(key);const rim=new THREE.DirectionalLight(0x87c8d6,1.2);rim.position.set(-3,1,-2);scene.add(rim);
   mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:THREE.DoubleSide}));applyBrainOpacity(mesh.material,$('mouseBrainOpacity').value);scene.add(mesh);camera=new THREE.PerspectiveCamera(38,1,.01,100);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;$('mouseScene').replaceChildren(renderer.domElement);
-  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=.1;controls.maxDistance=18;controls.autoRotateSpeed=.5;
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;$('mouseScene').replaceChildren(renderer.domElement);
+  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=.1;controls.maxDistance=18;controls.autoRotateSpeed=.5;controls.addEventListener('change',requestRender);
   let down=null;renderer.domElement.addEventListener('pointerdown',event=>{if(event.button===0)down=[event.clientX,event.clientY];});
   renderer.domElement.addEventListener('pointerup',event=>{
     if(!down||Math.hypot(event.clientX-down[0],event.clientY-down[1])>5){down=null;return;}down=null;
@@ -147,19 +155,22 @@ async function load(){
     const hit=ray.intersectObject(mesh,false)[0];if(!hit)return;const value=faceValues[hit.faceIndex];selectRegion(byValue.get(value),nearestVoxel(hit.point,value));
   });
   new ResizeObserver(resize).observe($('mouseScene'));
-  $('mouseBrainOpacity').oninput=()=>{const value=$('mouseBrainOpacity').value;$('mouseBrainOpacityValue').textContent=value+'%';applyBrainOpacity(mesh.material,value);if(cells?.active)mesh.material.depthWrite=false;};
+  $('mouseBrainOpacity').oninput=()=>{const value=$('mouseBrainOpacity').value;$('mouseBrainOpacityValue').textContent=value+'%';applyBrainOpacity(mesh.material,value);if(cells?.active)mesh.material.depthWrite=false;requestRender();};
   $('mouseReset').onclick=reset;$('mouseIsolate').onclick=()=>{if(selected){isolated=!isolated;updateGeometry();if(!isolated)fit(mesh.geometry.boundingBox);}};
-  $('mouseRotate').onclick=()=>{controls.autoRotate=!controls.autoRotate;$('mouseRotate').setAttribute('aria-pressed',String(controls.autoRotate));};
+  $('mouseRotate').onclick=()=>{controls.autoRotate=!controls.autoRotate;$('mouseRotate').setAttribute('aria-pressed',String(controls.autoRotate));requestRender();};
   $('mousePlane').onchange=setPlane;$('mouseSlicePosition').oninput=drawSlice;$('mouseShowLabels').onchange=drawSlice;$('mouseRegionSearch').oninput=renderRegionList;
   $('mouseBrowseRegions').onclick=()=>{browseAll=!browseAll;renderRegionList();};$('mouseSlice').onclick=pickSlice;
   $('mouseSlice').onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();const rect=$('mouseSlice').getBoundingClientRect();pickSlice({clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2});}};
   reset();setPlane();renderRegionList();showRegionInfo();
   expression=await createMouseExpression(regions,updateGeometry);
-  cells=createMouseCells({scene,template:metadata,regions,expression,onChange(){applyBrainOpacity(mesh.material,$('mouseBrainOpacity').value);if(cells?.active)mesh.material.depthWrite=false;updateGeometry();drawSlice();}});
-  $('mouseLoading').hidden=true;if(active&&!frame)animate();
+  cells=createMouseCells({scene,template:metadata,regions,expression,onRender:requestRender,onChange({dataOnly=false}={}){if(!dataOnly){applyBrainOpacity(mesh.material,$('mouseBrainOpacity').value);if(cells?.active)mesh.material.depthWrite=false;updateGeometry();}drawSlice();requestRender();}});
+  const qualityLabel=el('label','Display quality','mouse-render-quality'),quality=document.createElement('select');quality.id='mouseRenderQuality';qualityLabel.htmlFor=quality.id;
+  for(const [value,text] of [['balanced','Balanced'],['high','High resolution']]){const option=el('option',text);option.value=value;quality.append(option);}
+  quality.onchange=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,quality.value==='high'?2:1.25));resize();};qualityLabel.append(quality);$('mouseCellControls').append(qualityLabel);
+  $('mouseLoading').hidden=true;requestRender();
 }
 export async function showMouse(){
   active=true;if(!pending)pending=load().catch(error=>{pending=null;$('mouseLoading').hidden=false;$('mouseLoading').textContent=`Could not open the mouse atlas. ${error.message}`;console.error(error);});
-  await pending;if(renderer&&active){resize();if(!frame)animate();}
+  await pending;if(renderer&&active){resize();requestRender();}
 }
 export function hideMouse(){active=false;if(frame)cancelAnimationFrame(frame);frame=0;}

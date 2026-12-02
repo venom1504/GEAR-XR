@@ -62,3 +62,5 @@ body[data-mouse-mode=cells] #mouseExpression{display:none}
 #mouseCellSectionHelp{font-size:10px;color:#a7c4cc;line-height:1.7}
 label[for=mouseCellMarkerSize]{display:flex;justify-content:space-between;gap:8px}
 #mouseCellMarkerSize{accent-color:#9de8dd;cursor:pointer}
+
+.mouse-render-quality{display:flex;align-items:center;gap:12px;margin:10px 0 0;font-size:10px}.mouse-render-quality select{width:auto;min-width:130px;padding:6px 9px;font-size:10px}

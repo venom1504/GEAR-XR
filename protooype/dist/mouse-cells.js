@@ -5,8 +5,8 @@ const $=id=>document.getElementById(id),BASE='assets/mouse-cells/';
 const count=n=>n.toLocaleString();
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noreferrer';return a;}
-export function createMouseCells({scene,template,regions,expression,onChange}){
- let data,points,pointCloud,shown=[],selected=null,level='class',type=null,mode='anatomy',pending,priorOpacity=null,visibility,voxels,sliceHeads,sliceNext,lastColorLevel,section=null,sectionStats;
+export function createMouseCells({scene,template,regions,expression,onChange,onRender=onChange}){
+ let data,points,pointCloud,shown=[],selected=null,level='class',type=null,mode='anatomy',pending,priorOpacity=null,visibility,voxels,sliceHeads,sliceNext,lastColorLevel,section=null,sectionStats,legendEntries=[];
  const byValue=new Map(regions.map(r=>[r.value,r]));
  const toolbar=$('mouseCellControls'),panel=$('mouseCellsPanel');
  toolbar.replaceChildren(el('span','View data','cell-toolbar-label'));
@@ -68,7 +68,7 @@ export function createMouseCells({scene,template,regions,expression,onChange}){
    const allSections=el('option','All '+data.sections.length+' registered sections');allSections.value='all';sectionSelect.append(allSections);
    data.sections.forEach((name,i)=>{const stat=sectionStats[i],o=el('option',`${name} · ${count(stat.count)} cells`);o.value=String(i);sectionSelect.append(o);});
    sectionSelect.onchange=()=>{section=sectionSelect.value==='all'?null:Number(sectionSelect.value);refresh();if(section!==null){const stat=sectionStats[section];$('mousePlane').value='coronal';$('mousePlane').dispatchEvent(new Event('change'));$('mouseSlicePosition').value=Math.round(stat.sumCoronalVoxel/stat.count);$('mouseSlicePosition').dispatchEvent(new Event('input'));}};
-   markerSize.oninput=()=>{pointCloud.material.size=cellMarkerSettings(markerSize.value).size;markerReadout.textContent=pointCloud.material.size+' px';};contextToggle.onchange=onChange;
+   markerSize.oninput=()=>{pointCloud.material.size=cellMarkerSettings(markerSize.value).size;markerReadout.textContent=pointCloud.material.size+' px';onRender();};contextToggle.onchange=onChange;
    status.textContent=`${data.dataset} · One adult mouse · ${count(points.length)} eligible registered cells · no display sampling`;
    levelSelect.onchange=()=>{level=levelSelect.value;type=null;refresh();};search.oninput=renderLegend;all.onclick=()=>{type=null;search.value='';refresh();};scope.onchange=refresh;
    refresh();
@@ -77,7 +77,7 @@ export function createMouseCells({scene,template,regions,expression,onChange}){
  }
  function values(){return selected&&scope.checked?regionValues(selected):null;}
  function renderLegend(){
-  if(!data)return;const entries=aggregateTypes(data,level,values(),points,section),query=search.value.trim().toLowerCase(),matches=entries.filter(e=>e.name.toLowerCase().includes(query));categories.replaceChildren();
+  if(!data)return;const entries=legendEntries,query=search.value.trim().toLowerCase(),matches=entries.filter(e=>e.name.toLowerCase().includes(query));categories.replaceChildren();
   for(const entry of matches.slice(0,80)){
    const b=el('button');b.type='button';b.setAttribute('aria-pressed',String(type===entry.name));const swatch=el('span',undefined,'cell-type-swatch');swatch.style.background=entry.color;
    b.append(swatch,el('span',entry.name),el('small',count(entry.count)));b.onclick=()=>{type=type===entry.name?null:entry.name;refresh();};categories.append(b);
@@ -98,7 +98,7 @@ export function createMouseCells({scene,template,regions,expression,onChange}){
   summary.textContent=`${selected&&scope.checked?selected.name:'All covered regions'}: ${count(filtered)} source cells${type?' · '+type:''}. ${count(shown.length)} cell centers displayed; ${count(total)} source cells across all types in this scope.`;
   sectionHelp.textContent=section===null?`${data.sections.length} registered coronal sections. Bands and gaps follow source sampling and registration; no cells are filled between sections. Dots mark centers, not cell shapes.`:`${data.sections[section]} · ${count(sectionStats[section].count)} eligible source cells before region/type filters. Registered AP range ${sectionStats[section].minAP.toFixed(3)}–${sectionStats[section].maxAP.toFixed(3)} mm. Sections can be warped, not flat; the 2D slice is centered at this section’s mean position.`;
   if(section!==null)summary.textContent+=' Section: '+data.sections[section]+'.';
-  picked.hidden=true;renderLegend();onChange();
+  legendEntries=entries;picked.hidden=true;renderLegend();onChange({dataOnly:true});
  }
  async function setMode(next){
   mode=next;document.body.dataset.mouseMode=mode;panel.hidden=mode!=='cells';for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===mode));
