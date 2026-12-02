@@ -57,3 +57,7 @@ The About page now describes 3D brain atlases. Its 4K demo removes the opening v
 The mouse viewer adds the Zhuang-ABCA-2 cell-type layer requested by Jing Zhu: registered cell centers, class/subclass/neurotransmitter colors, region filtering, counts and inspectable source confidence. Existing ISH expression remains a separate mode. See `ABC_CELLS.md`.
 
 The cell layer now includes all 1,035,684 eligible labeled, CCF-registered cell centers from Zhuang-ABCA-2 in a verified compact binary payload. It does not use display downsampling. The original metadata, coordinate exclusions, audit results and file schema remain documented in `ABC_CELLS.md` and the in-app methods.
+
+## About page removed
+
+The About landing page and Home links were removed at the team’s request. The prototype now opens directly at the atlas chooser. Old About-page links redirect to the atlas chooser. The archived demonstration video files remain in the repository, but are not loaded by the atlas.

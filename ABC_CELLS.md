@@ -1,0 +1,49 @@
+# ABC Atlas categorical mouse-cell prototype
+
+Jing Zhu requested categorical cell-type annotations in addition to continuous gene expression. This implementation uses the recommended **Zhuang-ABCA-2** specimen, distinct from the pre-existing Allen ISH expression demo. This ABC layer is now available in the production `dist/` viewer as well as the prototype.
+
+Open `index.html#mouse`, select **ABC cell types**, then choose class, subclass or neurotransmitter annotation. Search the legend, click a category, select an anatomical region, or click a 3D cell dot to inspect its source record. Eligible registered cells also appear on anatomical slices (±50 µm slab). The anatomical context becomes transparent and returns to the previous opacity when leaving cell mode.
+
+## Where the cells came from
+
+The [official Zhuang-ABCA-2 description](https://alleninstitute.github.io/abc_atlas_access/descriptions/Zhuang-ABCA-2.html) reports different stages of the same specimen. Its ≈1.9 million total describes the expression-matrix set before cell-type confidence filtering, while its ≈1.2 million metadata set has passed both subclass and cluster label-transfer confidence filters. The prototype starts from that metadata, not the entire expression matrix.
+
+| Stage | Count | Selection owner |
+| --- | ---: | --- |
+| Initial imaging quality control | ≈2.1 million | Source authors |
+| One fractured tissue section removed | ≈2.0 million | Source authors |
+| Alignment/spatial exclusions; expression-matrix set | ≈1.9 million | Source authors |
+| Subclass confidence filtering | ≈1.5 million | Source authors |
+| Further cluster confidence filtering; metadata | ≈1.2 million; **1,227,408 exact CSV rows** | Source authors |
+| Exact-ID join to supplied registered CCF coordinates | **1,056,520** | Prototype |
+| Known, non-background source anatomical label | **1,035,684** | Prototype |
+| Cell centers included in the viewer download | **1,035,684** | No additional display sampling |
+
+Approximate totals are the source authors’ rounded figures; exact totals are counted from the pinned files. Do not subtract rounded figures to infer exact exclusions. The description does not specify numerical confidence cutoffs; the prototype reuses the released metadata subset.
+
+The exact prototype exclusions are **170,888** metadata IDs without matching registered coordinate records and **20,836** joined records with background/unmatched source anatomical labels. It does not additionally select by autism association or expression level. Region/type controls filter the eligible display set. Counts use all eligible records; they are not a living-brain census or a physical density estimate.
+
+This is one adult wild-type male mouse, not human, childhood or autism-specific data. The coronal-section sampling produces visible layers. Points are cell centers, not cell shapes; gaps and the unregistered hemisphere are not filled with invented positions.
+
+The supplied Zeng notebook index links the dedicated Zhuang collection. The shared viewer state resolves to two metadata-colored views (MERSCOPE v1 - Imputed Genes and 10x scRNAseq whole brain), with no gene selected. It is not a Zhuang specimen. The data choice here follows Jing’s explicit Zhuang recommendation, while the two-view link informs the anatomy/categorical-display workflow.
+
+Sources, checksum manifest, coordinate audit, exclusions, limitations, licensing and access plans are in `dist/assets/mouse-cells/methods.html` and `metadata.json`. Source data are CC BY 4.0. The project-wide software license/asset review remains pending; no blanket open-source claim is made for third-party brain assets.
+
+Rebuild:
+
+```
+python scripts/prepare_mouse_cells.py --cache /path/to/external/cache
+npm test
+```
+
+Python dependencies: numpy, pandas, nibabel. Rebuild verifies MD5 against the pinned official manifest and records SHA-256. Registered CCF AP/DV/ML coordinates are transformed to the existing anatomical RAS origin without mirroring. A nearest-25 µm label audit agrees for 92.81% of 10,357 checked cells; source region assignments are preserved for mismatches.
+
+The approximately 30 MB gzip binary uses typed arrays rather than allocating a million JavaScript records. Its schema, SHA-256, excluded-source counts and registration audit are recorded in `metadata.json`; source IDs are retained losslessly. The original sampled JSON artifact remains as a historical download, but the viewer uses the full binary.
+
+## December 2 visualization review
+
+The coordinate audit in `research/abc-atlas/coordinate-audit.json` matched all 1,035,684 included cell IDs, coordinates and region assignments to the original official CCF table. Maximum coordinate roundoff is below 0.000001 mm. The included set has 54 source-section IDs. The registered sections can be warped; distances between their mean AP coordinates are not section thicknesses. Reproduce with `python scripts/audit_mouse_cell_coordinates.py --coordinates /external/cache/coords.csv`.
+
+Cell markers now have round silhouettes, alpha one and depth writes, drawn after the transparent anatomical context. Rear markers no longer blend through front markers. Marker size is adjustable, anatomical context can be hidden, and a recorded-section selector filters the existing records without moving them. Section, region and category counts use the same intersected records. The coronal slice centers on a selected section’s mean position; it does not flatten the section.
+
+Run the optional GPU and browser checks with Playwright available: `GEAR_PLAYWRIGHT=/path/to/playwright node scripts/check_cells_browser.cjs` after serving `dist` at port 8774. The GPU check verifies front/back order independence and round-marker corners in the presence of transparent anatomical context.

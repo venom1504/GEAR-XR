@@ -1,0 +1,403 @@
+{
+  "dataset": "Zhuang-ABCA-2",
+  "source_url": "https://allen-brain-cell-atlas.s3.us-west-2.amazonaws.com/metadata/Zhuang-ABCA-2-CCF/20230830/ccf_coordinates.csv",
+  "source_md5": "43ac7bdd125c068d63f44444b2713b9a",
+  "source_bytes": 89087322,
+  "point_sha256": "3bee3ecc523fa0f28fd8d49dc49a3fdf4b5df5f2539b5c9eab7cfe092c720cd1",
+  "official_coordinate_rows": 1056520,
+  "matched_binary_records": 1035684,
+  "source_coordinate_rows_excluded": 20836,
+  "source_region_assignment_mismatches": 0,
+  "maximum_coordinate_rounding_error_mm_ap_dv_ml": [
+    9.768066409066023e-07,
+    7.383422850892885e-07,
+    7.384033207102902e-07
+  ],
+  "displayed_source_section_count": 54,
+  "ap_section_mean_gap_mm": {
+    "minimum": 0.06741103286056838,
+    "median": 0.18548872472859657,
+    "maximum": 0.5088606847898447
+  },
+  "interpretation": "Section means describe the supplied registered, warped sections. Their differences are not tissue thickness or a guaranteed acquisition interval. No cell locations are moved or interpolated.",
+  "sections": [
+    {
+      "section": "Zhuang-ABCA-2.004",
+      "count": 9691,
+      "mean_ap_mm": 0.5145830481048216,
+      "min_ap_mm": 0.48245999217033386,
+      "max_ap_mm": 0.5226340293884277
+    },
+    {
+      "section": "Zhuang-ABCA-2.005",
+      "count": 10871,
+      "mean_ap_mm": 0.7390210071775493,
+      "min_ap_mm": 0.6844180226325989,
+      "max_ap_mm": 0.7568269968032837
+    },
+    {
+      "section": "Zhuang-ABCA-2.006",
+      "count": 12369,
+      "mean_ap_mm": 0.9631151259740579,
+      "min_ap_mm": 0.883965015411377,
+      "max_ap_mm": 0.9884629845619202
+    },
+    {
+      "section": "Zhuang-ABCA-2.007",
+      "count": 11322,
+      "mean_ap_mm": 1.2142434747074629,
+      "min_ap_mm": 1.1195709705352783,
+      "max_ap_mm": 1.2493120431900024
+    },
+    {
+      "section": "Zhuang-ABCA-2.008",
+      "count": 8821,
+      "mean_ap_mm": 1.4290540318358798,
+      "min_ap_mm": 1.3319380283355713,
+      "max_ap_mm": 1.4733320474624634
+    },
+    {
+      "section": "Zhuang-ABCA-2.009",
+      "count": 11984,
+      "mean_ap_mm": 1.6735091323507962,
+      "min_ap_mm": 1.5728000402450562,
+      "max_ap_mm": 1.715487003326416
+    },
+    {
+      "section": "Zhuang-ABCA-2.010",
+      "count": 10397,
+      "mean_ap_mm": 1.871617540907743,
+      "min_ap_mm": 1.7743779420852661,
+      "max_ap_mm": 1.9205509424209595
+    },
+    {
+      "section": "Zhuang-ABCA-2.011",
+      "count": 11191,
+      "mean_ap_mm": 2.0918732654653174,
+      "min_ap_mm": 1.96902596950531,
+      "max_ap_mm": 2.1388731002807617
+    },
+    {
+      "section": "Zhuang-ABCA-2.012",
+      "count": 8212,
+      "mean_ap_mm": 2.1592842983258858,
+      "min_ap_mm": 2.027811050415039,
+      "max_ap_mm": 2.209182024002075
+    },
+    {
+      "section": "Zhuang-ABCA-2.013",
+      "count": 6261,
+      "mean_ap_mm": 2.279986044599347,
+      "min_ap_mm": 2.1315560340881348,
+      "max_ap_mm": 2.346560001373291
+    },
+    {
+      "section": "Zhuang-ABCA-2.014",
+      "count": 8780,
+      "mean_ap_mm": 2.45550686729253,
+      "min_ap_mm": 2.3218278884887695,
+      "max_ap_mm": 2.524388074874878
+    },
+    {
+      "section": "Zhuang-ABCA-2.015",
+      "count": 8498,
+      "mean_ap_mm": 2.6087900396514483,
+      "min_ap_mm": 2.484774112701416,
+      "max_ap_mm": 2.6770429611206055
+    },
+    {
+      "section": "Zhuang-ABCA-2.016",
+      "count": 10395,
+      "mean_ap_mm": 2.7617608971524663,
+      "min_ap_mm": 2.666093111038208,
+      "max_ap_mm": 2.8331000804901123
+    },
+    {
+      "section": "Zhuang-ABCA-2.017",
+      "count": 9522,
+      "mean_ap_mm": 2.9260406703965,
+      "min_ap_mm": 2.8394761085510254,
+      "max_ap_mm": 3.0004050731658936
+    },
+    {
+      "section": "Zhuang-ABCA-2.018",
+      "count": 8883,
+      "mean_ap_mm": 3.0702873782559745,
+      "min_ap_mm": 2.9955320358276367,
+      "max_ap_mm": 3.1537890434265137
+    },
+    {
+      "section": "Zhuang-ABCA-2.019",
+      "count": 13536,
+      "mean_ap_mm": 3.278544284456165,
+      "min_ap_mm": 3.206146001815796,
+      "max_ap_mm": 3.3626089096069336
+    },
+    {
+      "section": "Zhuang-ABCA-2.020",
+      "count": 13727,
+      "mean_ap_mm": 3.444624485569719,
+      "min_ap_mm": 3.3924050331115723,
+      "max_ap_mm": 3.544351100921631
+    },
+    {
+      "section": "Zhuang-ABCA-2.021",
+      "count": 13887,
+      "mean_ap_mm": 3.627991287893874,
+      "min_ap_mm": 3.5530428886413574,
+      "max_ap_mm": 3.72304105758667
+    },
+    {
+      "section": "Zhuang-ABCA-2.022",
+      "count": 15835,
+      "mean_ap_mm": 3.8783469198026377,
+      "min_ap_mm": 3.770648956298828,
+      "max_ap_mm": 3.9723989963531494
+    },
+    {
+      "section": "Zhuang-ABCA-2.023",
+      "count": 22526,
+      "mean_ap_mm": 4.076908492940384,
+      "min_ap_mm": 3.946868896484375,
+      "max_ap_mm": 4.169302940368652
+    },
+    {
+      "section": "Zhuang-ABCA-2.025",
+      "count": 30020,
+      "mean_ap_mm": 4.515088863979571,
+      "min_ap_mm": 4.337925910949707,
+      "max_ap_mm": 4.614431858062744
+    },
+    {
+      "section": "Zhuang-ABCA-2.026",
+      "count": 21977,
+      "mean_ap_mm": 4.717975678096538,
+      "min_ap_mm": 4.532670021057129,
+      "max_ap_mm": 4.844462871551514
+    },
+    {
+      "section": "Zhuang-ABCA-2.027",
+      "count": 20326,
+      "mean_ap_mm": 4.9059188363121145,
+      "min_ap_mm": 4.708470821380615,
+      "max_ap_mm": 5.046270847320557
+    },
+    {
+      "section": "Zhuang-ABCA-2.028",
+      "count": 29505,
+      "mean_ap_mm": 5.140961204862377,
+      "min_ap_mm": 4.938398838043213,
+      "max_ap_mm": 5.298744201660156
+    },
+    {
+      "section": "Zhuang-ABCA-2.030",
+      "count": 32369,
+      "mean_ap_mm": 5.579399036158335,
+      "min_ap_mm": 5.371657848358154,
+      "max_ap_mm": 5.736559867858887
+    },
+    {
+      "section": "Zhuang-ABCA-2.031",
+      "count": 28458,
+      "mean_ap_mm": 5.723766371173176,
+      "min_ap_mm": 5.521941184997559,
+      "max_ap_mm": 5.894794940948486
+    },
+    {
+      "section": "Zhuang-ABCA-2.032",
+      "count": 22590,
+      "mean_ap_mm": 5.901027279904903,
+      "min_ap_mm": 5.693785190582275,
+      "max_ap_mm": 6.09386682510376
+    },
+    {
+      "section": "Zhuang-ABCA-2.033",
+      "count": 28581,
+      "mean_ap_mm": 6.075567316005447,
+      "min_ap_mm": 5.859344005584717,
+      "max_ap_mm": 6.289597034454346
+    },
+    {
+      "section": "Zhuang-ABCA-2.034",
+      "count": 34866,
+      "mean_ap_mm": 6.215127837915726,
+      "min_ap_mm": 5.992785930633545,
+      "max_ap_mm": 6.454186916351318
+    },
+    {
+      "section": "Zhuang-ABCA-2.035",
+      "count": 19226,
+      "mean_ap_mm": 6.380469932201985,
+      "min_ap_mm": 6.138594150543213,
+      "max_ap_mm": 6.642014026641846
+    },
+    {
+      "section": "Zhuang-ABCA-2.036",
+      "count": 32576,
+      "mean_ap_mm": 6.617619118442821,
+      "min_ap_mm": 6.335597991943359,
+      "max_ap_mm": 6.90133810043335
+    },
+    {
+      "section": "Zhuang-ABCA-2.037",
+      "count": 22963,
+      "mean_ap_mm": 6.824066066484452,
+      "min_ap_mm": 6.505354881286621,
+      "max_ap_mm": 7.125160217285156
+    },
+    {
+      "section": "Zhuang-ABCA-2.039",
+      "count": 35396,
+      "mean_ap_mm": 7.332926751274297,
+      "min_ap_mm": 6.900777816772461,
+      "max_ap_mm": 7.630621910095215
+    },
+    {
+      "section": "Zhuang-ABCA-2.040",
+      "count": 20601,
+      "mean_ap_mm": 7.48289060331098,
+      "min_ap_mm": 7.042858123779297,
+      "max_ap_mm": 7.7981767654418945
+    },
+    {
+      "section": "Zhuang-ABCA-2.041",
+      "count": 30102,
+      "mean_ap_mm": 7.662574967833645,
+      "min_ap_mm": 7.194859981536865,
+      "max_ap_mm": 7.966235160827637
+    },
+    {
+      "section": "Zhuang-ABCA-2.042",
+      "count": 20941,
+      "mean_ap_mm": 7.848063692562241,
+      "min_ap_mm": 7.379820823669434,
+      "max_ap_mm": 8.158052444458008
+    },
+    {
+      "section": "Zhuang-ABCA-2.044",
+      "count": 29036,
+      "mean_ap_mm": 8.217303803545464,
+      "min_ap_mm": 7.729963779449463,
+      "max_ap_mm": 8.484981536865234
+    },
+    {
+      "section": "Zhuang-ABCA-2.045",
+      "count": 28768,
+      "mean_ap_mm": 8.398786587514257,
+      "min_ap_mm": 7.916253089904785,
+      "max_ap_mm": 8.641307830810547
+    },
+    {
+      "section": "Zhuang-ABCA-2.046",
+      "count": 18513,
+      "mean_ap_mm": 8.5749951873987,
+      "min_ap_mm": 8.109901428222656,
+      "max_ap_mm": 8.791131973266602
+    },
+    {
+      "section": "Zhuang-ABCA-2.047",
+      "count": 26567,
+      "mean_ap_mm": 8.756517371473716,
+      "min_ap_mm": 8.309746742248535,
+      "max_ap_mm": 8.934161186218262
+    },
+    {
+      "section": "Zhuang-ABCA-2.048",
+      "count": 15720,
+      "mean_ap_mm": 8.90553314006359,
+      "min_ap_mm": 8.513157844543457,
+      "max_ap_mm": 9.072795867919922
+    },
+    {
+      "section": "Zhuang-ABCA-2.049",
+      "count": 26834,
+      "mean_ap_mm": 9.098028866342188,
+      "min_ap_mm": 8.747218132019043,
+      "max_ap_mm": 9.245222091674805
+    },
+    {
+      "section": "Zhuang-ABCA-2.050",
+      "count": 28026,
+      "mean_ap_mm": 9.288675235203023,
+      "min_ap_mm": 8.977762222290039,
+      "max_ap_mm": 9.434069633483887
+    },
+    {
+      "section": "Zhuang-ABCA-2.051",
+      "count": 16882,
+      "mean_ap_mm": 9.468699125073671,
+      "min_ap_mm": 9.201510429382324,
+      "max_ap_mm": 9.613247871398926
+    },
+    {
+      "section": "Zhuang-ABCA-2.052",
+      "count": 21098,
+      "mean_ap_mm": 9.690982473033312,
+      "min_ap_mm": 9.444761276245117,
+      "max_ap_mm": 9.807692527770996
+    },
+    {
+      "section": "Zhuang-ABCA-2.053",
+      "count": 13966,
+      "mean_ap_mm": 9.880649015245544,
+      "min_ap_mm": 9.661670684814453,
+      "max_ap_mm": 10.00214672088623
+    },
+    {
+      "section": "Zhuang-ABCA-2.054",
+      "count": 22543,
+      "mean_ap_mm": 10.04871405661701,
+      "min_ap_mm": 9.828858375549316,
+      "max_ap_mm": 10.151482582092285
+    },
+    {
+      "section": "Zhuang-ABCA-2.055",
+      "count": 20882,
+      "mean_ap_mm": 10.22862758194392,
+      "min_ap_mm": 10.030204772949219,
+      "max_ap_mm": 10.322225570678711
+    },
+    {
+      "section": "Zhuang-ABCA-2.056",
+      "count": 12260,
+      "mean_ap_mm": 10.376480677932939,
+      "min_ap_mm": 10.208426475524902,
+      "max_ap_mm": 10.471232414245605
+    },
+    {
+      "section": "Zhuang-ABCA-2.057",
+      "count": 22530,
+      "mean_ap_mm": 10.571055953173547,
+      "min_ap_mm": 10.422972679138184,
+      "max_ap_mm": 10.655571937561035
+    },
+    {
+      "section": "Zhuang-ABCA-2.058",
+      "count": 13917,
+      "mean_ap_mm": 10.76017094439642,
+      "min_ap_mm": 10.643508911132812,
+      "max_ap_mm": 10.847345352172852
+    },
+    {
+      "section": "Zhuang-ABCA-2.059",
+      "count": 21977,
+      "mean_ap_mm": 10.949599764217654,
+      "min_ap_mm": 10.86631965637207,
+      "max_ap_mm": 11.021475791931152
+    },
+    {
+      "section": "Zhuang-ABCA-2.060",
+      "count": 16307,
+      "mean_ap_mm": 11.079553718166874,
+      "min_ap_mm": 11.02503490447998,
+      "max_ap_mm": 11.134387969970703
+    },
+    {
+      "section": "Zhuang-ABCA-2.061",
+      "count": 22653,
+      "mean_ap_mm": 11.241346988889317,
+      "min_ap_mm": 11.213895797729492,
+      "max_ap_mm": 11.299214363098145
+    }
+  ]
+}
