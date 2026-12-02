@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createCellExpression} from './mouse-cell-expression.js?v=abc-rna-1';
+import {createCellExpression} from './mouse-cell-expression.js?v=abc-rna-2';
 import {planes,regionValues} from './mouse-annotation-utils.js';
 import {decodeCellPoints,pointAt,aggregateTypes,matchingCellIndices,cellMarkerSettings,roundCellFragment} from './mouse-cells-utils.js?v=cell-review-3';
 const $=id=>document.getElementById(id),BASE='assets/mouse-cells/';

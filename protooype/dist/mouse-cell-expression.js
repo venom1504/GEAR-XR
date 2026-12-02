@@ -26,16 +26,17 @@ export function createCellExpression({cellMetadata,onChange}){
  }
  function renderOptions(){
   if(!metadata)return;const q=search.value.trim().toLowerCase(),matches=metadata.genes.filter(g=>g.symbol.toLowerCase().includes(q));
-  select.replaceChildren();for(const g of matches){const o=el('option',g.symbol);o.value=g.symbol;select.append(o);}select.value=matches.some(g=>g.symbol===gene.symbol)?gene.symbol:'';
-  if(!matches.length){const o=el('option','No packaged genes match');o.value='';select.append(o);}
+  select.replaceChildren();
+  if(!matches.some(g=>g.symbol===gene.symbol)){const current=el('option',`${gene.symbol} · currently selected`);current.value=gene.symbol;select.append(current);}
+  for(const g of matches){const o=el('option',g.symbol);o.value=g.symbol;select.append(o);}select.value=gene.symbol;
   select.disabled=!matches.length;
   const panelMatches=metadata.panel.filter(g=>g.gene_symbol.toLowerCase().includes(q));
-  available.textContent=matches.length?`${matches.length} of ${metadata.genes.length} demo genes shown · ${metadata.matrix_genes} genes measured in the source panel. Met is the only overlap with our 20 human candidates.`:
+  available.textContent=matches.length?`${matches.length} of ${metadata.genes.length} demo genes match · ${metadata.matrix_genes} genes measured in the source panel. Met is the only overlap with our 20 human candidates.${q?' Search filters the list; select a gene to change the display.':''}`:
     panelMatches.length?`Measured in the source panel, but not packaged in this 20-gene demo: ${panelMatches.slice(0,6).map(g=>g.gene_symbol).join(', ')}. The displayed gene remains ${gene.symbol}.`:
     `No matching gene in this mouse's measured panel. Unavailable is not zero; no values are inferred. The displayed gene remains ${gene.symbol}.`;
  }
  async function loadGene(next){
-  const token=++sequence;gene=next;values=null;high.textContent=`${gene.color_max.toFixed(3)}+`;status.textContent=`Loading ${gene.symbol} measured RNA…`;onChange();
+  const token=++sequence;gene=next;values=null;renderOptions();high.textContent=`${gene.color_max.toFixed(3)}+`;status.textContent=`Loading ${gene.symbol} measured RNA…`;onChange();
   try{
    let result=cache.get(next.symbol);
    if(!result){const response=await fetch(BASE+next.file);if(!response.ok)throw Error('Expression HTTP '+response.status);const compressed=await response.arrayBuffer();
@@ -54,6 +55,6 @@ export function createCellExpression({cellMetadata,onChange}){
   bin(index){return values?expressionBin(values[index],gene.color_max):-1;},
   color(index){const bin=this.bin(index);return bin<0?'#7e8991':css[bin];},
   describe(index){return values?`${gene.symbol}: ${values[index].toFixed(6)} · ${metadata.units} (source log2p; not nTPM)`:'Measured RNA unavailable/loading; not a zero value.';},
-  summarize(indices){const s=expressionSummary(values,indices);summary.textContent=s.count?`${s.count.toLocaleString()} cells in current filters · ${s.nonzero.toLocaleString()} with values > 0 · mean ${s.mean.toFixed(4)} log2-normalized RNA. Average is of source log values.`:'No measured values currently loaded in this scope.';}
+  summarize(indices){const s=expressionSummary(values,indices);summary.textContent=!values?'No measured values currently loaded in this scope.':!s.count?'No cells match the current region, section and cell-type filters. Broaden a filter to show measured RNA.':`${s.count.toLocaleString()} cells in current filters · ${s.nonzero.toLocaleString()} with values > 0 · mean ${s.mean.toFixed(4)} log2-normalized RNA. Average is of source log values.`;}
  };
 }
