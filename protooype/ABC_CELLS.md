@@ -2,7 +2,7 @@
 
 Jing Zhu requested categorical cell-type annotations in addition to continuous gene expression. This implementation uses the recommended **Zhuang-ABCA-2** specimen, distinct from the pre-existing Allen ISH expression demo. Production `dist/` is unchanged.
 
-Open `index.html#mouse`, select **ABC cell types**, then choose class, subclass or neurotransmitter annotation. Search the legend, click a category, select an anatomical region, or click a 3D cell dot to inspect its source record. Eligible registered cells also appear on anatomical slices (±50 µm slab). The anatomical context becomes transparent and returns to the previous opacity when leaving cell mode.
+Open `index.html#mouse`, select **ABC cells · types / genes**, then choose class, subclass or neurotransmitter annotation. Search the legend, click a category, select an anatomical region, or click a 3D cell dot to inspect its source record. Eligible registered cells also appear on anatomical slices (±50 µm slab). The anatomical context becomes transparent and returns to the previous opacity when leaving cell mode.
 
 ## Where the cells came from
 
@@ -47,3 +47,14 @@ The coordinate audit in `research/abc-atlas/coordinate-audit.json` matched all 1
 Cell markers now have round silhouettes, alpha one and depth writes, drawn after the transparent anatomical context. Rear markers no longer blend through front markers. Marker size is adjustable, anatomical context can be hidden, and a recorded-section selector filters the existing records without moving them. Section, region and category counts use the same intersected records. The coronal slice centers on a selected section’s mean position; it does not flatten the section.
 
 Run the optional GPU and browser checks with Playwright available: `GEAR_PLAYWRIGHT=/path/to/playwright node scripts/check_cells_browser.cjs` after serving `dist` at port 8774. The GPU check verifies front/back order independence and round-marker corners in the presence of transparent anatomical context.
+
+
+## Measured RNA on the same cells
+
+The ABC cell layer now supports **Color cells by → Measured gene expression**. This uses the official Zhuang-ABCA-2 log2 matrix, version 20230830 (1,915,594 cells × 1,122 genes; normalization metadata `log2p`), not the Human Brain Atlas and not the separate Allen ISH experiments. The matrix MD5 is verified against the pinned manifest. Every displayed cell joins to a source matrix row by its exact cell ID; existing coordinates, exclusions and categories are retained.
+
+The demo packages 20 measured mouse genes: Met, Slc17a7, Slc17a6, Slc32a1, Gad2, Pvalb, Reln, Aqp4, Aldh1l1, Sox10, Cux2, Rorb, Calb1, Calb2, Chat, Th, Slc6a3, Slc6a4, Drd1 and Drd2. **Met is the only overlap with the current 20 human candidate symbols.** These mouse marker/receptor genes are not a replacement autism candidate list. Gene search distinguishes a measured but unpackaged gene from a gene absent from the 1,122-gene panel. Neither is displayed as zero.
+
+One gene file is loaded on demand, SHA-256 checked, and decoded into one float32 per existing cell. At most three arrays are cached. RNA colors use the fixed gene-wide 99th percentile as an upper display limit (falling back to maximum for sparse genes); clipping affects colors only. Clicked values retain source precision. Regional/section/type filters retain the same scale; summaries average source log values. Zero is a recorded matrix value; gray is unavailable/loading. Data are measured RNA from an adult wild-type male mouse, not protein abundance or autism/developmental data.
+
+Rebuild: `python scripts/prepare_mouse_cell_expression.py --cache /tmp/gear-abc` (numpy, h5py). Large source inputs remain outside Git. Derived checksums, source URLs, panel and ranges: `dist/assets/mouse-cell-expression/metadata.json`. Independent source-ID/value fixtures: `research/abc-atlas/expression-verification.json`. Browser checks: `scripts/check_cell_expression_browser.cjs`.

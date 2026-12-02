@@ -1,0 +1,59 @@
+import {decodeExpression,expressionPalette,expressionBin,expressionSummary} from './mouse-cell-expression-utils.js';
+const BASE='assets/mouse-cell-expression/';
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
+export function createCellExpression({cellMetadata,onChange}){
+ const panel=el('section');panel.id='mouseCellGenePanel';panel.className='cell-gene-panel';panel.hidden=true;
+ const heading=el('h3','Measured gene expression · same ABC cells');
+ const searchLabel=el('label','Search the measured gene panel'),search=el('input');search.id='mouseCellGeneSearch';search.type='search';search.placeholder='e.g. Met, Pvalb, Aqp4';searchLabel.htmlFor=search.id;
+ const label=el('label','Gene to color'),select=el('select');select.id='mouseCellGene';label.htmlFor=select.id;
+ const available=el('p');available.id='mouseCellGeneAvailability';
+ const status=el('p','');status.id='mouseCellGeneStatus';status.setAttribute('role','status');
+ const legend=el('div');legend.id='mouseCellGeneScale';const bar=el('div');bar.className='cell-gene-gradient';
+ const endpoints=el('p');endpoints.className='cell-gene-endpoints';const low=el('span','0'),high=el('span');endpoints.append(low,high);legend.append(bar,endpoints);
+ const scaleNote=el('p','Allen log2-normalized RNA. Scale fixed per gene across all included cells; the upper 1% saturates in color. Click a cell for its unchanged numeric value.');
+ const summary=el('p');summary.id='mouseCellGeneSummary';
+ const source=el('a','Measured matrix and processing ↗');source.href='assets/mouse-cells/methods.html#expression';source.target='_blank';source.rel='noreferrer';
+ panel.append(heading,searchLabel,search,label,select,available,status,legend,scaleNote,summary,
+  el('p','These are RNA measurements in one adult wild-type mouse—not protein levels, autism-specific measurements, or data from children. Zero does not prove biological absence.'),source);
+ let metadata,gene,values=null,enabled=false,sequence=0,pendingInit;const cache=new Map();
+ const palette=expressionPalette(),css=palette.map(c=>`rgb(${c.join(',')})`);bar.style.background=`linear-gradient(to right,${[0,64,128,192,255].map(i=>css[i]).join(',')})`;
+ async function init(){
+  if(pendingInit)return pendingInit;
+  pendingInit=(async()=>{const response=await fetch(BASE+'metadata.json');if(!response.ok)throw Error('Expression metadata HTTP '+response.status);metadata=await response.json();
+   if(metadata.cell_point_sha256!==cellMetadata.point_sha256||metadata.included_cells!==cellMetadata.rendered_cells)throw Error('Expression values belong to a different cell release.');
+   gene=metadata.genes.find(g=>g.symbol==='Met')||metadata.genes[0];renderOptions();
+  })().catch(e=>{pendingInit=null;throw e;});return pendingInit;
+ }
+ function renderOptions(){
+  if(!metadata)return;const q=search.value.trim().toLowerCase(),matches=metadata.genes.filter(g=>g.symbol.toLowerCase().includes(q));
+  select.replaceChildren();for(const g of matches){const o=el('option',g.symbol);o.value=g.symbol;select.append(o);}select.value=matches.some(g=>g.symbol===gene.symbol)?gene.symbol:'';
+  if(!matches.length){const o=el('option','No packaged genes match');o.value='';select.append(o);}
+  select.disabled=!matches.length;
+  const panelMatches=metadata.panel.filter(g=>g.gene_symbol.toLowerCase().includes(q));
+  available.textContent=matches.length?`${matches.length} of ${metadata.genes.length} demo genes shown · ${metadata.matrix_genes} genes measured in the source panel. Met is the only overlap with our 20 human candidates.`:
+    panelMatches.length?`Measured in the source panel, but not packaged in this 20-gene demo: ${panelMatches.slice(0,6).map(g=>g.gene_symbol).join(', ')}. The displayed gene remains ${gene.symbol}.`:
+    `No matching gene in this mouse's measured panel. Unavailable is not zero; no values are inferred. The displayed gene remains ${gene.symbol}.`;
+ }
+ async function loadGene(next){
+  const token=++sequence;gene=next;values=null;high.textContent=`${gene.color_max.toFixed(3)}+`;status.textContent=`Loading ${gene.symbol} measured RNA…`;onChange();
+  try{
+   let result=cache.get(next.symbol);
+   if(!result){const response=await fetch(BASE+next.file);if(!response.ok)throw Error('Expression HTTP '+response.status);const compressed=await response.arrayBuffer();
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',compressed)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!==next.sha256)throw Error('Expression checksum mismatch.');
+    const raw=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();result=decodeExpression(raw,metadata.included_cells);
+    if(token!==sequence)return;cache.set(next.symbol,result);if(cache.size>3)cache.delete(cache.keys().next().value);
+   }
+   if(token!==sequence)return;values=result;
+   status.textContent=`${next.symbol} · measured RNA for ${result.length.toLocaleString()} / ${metadata.included_cells.toLocaleString()} displayed-source cells · exact cell-ID join`;
+  }catch(e){if(token!==sequence)return;status.textContent=`${next.symbol} expression unavailable: ${e.message}. Gray dots mean data unavailable, not zero.`;}
+  onChange();
+ }
+ select.onchange=()=>{const next=metadata.genes.find(g=>g.symbol===select.value);if(next)loadGene(next);};search.oninput=renderOptions;
+ return {panel,palette,css,get enabled(){return enabled;},get values(){return values;},get gene(){return gene;},
+  async setEnabled(next){enabled=next;panel.hidden=!next;if(!next){sequence++;return;}try{await init();if(enabled)await loadGene(gene);}catch(e){status.textContent='Expression unavailable: '+e.message;onChange();}},
+  bin(index){return values?expressionBin(values[index],gene.color_max):-1;},
+  color(index){const bin=this.bin(index);return bin<0?'#7e8991':css[bin];},
+  describe(index){return values?`${gene.symbol}: ${values[index].toFixed(6)} · ${metadata.units} (source log2p; not nTPM)`:'Measured RNA unavailable/loading; not a zero value.';},
+  summarize(indices){const s=expressionSummary(values,indices);summary.textContent=s.count?`${s.count.toLocaleString()} cells in current filters · ${s.nonzero.toLocaleString()} with values > 0 · mean ${s.mean.toFixed(4)} log2-normalized RNA. Average is of source log values.`:'No measured values currently loaded in this scope.';}
+ };
+}

@@ -61,3 +61,7 @@ The cell layer now includes all 1,035,684 eligible labeled, CCF-registered cell 
 ## About page removed
 
 The About landing page and Home links were removed at the team’s request. The prototype now opens directly at the atlas chooser. Old About-page links redirect to the atlas chooser. The archived demonstration video files remain in the repository, but are not loaded by the atlas.
+
+## ABC measured RNA
+
+The recommended Zhuang-ABCA-2 specimen now supports measured RNA coloring on the same registered cells, with 20 packaged measured genes, fixed per-gene scales, exact cell-ID joins and source-value inspection. See `ABC_CELLS.md`. This ABC-only feature is also promoted to the main viewer; unrelated human-atlas prototype changes remain isolated.
