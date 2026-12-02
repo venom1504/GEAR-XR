@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createMouseCells} from './mouse-cells.js?v=full-cells-2';
+import {createMouseCells} from './mouse-cells.js?v=cell-review-3';
 import {applyBrainOpacity} from './brain-display.js?v=2';
 import {createMouseExpression} from './mouse-expression.js?v=abc-cells-1';
 import {OrbitControls} from './assets/OrbitControls.js';
@@ -28,6 +28,7 @@ function fit(box){
 function reset(){if(!mesh)return;isolated=false;updateGeometry();fit(mesh.geometry.boundingBox);}
 function updateGeometry(){
   if(!mesh)return;
+  mesh.visible=!cells?.active||cells.contextVisible;
   const index=mesh.geometry.index.array,positions=mesh.geometry.attributes.position.array;
   let indexOffset=0;const box=new THREE.Box3(),v=new THREE.Vector3();
   for(const part of parts){
@@ -46,6 +47,7 @@ function updateGeometry(){
   $('mouseIsolate').disabled=!selected;$('mouseIsolate').setAttribute('aria-pressed',String(isolated));
   $('mouseIsolate').textContent=isolated?'Show whole brain':'Isolate region';
   $('mouseSurfaceLabel').textContent=cells?.active?'ABC Atlas · Zhuang-ABCA-2 · registered cell centers':expression?.active?`${expression.gene} · RNA source-region summaries (earlier boundaries)`:selected?`${selected.abbreviation} · ${selected.name}`:'Allen CCFv3 · labeled anatomy';
+  document.querySelector('.mouse-surface-caption p').textContent=cells?.active?'Recorded coronal sections: gaps and warped layers are retained. Round dots mark cell centers, not cell shapes. Gray is reference anatomy.':'Region surfaces derived from the official annotation at 50 µm. Use slices or region search to explore internal structures.';
   if(isolated&&!box.isEmpty())fit(box);
 }
 function showRegionInfo(message){

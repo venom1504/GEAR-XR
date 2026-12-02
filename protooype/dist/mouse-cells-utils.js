@@ -31,12 +31,29 @@ export function pointAt(points,index){
 export function ccfToRas(point,affine){return affine.slice(0,3).map(row=>row[0]*point[0]+row[1]*point[1]+row[2]*point[2]+row[3]);}
 export function rasToWorld(ras,template){const c=template.display_ras_center_mm,s=template.display_scale_world_units_per_mm;return[(ras[0]-c[0])*s,(ras[2]-c[2])*s,-(ras[1]-c[1])*s];}
 export function ccfToVoxel(ccf,affine,template){const ras=ccfToRas(ccf,affine),a=template.preview_affine_ras_mm;return ras.map((x,i)=>(x-a[i][3])/a[i][i]);}
-export function aggregateTypes(data,level,values=null){
+export function aggregateTypes(data,level,values=null,points=null,section=null){
  const counts=new Map();
+ if(section!==null&&points){
+  for(let i=0;i<points.length;i++){
+   if(points.sections[i]!==section||(values&&!values.has(points.regions[i])))continue;
+   const c=data.clusters[points.clusters[i]],name=c[level]||'Unassigned',entry=counts.get(name)||{name,color:c[level+'_color']||'#99aabb',count:0};entry.count++;counts.set(name,entry);
+  }
+  return [...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+ }
  for(const [value,cluster,n] of data.region_cluster_counts){if(values&&!values.has(value))continue;const c=data.clusters[cluster],name=c[level]||'Unassigned',entry=counts.get(name)||{name,color:c[level+'_color']||'#99aabb',count:0};entry.count+=n;counts.set(name,entry);}
  return [...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
 }
-export function matchingCellIndices(points,clusters,level,type=null,values=null){
+export function matchingCellIndices(points,clusters,level,type=null,values=null,section=null){
  const result=[],packed=!Array.isArray(points);
- for(let i=0;i<points.length;i++){const region=packed?points.regions[i]:points[i][5],cluster=packed?points.clusters[i]:points[i][4];if(values&&!values.has(region))continue;if(type&&(clusters[cluster][level]||'Unassigned')!==type)continue;result.push(i);}return result;
+ for(let i=0;i<points.length;i++){if(section!==null&&(packed?points.sections[i]:points[i][6])!==section)continue;const region=packed?points.regions[i]:points[i][5],cluster=packed?points.clusters[i]:points[i][4];if(values&&!values.has(region))continue;if(type&&(clusters[cluster][level]||'Unassigned')!==type)continue;result.push(i);}return result;
+}
+
+// Alpha-one point sprites write depth: the nearest marker wins at each pixel.
+// Use the transparent queue to draw AFTER the faint anatomical context, without blending cells.
+export function cellMarkerSettings(size=1.5){
+ const value=Number(size),clamped=Number.isFinite(value)?Math.max(.75,Math.min(4,value)):1.5;
+ return {size:clamped,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:1,depthWrite:true,depthTest:true};
+}
+export function roundCellFragment(source){
+ return source.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif (distance(gl_PointCoord, vec2(0.5)) > 0.5) discard;');
 }

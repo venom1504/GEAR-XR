@@ -52,3 +52,13 @@ body[data-atlas="human"] #atlasChooser,body[data-atlas="mouse"] #atlasChooser{di
 body[data-mouse-mode=cells] #mouseExpression{display:none}
 @media(max-width:850px){.mouse-workspace{min-height:530px}.mouse-workspace>.mouse-view{min-height:400px}}
 @media(max-width:600px){.mouse-workspace{flex:none;min-height:550px}.mouse-workspace>.mouse-view{min-height:400px}.cell-mode-buttons button{padding:9px;font-size:10px}.mouse-cell-controls{padding:12px}.mouse-cells-panel{padding:14px}.cell-type-list button{font-size:12px;padding:10px}.cell-type-list{max-height:260px}}
+
+/* Explicit coverage stages and point-display controls. */
+#mouseCellSelectionCriteria{margin:12px 0;padding:12px 0;border-block:1px solid #304852}
+#mouseCellSelectionCriteria summary{font-size:11px;line-height:1.6;color:#b9e5dc}
+#mouseCellSelectionCriteria table{width:100%;border-collapse:collapse;font-size:10px;margin:12px 0;color:#c0d3dc}
+#mouseCellSelectionCriteria td,#mouseCellSelectionCriteria th{padding:8px 4px;border-bottom:1px solid #304852;text-align:left;vertical-align:top}
+#mouseCellSelectionCriteria td:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+#mouseCellSectionHelp{font-size:10px;color:#a7c4cc;line-height:1.7}
+label[for=mouseCellMarkerSize]{display:flex;justify-content:space-between;gap:8px}
+#mouseCellMarkerSize{accent-color:#9de8dd;cursor:pointer}

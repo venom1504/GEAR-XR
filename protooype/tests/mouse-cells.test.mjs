@@ -67,3 +67,18 @@ test('decoder rejects truncated or inconsistent binary assets',()=>{
  assert.throws(()=>decodeCellPoints(buffer.slice(0,buffer.byteLength-4),data));
  assert.throws(()=>decodeCellPoints(buffer,{...data,rendered_cells:data.rendered_cells+1}));
 });
+
+test('recorded-section filters preserve exact cells and intersect taxonomy/region filters',()=>{
+ assert.equal(data.sections.length,54);
+ const section=20,expected=[];
+ for(let i=0;i<data.rendered_cells;i++)if(u16('sections',i)===section)expected.push(i);
+ const indices=matchingCellIndices(points,data.clusters,'class',null,null,section);
+ assert.deepEqual(indices,expected);
+ const categories=aggregateTypes(data,'class',null,points,section);
+ assert.equal(categories.reduce((n,r)=>n+r.count,0),expected.length);
+ const first=pointAt(points,expected[0]),values=new Set([first[5]]),category=data.clusters[first[4]].subclass;
+ const filtered=matchingCellIndices(points,data.clusters,'subclass',category,values,section);
+ assert.ok(filtered.length>0);
+ for(const i of filtered){assert.equal(u16('sections',i),section);assert.equal(u16('regions',i),first[5]);assert.equal(data.clusters[u16('clusters',i)].subclass,category);}
+ assert.equal(aggregateTypes(data,'subclass',values,points,section).find(r=>r.name===category).count,filtered.length);
+});
