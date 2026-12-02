@@ -2,7 +2,7 @@
 
 Jing Zhu requested categorical cell-type annotations in addition to continuous gene expression. This implementation uses the recommended **Zhuang-ABCA-2** specimen, distinct from the pre-existing Allen ISH expression demo. This ABC layer is now available in the production `dist/` viewer as well as the prototype.
 
-Open `index.html#mouse`, select **ABC cells · types / genes**, then choose class, subclass or neurotransmitter annotation. Search the legend, click a category, select an anatomical region, or click a 3D cell dot to inspect its source record. Eligible registered cells also appear on anatomical slices (±50 µm slab). The anatomical context becomes transparent and returns to the previous opacity when leaving cell mode.
+Open `index.html#mouse`, select **ABC cell types**, then choose class, subclass or neurotransmitter annotation. Search the legend, click a category, select an anatomical region, or click a 3D cell dot to inspect its source record. Eligible registered cells also appear on anatomical slices (±50 µm slab). The anatomical context becomes transparent and returns to the previous opacity when leaving cell mode.
 
 ## Where the cells came from
 
@@ -51,7 +51,7 @@ Run the optional GPU and browser checks with Playwright available: `GEAR_PLAYWRI
 
 ## Measured RNA on the same cells
 
-The ABC cell layer now supports **Color cells by → Measured gene expression**. This uses the official Zhuang-ABCA-2 log2 matrix, version 20230830 (1,915,594 cells × 1,122 genes; normalization metadata `log2p`), not the Human Brain Atlas and not the separate Allen ISH experiments. The matrix MD5 is verified against the pinned manifest. Every displayed cell joins to a source matrix row by its exact cell ID; existing coordinates, exclusions and categories are retained.
+Choose **ABC gene expression** above the brain to load measured RNA directly. Its gene selector and continuous legend appear immediately below the selected-region header, before the slice controls. **ABC cell types** opens categorical annotation colors separately; **Allen ISH expression** retains the earlier source-region measurements. This uses the official Zhuang-ABCA-2 log2 matrix, version 20230830 (1,915,594 cells × 1,122 genes; normalization metadata `log2p`), not the Human Brain Atlas and not the separate Allen ISH experiments. The matrix MD5 is verified against the pinned manifest. Every displayed cell joins to a source matrix row by its exact cell ID; existing coordinates, exclusions and categories are retained.
 
 The demo packages 20 measured mouse genes: Met, Slc17a7, Slc17a6, Slc32a1, Gad2, Pvalb, Reln, Aqp4, Aldh1l1, Sox10, Cux2, Rorb, Calb1, Calb2, Chat, Th, Slc6a3, Slc6a4, Drd1 and Drd2. **Met is the only overlap with the current 20 human candidate symbols.** These mouse marker/receptor genes are not a replacement autism candidate list. Gene search distinguishes a measured but unpackaged gene from a gene absent from the 1,122-gene panel. Neither is displayed as zero.
 

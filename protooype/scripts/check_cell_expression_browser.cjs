@@ -3,11 +3,22 @@ const {chromium}=require(process.env.GEAR_PLAYWRIGHT||'playwright'),assert=requi
  const base=process.env.GEAR_QA_URL||'http://127.0.0.1:8775',out=process.env.GEAR_QA_OUTPUT||'/tmp/gear-abc-expression-qa';fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({viewport:{width:1600,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'/index.html#mouse');await page.locator('#mouseModecells').click();
+ await page.goto(base+'/index.html#mouse');
+ await page.getByRole('button',{name:'ABC gene expression',exact:true}).click();
+ // Switching away during the first ABC download must not reopen the RNA controls later.
+ await page.locator('#mouseModeanatomy').click();
  await page.waitForFunction(()=>document.querySelector('#mouseCellCounts')?.textContent.includes('1,035,684'),null,{timeout:120000});
- assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);
- await page.selectOption('#mouseCellLevel','gene');
+ assert.equal(await page.evaluate(()=>document.body.dataset.mouseMode),'anatomy');
+ assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);assert.equal(await page.locator('#mouseRenderQuality').isVisible(),false);
+ await page.getByRole('button',{name:'ABC gene expression',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus')?.textContent.includes('Met · measured RNA'),null,{timeout:30000});
+ assert.equal(await page.locator('#mouseModegenes').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('#mouseModecells').getAttribute('aria-pressed'),'false');
+ assert.equal(await page.locator('#mouseCellLevel').isVisible(),false);assert.equal(await page.locator('#mouseRenderQuality').isVisible(),true);
+ assert.equal(await page.locator('#mouseModeexpression').innerText(),'Allen ISH expression');
+ assert.ok(await page.locator('#mouseCellGenePanel').evaluate(e=>Boolean(e.closest('.mouse-slices'))&&Boolean(e.compareDocumentPosition(document.querySelector('#mousePlane'))&Node.DOCUMENT_POSITION_FOLLOWING)),'ABC gene controls precede slice controls in the right sidebar');
+ const geneBox=await page.locator('#mouseCellGene').boundingBox(),scaleBox=await page.locator('#mouseCellGeneScale').boundingBox();
+ assert.ok(geneBox.y>=0&&geneBox.y+geneBox.height<1100,'gene selector is immediately in view');assert.ok(scaleBox.y>=0&&scaleBox.y+scaleBox.height<1100,'expression scale is immediately in view');
  assert.equal(await page.locator('#mouseCellGene option').count(),20);assert.match(await page.locator('#mouseCellGeneStatus').innerText(),/1,035,684 \/ 1,035,684/);
  await page.locator('#mouseCellGeneSearch').fill('Pvalb');assert.equal(await page.locator('#mouseCellGene').inputValue(),'Met');
  assert.match(await page.locator('#mouseCellGene option:checked').innerText(),/currently selected/);assert.match(await page.locator('#mouseCellGeneStatus').innerText(),/^Met/);
@@ -20,7 +31,7 @@ const {chromium}=require(process.env.GEAR_PLAYWRIGHT||'playwright'),assert=requi
  await page.locator('#mouseCellGeneSearch').fill('');await page.selectOption('#mouseCellGene','Slc17a7');
  await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Slc17a7 · measured RNA'));
  const scale=await page.locator('#mouseCellGeneScale').innerText();
- const rnaSlice=await page.locator('#mouseSlice').evaluate(e=>e.toDataURL());await page.selectOption('#mouseCellLevel','class');const categorySlice=await page.locator('#mouseSlice').evaluate(e=>e.toDataURL());assert.notEqual(rnaSlice,categorySlice,'slice RNA colors differ from categories');await page.selectOption('#mouseCellLevel','gene');await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Slc17a7 · measured RNA'));
+ const rnaSlice=await page.locator('#mouseSlice').evaluate(e=>e.toDataURL());await page.getByRole('button',{name:'ABC cell types',exact:true}).click();assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);assert.equal(await page.locator('#mouseCellLevel').isVisible(),true);const categorySlice=await page.locator('#mouseSlice').evaluate(e=>e.toDataURL());assert.notEqual(rnaSlice,categorySlice,'slice RNA colors differ from categories');await page.locator('#mouseModegenes').click();await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Slc17a7 · measured RNA'));
  // Read a real picked cell and independently match its numeric value to the source-aligned file.
  await page.locator('#mouseScene').scrollIntoViewIfNeeded();const box=await page.locator('#mouseScene canvas').boundingBox();let found=false;
  for(const [x,y]of Array.from({length:49},(_,i)=>[.25+(i%7)*.08,.25+Math.floor(i/7)*.08])){await page.mouse.click(box.x+x*box.width,box.y+y*box.height);if(await page.locator('#mouseCellDetails').isVisible()&&Number((await page.locator('#mouseCellDetails').innerText()).match(/Slc17a7: ([\d.]+)/)?.[1])>0){found=true;break;}}
@@ -43,13 +54,17 @@ const {chromium}=require(process.env.GEAR_PLAYWRIGHT||'playwright'),assert=requi
  await page.selectOption('#mouseCellGene','Pvalb');await page.selectOption('#mouseCellGene','Aqp4');
  await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Aqp4 · measured RNA'));
  await page.waitForTimeout(500);assert.match(await page.locator('#mouseCellGeneStatus').innerText(),/^Aqp4/);
- await page.selectOption('#mouseCellLevel','class');assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);
- await page.selectOption('#mouseCellLevel','gene');await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Aqp4 · measured RNA'));
+ await page.locator('#mouseModecells').click();assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);
+ await page.locator('#mouseModegenes').click();await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Aqp4 · measured RNA'));
+ // The last of several rapid data-mode clicks must determine the visible controls.
+ await page.locator('#mouseModegenes').click();await page.locator('#mouseModecells').click();await page.locator('#mouseModeanatomy').click();
+ assert.equal(await page.evaluate(()=>document.body.dataset.mouseMode),'anatomy');assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);assert.equal(await page.locator('#mouseRenderQuality').isVisible(),false);
+ await page.locator('#mouseModegenes').click();await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Aqp4 · measured RNA'));
  await page.setViewportSize({width:390,height:900});await page.locator('#mouseCellGenePanel').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  // A failed download must not retain the previous gene's colors or show a fabricated zero.
  await page.route('**/mouse-cell-expression/Drd2.f32.gz',r=>r.abort());await page.selectOption('#mouseCellGene','Drd2');
  await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.includes('Gray dots mean data unavailable'));
  assert.match(await page.locator('#mouseCellGeneSummary').innerText(),/No measured values/);
  await page.locator('#mouseModeexpression').click();assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);await page.selectOption('#mouseGene','Tbr1');assert.match(await page.locator('#mouseExpressionStatus').innerText(),/Tbr1/);
- assert.deepEqual(errors,[]);await browser.close();console.log('PASS measured ABC RNA: loading, source alignment, filters, scale, races, missing-data state, mobile and original ISH.');
+ assert.deepEqual(errors,[]);await browser.close();console.log('PASS measured ABC RNA: one-click access, top sidebar controls, mode races, source alignment, filters, scale, missing-data state, mobile and original ISH.');
 })().catch(e=>{console.error(e);process.exit(1)});

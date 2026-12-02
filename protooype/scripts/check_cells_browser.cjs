@@ -3,7 +3,12 @@ const {chromium}=require(process.env.GEAR_PLAYWRIGHT||'playwright'),assert=requi
 (async()=>{
  const base=process.env.GEAR_QA_URL||'http://127.0.0.1:8774',out=process.env.GEAR_QA_OUTPUT||'/tmp/gear-cell-review-qa';fs.mkdirSync(out,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1600,height:1100},deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'/index.html#mouse');await page.locator('#mouseModecells').click();await page.waitForFunction(()=>document.querySelector('#mouseCellCounts')?.textContent.includes('cell centers displayed'),null,{timeout:120000});
+ await page.goto(base+'/index.html#mouse');await page.getByRole('button',{name:'ABC gene expression',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus')?.textContent.startsWith('Met · measured RNA'),null,{timeout:120000});
+ assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),true);assert.equal(await page.locator('#mouseCellLevel').isVisible(),false);
+ await page.getByRole('button',{name:'ABC cell types',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#mouseCellCounts')?.textContent.includes('cell centers displayed'),null,{timeout:120000});
+ assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);assert.equal(await page.locator('#mouseCellLevel').isVisible(),true);assert.equal(await page.locator('#mouseRenderQuality').isVisible(),true);
+ assert.equal(await page.evaluate(()=>document.body.dataset.mouseMode),'cells');
  assert.match(await page.locator('#mouseCellCounts').innerText(),/1,035,684 source cells/);
  // Actual GPU regression: center must show the nearer red point, regardless of vertex order.
  const gpu=await page.evaluate(async()=>{
@@ -31,7 +36,7 @@ const {chromium}=require(process.env.GEAR_PLAYWRIGHT||'playwright'),assert=requi
  const box=await page.locator('#mouseScene canvas').boundingBox();let found=false;for(const [x,y]of [[.5,.48],[.5,.55],[.45,.5],[.6,.5],[.4,.6],[.5,.6]]){await page.mouse.click(box.x+x*box.width,box.y+y*box.height);if(await page.locator('#mouseCellDetails').isVisible()){found=true;break;}}assert.ok(found,'Cell picking still works');
  await page.selectOption('#mouseCellLevel','subclass');await page.locator('#mouseCellSearch').fill('Pvalb');await page.locator('#mouseCellLegend button').first().click();await page.locator('#mouseRegionSearch').fill('Isocortex');await page.locator('#mouseRegionList button').first().click();assert.match(await page.locator('#mouseCellCounts').innerText(),/5,862 source cells/);
  await page.selectOption('#mouseCellSection','20');console.log('Combined section/region/type',await page.locator('#mouseCellCounts').innerText());
- await page.locator('#mouseModeexpression').click();assert.equal(await page.locator('#mouseBrainOpacity').inputValue(),'78');assert.ok(await page.locator('#mouseExpressionColors').isChecked());await page.selectOption('#mouseGene','Tbr1');assert.match(await page.locator('#mouseExpressionStatus').innerText(),/Tbr1/);
+ await page.getByRole('button',{name:'Allen ISH expression',exact:true}).click();assert.equal(await page.locator('#mouseRenderQuality').isVisible(),false);assert.equal(await page.locator('#mouseCellGenePanel').isVisible(),false);assert.equal(await page.locator('#mouseBrainOpacity').inputValue(),'78');assert.ok(await page.locator('#mouseExpressionColors').isChecked());await page.selectOption('#mouseGene','Tbr1');assert.match(await page.locator('#mouseExpressionStatus').innerText(),/Tbr1/);
  await page.locator('#mouseModeanatomy').click();assert.equal(await page.locator('#mouseExpressionColors').isChecked(),false);await page.selectOption('#atlasSelect','human');await page.waitForFunction(()=>document.querySelector('#humanAllenGene'));
  await page.selectOption('#atlasSelect','mouse');await page.locator('#mouseModecells').click();await page.setViewportSize({width:390,height:900});await page.locator('#mouseCellSection').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:out+'/mobile-controls.png'});
  assert.deepEqual(errors,[]);await browser.close();console.log('PASS cell review UI checks.');

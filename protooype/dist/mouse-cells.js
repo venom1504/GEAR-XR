@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createCellExpression} from './mouse-cell-expression.js?v=abc-rna-2';
+import {createCellExpression} from './mouse-cell-expression.js?v=abc-access-1';
 import {planes,regionValues} from './mouse-annotation-utils.js';
 import {decodeCellPoints,pointAt,aggregateTypes,matchingCellIndices,cellMarkerSettings,roundCellFragment} from './mouse-cells-utils.js?v=cell-review-3';
 const $=id=>document.getElementById(id),BASE='assets/mouse-cells/';
@@ -9,16 +9,20 @@ function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel=
 export function createMouseCells({scene,template,regions,expression,onChange,onRender=onChange}){
  let data,points,pointCloud,shown=[],selected=null,level='class',type=null,mode='anatomy',pending,priorOpacity=null,visibility,voxels,sliceHeads,sliceNext,lastColorLevel,section=null,sectionStats,legendEntries=[],cellExpression,colorKind='category';
  const byValue=new Map(regions.map(r=>[r.value,r]));
+ const abcActive=()=>mode==='cells'||mode==='genes';let modeRequest=0;
+ const geneHost=el('div');geneHost.id='mouseGeneQuickPanel';geneHost.hidden=true;geneHost.append(el('p','Loading ABC measured gene expression…'));
+ ($('mouseRegionInfo').closest('.mouse-region-header')||$('mouseRegionInfo')).after(geneHost);
+ const panelTitle=el('h2','ABC cell types');
  const toolbar=$('mouseCellControls'),panel=$('mouseCellsPanel');
  toolbar.replaceChildren(el('span','View data','cell-toolbar-label'));
  const group=el('div',undefined,'cell-mode-buttons');group.setAttribute('role','group');group.setAttribute('aria-label','Mouse data display');
  const buttons=new Map();
- for(const [value,label] of [['anatomy','Anatomy'],['expression','ISH expression'],['cells','ABC cells · types / genes']]){const b=el('button',label);b.type='button';b.id='mouseMode'+value;b.setAttribute('aria-pressed',String(value===mode));b.onclick=()=>setMode(value);buttons.set(value,b);group.append(b);}
- const help=el('p','Anatomical region colors. Select ABC cell types to show registered MERFISH cell locations.','cell-mode-help');toolbar.append(group,help);
+ for(const [value,label] of [['anatomy','Anatomy'],['genes','ABC gene expression'],['cells','ABC cell types'],['expression','Allen ISH expression']]){const b=el('button',label);b.type='button';b.id='mouseMode'+value;b.setAttribute('aria-pressed',String(value===mode));b.onclick=()=>setMode(value);buttons.set(value,b);group.append(b);}
+ const help=el('p','Choose ABC gene expression for measured RNA, or ABC cell types for categorical annotations.','cell-mode-help');toolbar.append(group,help);
  panel.hidden=true;
  const status=el('p','Select ABC cell types to load the dataset.');status.id='mouseCellsStatus';status.setAttribute('role','status');panel.append(status);
  const levelLabel=el('label','Color cells by'),levelSelect=el('select');levelSelect.id='mouseCellLevel';levelLabel.htmlFor=levelSelect.id;
- for(const [value,label] of [['class','Cell class · broad groups'],['subclass','Cell subclass · finer types'],['neurotransmitter','Neurotransmitter annotation'],['gene','Measured gene expression · continuous']]){const o=el('option',label);o.value=value;levelSelect.append(o);}
+ for(const [value,label] of [['class','Cell class · broad groups'],['subclass','Cell subclass · finer types'],['neurotransmitter','Neurotransmitter annotation']]){const o=el('option',label);o.value=value;levelSelect.append(o);}
  const searchLabel=el('label','Find a cell type'),search=el('input');search.id='mouseCellSearch';search.type='search';search.placeholder='e.g. Astro, Pvalb, Glut…';searchLabel.htmlFor=search.id;
  const scopeLabel=el('label',undefined,'mouse-overlay-toggle'),scope=el('input');scope.type='checkbox';scope.id='mouseCellsRegionOnly';scope.checked=true;scope.disabled=true;scopeLabel.append(scope,document.createTextNode('Limit cells to selected brain region'));
  const all=el('button','Show all cell types','cell-reset');all.id='mouseCellReset';all.type='button';
@@ -57,9 +61,10 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
    geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(points.length*3),3));geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(points.length),1));geometry.computeBoundingSphere();
    const material=new THREE.PointsMaterial(cellMarkerSettings());
    material.onBeforeCompile=shader=>{shader.fragmentShader=roundCellFragment(shader.fragmentShader);};material.customProgramCacheKey=()=> 'round-depth-cells-v1';
-   pointCloud=new THREE.Points(geometry,material);pointCloud.renderOrder=2;pointCloud.visible=mode==='cells';scene.add(pointCloud);
+   pointCloud=new THREE.Points(geometry,material);pointCloud.renderOrder=2;pointCloud.visible=abcActive();scene.add(pointCloud);
    cellExpression=createCellExpression({cellMetadata:data,onChange(){lastColorLevel=null;refresh();}});
-   panel.replaceChildren(el('div','ABC ATLAS / ZHUANG-ABCA-2','eyebrow'),el('h2','Cell types & measured RNA'),status,note,selection,sectionLabel,sectionSelect,sectionHelp,markerLabel,markerSize,contextLabel,scopeLabel,levelLabel,levelSelect,cellExpression.panel,searchLabel,search,all,summary,categories,picked,details);
+   geneHost.replaceChildren(cellExpression.panel);syncModeControls();
+   panel.replaceChildren(el('div','ABC ATLAS / ZHUANG-ABCA-2','eyebrow'),panelTitle,status,note,selection,sectionLabel,sectionSelect,sectionHelp,markerLabel,markerSize,contextLabel,scopeLabel,levelLabel,levelSelect,searchLabel,search,all,summary,categories,picked,details);
    details.append(el('p','Common label abbreviations: Glut = glutamatergic, Gaba = GABAergic, NN = non-neuronal, Astro = astrocyte, Oligo = oligodendrocyte, OPC = oligodendrocyte precursor. These are annotation labels, not autism diagnoses.'),el('p','Choose categorical cell-type colors or measured gene-expression colors on the same Zhuang-ABCA-2 cells. Each dot marks a cell center, not its shape. The separate ISH mode comes from other specimens.'),el('p',`${data.dataset} · ${data.donors.length} adult wild-type ${data.donor_sex.join('/')} mouse. Metadata ${data.sources.cells.version}; CCF coordinates ${data.sources.coords.version}; taxonomy ${data.sources.taxonomy.version}.`),el('p',`${count(data.metadata_cells)} source metadata cells; ${count(data.joined_registered_cells)} join to CCF coordinates; ${count(data.labeled_registered_cells)} have a known non-background atlas label. ${count(data.metadata_without_registered_coordinates)} metadata cells without registered coordinates and ${count(data.background_or_unmatched_cells)} background/unmatched registered cells are excluded.`),el('p',data.sampling),el('p','The source authors filtered metadata by label-transfer confidence. Each selected cell shows its source subclass and cluster confidence. These are assignment scores, not disease probabilities. Categories use the WMB transcriptomic taxonomy; the neurotransmitter label describes an annotation, not a directly measured release event.'));
    for(const text of data.limitations)details.append(el('p',text));
    details.append(link('Official dataset ↗',data.source_url),document.createTextNode(' · '),link('Allen tutorial ↗',data.tutorial_url),document.createTextNode(' · '),link('Zhang et al. (2023) ↗',data.paper_url),el('p','Data: CC BY 4.0. Derived browser data and reproducible processing are available below.'),link('Metadata, counts & source checksums',BASE+'metadata.json'),document.createTextNode(' · '),link('Download all eligible cell records (binary)',BASE+data.point_file),document.createTextNode(' · '),link('Methods & access plans','assets/mouse-cells/methods.html'));
@@ -72,7 +77,7 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
    sectionSelect.onchange=()=>{section=sectionSelect.value==='all'?null:Number(sectionSelect.value);refresh();if(section!==null){const stat=sectionStats[section];$('mousePlane').value='coronal';$('mousePlane').dispatchEvent(new Event('change'));$('mouseSlicePosition').value=Math.round(stat.sumCoronalVoxel/stat.count);$('mouseSlicePosition').dispatchEvent(new Event('input'));}};
    markerSize.oninput=()=>{pointCloud.material.size=cellMarkerSettings(markerSize.value).size;markerReadout.textContent=pointCloud.material.size+' px';onRender();};contextToggle.onchange=onChange;
    status.textContent=`${data.dataset} · One adult mouse · ${count(points.length)} eligible registered cells · no display sampling`;
-   levelSelect.onchange=()=>{colorKind=levelSelect.value==='gene'?'gene':'category';if(colorKind==='category'){level=levelSelect.value;type=null;}lastColorLevel=null;cellExpression.setEnabled(colorKind==='gene');refresh();};search.oninput=renderLegend;all.onclick=()=>{type=null;search.value='';refresh();};scope.onchange=refresh;
+   levelSelect.onchange=()=>{level=levelSelect.value;type=null;lastColorLevel=null;refresh();};search.oninput=renderLegend;all.onclick=()=>{type=null;search.value='';refresh();};scope.onchange=refresh;
    refresh();
   })().catch(error=>{pending=null;status.textContent=`Cell annotations unavailable: ${error.message}. Anatomy and ISH expression remain available.`;throw error;});
   return pending;
@@ -105,23 +110,41 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
   note.textContent=colorKind==='gene'?'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.':'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
   legendEntries=entries;picked.hidden=true;renderLegend();onChange({dataOnly:true});
  }
+ function syncModeControls(){
+  panel.hidden=!abcActive();geneHost.hidden=mode!=='genes';
+  levelLabel.hidden=mode!=='cells';levelSelect.hidden=mode!=='cells';
+  panelTitle.textContent=mode==='genes'?'Cell filters & source information':'ABC cell types';
+  panel.setAttribute('aria-label',mode==='genes'?'ABC cell filters and source information':'ABC Atlas cell types');
+  for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===mode));
+ }
  async function setMode(next){
-  mode=next;document.body.dataset.mouseMode=mode;panel.hidden=mode!=='cells';for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===mode));
-  if(mode==='cells'&&priorOpacity===null){priorOpacity=$('mouseBrainOpacity').value;$('mouseBrainOpacity').value=20;}
-  if(mode!=='cells'&&priorOpacity!==null){$('mouseBrainOpacity').value=priorOpacity;priorOpacity=null;}
+  const request=++modeRequest;mode=next;colorKind=mode==='genes'?'gene':'category';lastColorLevel=null;
+  document.body.dataset.mouseMode=mode;syncModeControls();
+  if(abcActive()&&priorOpacity===null){priorOpacity=$('mouseBrainOpacity').value;$('mouseBrainOpacity').value=20;}
+  if(!abcActive()&&priorOpacity!==null){$('mouseBrainOpacity').value=priorOpacity;priorOpacity=null;}
   $('mouseBrainOpacityValue').textContent=$('mouseBrainOpacity').value+'%';
-  expression?.setActive(mode==='expression');if(pointCloud)pointCloud.visible=mode==='cells';
-  document.querySelector('.mouse-view-heading .eyebrow').textContent=mode==='cells'?'CLICK A CELL DOT FOR ITS ANNOTATION':'CLICK A REGION TO IDENTIFY IT';
-  help.textContent=mode==='cells'?'Zhuang-ABCA-2 MERFISH · Choose cell-type colors or measured gene expression below. Click a dot for source details.':mode==='expression'?'Continuous regional RNA signal · Allen ISH · Different specimens from the ABC cell layer.':'Anatomical region colors · Allen CCFv3 reference.';
-  onChange();if(mode==='cells')try{await load();}catch(error){console.error(error);}
+  expression?.setActive(mode==='expression');if(pointCloud)pointCloud.visible=abcActive();
+  if(mode!=='genes')cellExpression?.setEnabled(false);
+  document.querySelector('.mouse-view-heading .eyebrow').textContent=mode==='genes'?'CLICK A CELL DOT FOR ITS RNA VALUE':mode==='cells'?'CLICK A CELL DOT FOR ITS ANNOTATION':'CLICK A REGION TO IDENTIFY IT';
+  help.textContent=mode==='genes'?'Measured RNA · Zhuang-ABCA-2 MERFISH. Choose a gene at the top of the right panel.':mode==='cells'?'Cell-type categories · Zhuang-ABCA-2 MERFISH. Click a dot for its source annotation.':mode==='expression'?'Earlier Allen ISH experiments · regional RNA summaries from separate specimens.':'Anatomical region colors · Allen CCFv3 reference.';
+  if(mode==='genes'){
+   geneHost.parentElement.scrollTop=0;
+   if(window.innerWidth<=850)geneHost.scrollIntoView({block:'start',behavior:'smooth'});
+  }
+  onChange();if(!abcActive())return;
+  try{
+   await load();if(request!==modeRequest)return;
+   if(mode==='genes')await cellExpression.setEnabled(true);
+   if(request===modeRequest)refresh();
+  }catch(error){if(request===modeRequest&&mode==='genes')geneHost.replaceChildren(el('p','ABC expression unavailable: '+error.message));console.error(error);}
  }
  $('mouseExpressionColors')?.addEventListener('change',event=>{setMode(event.target.checked?'expression':'anatomy');});
  function showCell(p,index){
   const c=data.clusters[p[4]];picked.hidden=false;picked.replaceChildren(el('h3',c.subclass),el('p',`${c.class} · ${c.neurotransmitter||'Unassigned transmitter'}`),el('p',`Cluster: ${c.cluster}`),el('p',`Source region: ${byValue.get(p[5])?.name||p[5]} · Section ${data.sections[p[6]]}`),el('p',`Subclass confidence ${p[7].toFixed(4)} · Cluster confidence ${p[8].toFixed(4)} · High-quality transfer: ${p[9]?'yes':'no'}`),el('p',`CCF (AP, DV, ML): ${p.slice(1,4).map(x=>x.toFixed(4)).join(', ')} mm`),el('p',`Source cell ID: ${p[0]}`));if(colorKind==='gene')picked.append(el('p',cellExpression.describe(index)));picked.scrollIntoView({block:'nearest',behavior:'smooth'});
  }
- return {get active(){return mode==='cells';},get contextVisible(){return contextToggle.checked;},setMode,setRegion(region){selected=region;scope.disabled=!region;if(data)refresh();},pick(ray){if(mode!=='cells'||!pointCloud)return false;ray.params.Points.threshold=.008;const hit=ray.intersectObject(pointCloud,false)[0];if(!hit)return false;showCell(pointAt(points,hit.index),hit.index);return true;},
+ return {get active(){return abcActive();},get contextVisible(){return contextToggle.checked;},setMode,setRegion(region){selected=region;scope.disabled=!region;if(data)refresh();},pick(ray){if(!abcActive()||!pointCloud)return false;ray.params.Points.threshold=.008;const hit=ray.intersectObject(pointCloud,false)[0];if(!hit)return false;showCell(pointAt(points,hit.index),hit.index);return true;},
  drawSlice(context,plane,index){
-  if(mode!=='cells'||!pointCloud)return;const view=planes[plane],shape=template.preview_dimensions;
+  if(!abcActive()||!pointCloud)return;const view=planes[plane],shape=template.preview_dimensions;
   for(let bucket=Math.max(0,index-1);bucket<=Math.min(shape[view.axis]-1,index+1);bucket++)for(let i=sliceHeads[view.axis][bucket];i!==-1;i=sliceNext[view.axis][i]){
    const o=i*3;if(!visibility[i]||Math.abs(voxels[o+view.axis]-index)>1)continue;context.fillStyle=colorKind==='gene'?cellExpression.color(i):data.clusters[points.clusters[i]][level+'_color']||'#99aabb';context.beginPath();context.arc(voxels[o+view.u],shape[view.v]-1-voxels[o+view.v],.65,0,Math.PI*2);context.fill();
   }

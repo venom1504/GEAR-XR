@@ -3,18 +3,18 @@ const BASE='assets/mouse-cell-expression/';
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
 export function createCellExpression({cellMetadata,onChange}){
  const panel=el('section');panel.id='mouseCellGenePanel';panel.className='cell-gene-panel';panel.hidden=true;
- const heading=el('h3','Measured gene expression · same ABC cells');
+ const heading=el('h3','ABC gene expression'),specimen=el('p','Zhuang-ABCA-2 · adult mouse · measured RNA');
  const searchLabel=el('label','Search the measured gene panel'),search=el('input');search.id='mouseCellGeneSearch';search.type='search';search.placeholder='e.g. Met, Pvalb, Aqp4';searchLabel.htmlFor=search.id;
  const label=el('label','Gene to color'),select=el('select');select.id='mouseCellGene';label.htmlFor=select.id;
  const available=el('p');available.id='mouseCellGeneAvailability';
  const status=el('p','');status.id='mouseCellGeneStatus';status.setAttribute('role','status');
  const legend=el('div');legend.id='mouseCellGeneScale';const bar=el('div');bar.className='cell-gene-gradient';
  const endpoints=el('p');endpoints.className='cell-gene-endpoints';const low=el('span','0'),high=el('span');endpoints.append(low,high);legend.append(bar,endpoints);
- const scaleNote=el('p','Allen log2-normalized RNA. Scale fixed per gene across all included cells; the upper 1% saturates in color. Click a cell for its unchanged numeric value.');
+ const scaleNote=el('p','Allen log2-normalized RNA · scale fixed per gene. The upper 1% saturates in color; click a cell for its numeric value.');
  const summary=el('p');summary.id='mouseCellGeneSummary';
  const source=el('a','Measured matrix and processing ↗');source.href='assets/mouse-cells/methods.html#expression';source.target='_blank';source.rel='noreferrer';
- panel.append(heading,searchLabel,search,label,select,available,status,legend,scaleNote,summary,
-  el('p','These are RNA measurements in one adult wild-type mouse—not protein levels, autism-specific measurements, or data from children. Zero does not prove biological absence.'),source);
+ const details=el('details');details.append(el('summary','Dataset & measurement details'),el('p','These are RNA measurements in one adult wild-type mouse—not protein levels, autism-specific measurements, or data from children. Zero does not prove biological absence.'),source);
+ panel.append(heading,specimen,label,select,legend,scaleNote,status,searchLabel,search,available,summary,details);
  let metadata,gene,values=null,enabled=false,sequence=0,pendingInit;const cache=new Map();
  const palette=expressionPalette(),css=palette.map(c=>`rgb(${c.join(',')})`);bar.style.background=`linear-gradient(to right,${[0,64,128,192,255].map(i=>css[i]).join(',')})`;
  async function init(){

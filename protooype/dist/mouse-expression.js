@@ -7,7 +7,7 @@ export async function createMouseExpression(regions,onChange){
   try{
     const response=await fetch('assets/mouse-expression/expression.json');if(!response.ok)throw Error(`HTTP ${response.status}`);
     const data=await response.json();let gene=data.genes[0],experiment=gene.experiments[0],selected=null,maximum=0;
-    panel.replaceChildren(element('div','ADULT MOUSE / RNA DEMO'),element('h2','Explore gene expression'));
+    panel.replaceChildren(element('div','ALLEN MOUSE BRAIN ATLAS / ISH'),element('h2','Allen ISH expression'));
     const geneLabel=element('label','Mouse gene'),geneSelect=element('select','');geneSelect.id='mouseGene';geneLabel.htmlFor=geneSelect.id;
     for(const g of data.genes){const o=element('option',g.gene+' · '+g.name);o.value=g.gene;geneSelect.append(o);}
     const expLabel=element('label','Allen experiment'),expSelect=element('select','');expSelect.id='mouseExperiment';expLabel.htmlFor=expSelect.id;
