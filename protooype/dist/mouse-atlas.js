@@ -119,7 +119,9 @@ function updateGeometry() {
     const included = !isolated || selectedValues.has(part.value),
       highlight = !selected || selectedValues.has(part.value);
     const color = new THREE.Color(
-      cells?.active ? '#dedede' : expression?.colorForRegion(byValue.get(part.value)) || '#d8d8d8',
+      cells?.active
+        ? '#dedede'
+        : expression?.colorForRegion(byValue.get(part.value)) || byValue.get(part.value).color,
     );
     if (!expression?.active && selected && !highlight) color.multiplyScalar(0.6);
     if (!expression?.active && selected && highlight) color.lerp(new THREE.Color('#ffffff'), 0.28);
