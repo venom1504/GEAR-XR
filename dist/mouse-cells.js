@@ -59,7 +59,7 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
   if(pending)return pending;
   pending=(async()=>{
    progress('metadata');await yieldToPage();status.textContent='Loading official Zhuang-ABCA-2 cell annotations…';
-   const response=await fetch(BASE+'metadata.json');if(!response.ok)throw Error(`Metadata HTTP ${response.status}`);data=await response.json();
+   const response=await fetch(BASE+'metadata.json?v=abc-loading-1');if(!response.ok)throw Error(`Metadata HTTP ${response.status}`);data=await response.json();
    const r=await fetch(BASE+data.point_file);if(!r.ok)throw Error(`Cell positions HTTP ${r.status}`);
    const compressed=await readMeasuredStream(r.body,data.point_compressed_bytes,(done,total)=>progress('download',done,total));
    progress('verify');await yieldToPage();
