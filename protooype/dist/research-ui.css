@@ -592,3 +592,18 @@ td {
 .abc-loading {
   background: #000;
 }
+
+/* Source tissue image: preserve the full section and its original stain colors. */
+.human-card-art {
+  background: #fafafa;
+  height: 240px;
+}
+.human-card-art img {
+  object-fit: contain;
+}
+.atlas-image-caption {
+  padding: 10px 20px 0;
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.5;
+}
