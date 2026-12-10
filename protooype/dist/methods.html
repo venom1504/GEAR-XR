@@ -11,254 +11,557 @@
         background: #10191f;
         color: #e0e7eb;
       }
+      * {
+        box-sizing: border-box;
+      }
       body {
-        max-width: 850px;
-        margin: 0 auto;
-        padding: 32px 24px 72px;
-        font-size: 16px;
-        line-height: 1.65;
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.55;
       }
       a {
-        color: #a8cddf;
+        color: #afd0e1;
         text-underline-offset: 3px;
       }
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid #afd0e1;
+        outline-offset: 4px;
+      }
+      .layout {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 48px;
+        padding: 36px 28px 64px;
+      }
       nav {
+        position: sticky;
+        top: 28px;
+        align-self: start;
         display: flex;
-        gap: 12px 24px;
-        flex-wrap: wrap;
-        border-bottom: 1px solid #34424c;
-        padding-bottom: 20px;
+        flex-direction: column;
+        gap: 14px;
+        font-size: 14px;
+      }
+      nav a {
+        text-decoration: none;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      .home {
+        margin-bottom: 18px;
+        color: #e0e7eb;
+      }
+      main {
+        min-width: 0;
       }
       h1 {
-        font-size: 32px;
+        font-size: 30px;
         line-height: 1.2;
-        margin-top: 38px;
+        font-weight: 600;
+        margin: 0 0 10px;
       }
       h2 {
-        font-size: 23px;
-        margin-top: 44px;
+        font-size: 21px;
+        line-height: 1.3;
+        font-weight: 600;
+        margin: 0 0 12px;
       }
       h3 {
-        font-size: 18px;
-        margin-bottom: 6px;
+        font-size: 16px;
+        margin: 22px 0 8px;
       }
-      p,
-      li {
-        max-width: 76ch;
+      p {
+        margin: 8px 0 14px;
       }
-      li {
-        margin-bottom: 12px;
+      .lead {
+        color: #b2c2cc;
+        margin-bottom: 26px;
       }
       section {
-        scroll-margin-top: 24px;
+        padding: 26px 0;
+        border-top: 1px solid #34424c;
+        scroll-margin-top: 20px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        margin: 14px 0;
+      }
+      th,
+      td {
+        padding: 11px 10px 11px 0;
+        vertical-align: top;
+        text-align: left;
+        border-bottom: 1px solid #2a3842;
+      }
+      th {
+        font-weight: 600;
+        color: #b4c6d1;
+      }
+      td:last-child,
+      th:last-child {
+        padding-right: 0;
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 26px;
+        margin: 14px 0 18px;
+      }
+      .facts div {
+        min-width: 110px;
+      }
+      .facts dt {
+        font-size: 13px;
+        color: #a6b9c5;
+      }
+      .facts dd {
+        font-size: 22px;
+        font-weight: 500;
+        margin: 2px 0 0;
+        font-variant-numeric: tabular-nums;
+      }
+      details {
+        border-top: 1px solid #2a3842;
+      }
+      details:last-child {
+        border-bottom: 1px solid #2a3842;
+      }
+      summary {
+        padding: 13px 0;
+        cursor: pointer;
+        font-weight: 500;
+      }
+      .detail-body {
+        padding: 0 0 14px 18px;
+        color: #c0ced6;
+      }
+      ul,
+      ol {
+        padding-left: 20px;
+        margin: 8px 0 14px;
+      }
+      li {
+        margin: 8px 0;
+      }
+      .links {
+        display: flex;
+        gap: 8px 20px;
+        flex-wrap: wrap;
+        margin: 16px 0 4px;
+        font-size: 14px;
       }
       .formula {
-        border-left: 3px solid #a8cddf;
-        padding: 8px 18px;
+        padding: 12px 14px;
+        border-left: 2px solid #91b7cd;
+        background: #16232c;
       }
       footer {
-        margin-top: 40px;
-        padding-top: 20px;
+        color: #a6b9c5;
+        font-size: 13px;
         border-top: 1px solid #34424c;
+        padding-top: 20px;
+      }
+      @media (max-width: 760px) {
+        .layout {
+          display: block;
+          padding: 22px 18px 40px;
+        }
+        nav {
+          position: static;
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 10px 18px;
+          padding-bottom: 20px;
+          margin-bottom: 22px;
+          border-bottom: 1px solid #34424c;
+        }
+        .home {
+          width: 100%;
+          margin-bottom: 3px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        section {
+          padding: 22px 0;
+        }
+        table {
+          font-size: 13px;
+        }
+        th,
+        td {
+          padding: 10px 8px 10px 0;
+          overflow-wrap: anywhere;
+        }
+        .facts {
+          gap: 12px 20px;
+        }
+        .facts dd {
+          font-size: 20px;
+        }
+        .detail-body {
+          padding-left: 8px;
+        }
       }
     </style>
   </head>
   <body>
-    <nav aria-label="Methods navigation">
-      <a href="./">Atlas home</a><a href="#human">Human data</a><a href="#mouse">Mouse data</a
-      ><a href="#limitations">Limitations</a><a href="#references">References</a>
-    </nav>
-    <h1>Methods and references</h1>
-    <p>
-      GEAR-XR brings reference anatomy, regional RNA measurements, protein structures and spatial
-      cell data into one viewer. Each view identifies its source and measurement unit.
-    </p>
-    <section id="human">
-      <h2>Human cortex</h2>
-      <p>
-        The cortical surface comes from BigBrain, with DKT anatomical parcels. Regional measurements
-        from the Human Protein Atlas (HPA) are matched to parcels by anatomical name. The mint
-        highlight marks the selected parcel. The home-page preview is a screenshot of this anatomy.
-      </p>
-      <h3>Regional candidates</h3>
-      <p>
-        The candidate list compares 20 selected autism-associated genes. Genes qualify with SFARI
-        evidence level 1 (High Confidence) or 2 (Strong Candidate), a regional mean of at least 1
-        nTPM, and at least 1.25-fold regional enrichment. Up to three qualifying genes are shown,
-        ordered by enrichment, then regional mean, then gene symbol.
-      </p>
-      <p class="formula">
-        Regional enrichment = mean RNA across mapped source areas ÷ mean RNA across the other unique
-        source areas in the same study.
-      </p>
-      <p>
-        nTPM means normalized transcripts per million, a measure of RNA abundance. The HPA brain and
-        prefrontal studies are calculated separately. The default postcentral example makes the
-        distinction between RNA abundance and relative enrichment visible in TBR1's evidence table.
-      </p>
-      <h3>Proteins and networks</h3>
-      <p>
-        Protein models show the supplied Cα backbone coordinates. Experimental models link to their
-        structure record; predicted models use AlphaFold confidence colors. Residues below
-        confidence 50 are hidden by default; a checkbox shows the full chain. Framing follows the
-        displayed residues. HPA protein staining is reported separately from RNA. The optional
-        network filter uses categories from Arnett et al. (2021), Table 1; a gene may belong to
-        several categories.
-      </p>
-      <p>
-        <a href="assets/expression-methods.html">Detailed HPA sources and anatomical crosswalk</a> ·
-        <a href="assets/regional-ranking-methods.html">Ranking specification</a> ·
-        <a href="assets/expression-evidence.csv" download>Source measurements (CSV)</a> ·
-        <a href="assets/regional-ranking.json" download>Rankings and genetic evidence (JSON)</a>
-      </p>
-    </section>
-    <section id="mouse">
-      <h2>Allen mouse atlas</h2>
-      <p>
-        Allen CCF anatomy supplies the reference surface, labeled regions and anatomical slices.
-        These provide the shared coordinate frame for the mouse views.
-      </p>
-      <h3>ABC cells and measured RNA</h3>
-      <p>
-        The ABC view uses Zhuang-ABCA-2, one adult mouse. Cell-type colors come from the published
-        transcriptomic taxonomy. The RNA option colors these same registered cells by measured
-        expression for 20 available genes from the 1,122-gene MERFISH panel. Its continuous legend
-        reports the expression units; categorical colors identify cell types.
-      </p>
-      <p>
-        The downloadable metadata contain 1,227,408 cells; 1,056,520 join to the supplied CCF
-        coordinates, and 1,035,684 have a known non-background region. The viewer uses those
-        eligible cells across 54 registered sections. Display quality changes the rendering
-        resolution. All eligible cell records remain in the dataset; region, section and cell-type
-        filters determine which cells are shown.
-      </p>
-      <p>
-        The source's 1.9-million-cell expression matrix precedes its confidence filtering for
-        cell-type metadata. Registration coverage and tissue-section gaps remain visible. The gray
-        surface shows reference anatomy around the measured cells.
-      </p>
-      <h3>Separate ISH experiments</h3>
-      <p>
-        The Allen in situ hybridization (ISH) view uses expression-energy grids from individual
-        experiments. The experiment selector identifies each source record. ISH grids and ABC
-        single-cell measurements have different units and specimens.
-      </p>
-      <p>
-        <a href="assets/mouse-cells/methods.html">ABC processing, coverage and provenance</a> ·
-        <a href="assets/mouse-cells/metadata.json" download>ABC metadata and source checksums</a> ·
-        <a href="https://alleninstitute.github.io/abc_atlas_access/descriptions/Zhuang-ABCA-2.html"
-          >Official Zhuang-ABCA-2 data description</a
-        >
-      </p>
-    </section>
-    <section id="limitations">
-      <h2>Limitations</h2>
-      <ul>
-        <li>
-          <strong>Interpretation.</strong> Reference expression describes where RNA was measured. It
-          does not establish an autism-specific change, a cause of autism or a diagnosis. These
-          adult reference data do not supply a childhood developmental trajectory.
-        </li>
-        <li>
-          <strong>Human sampling.</strong> Rankings use source-area summaries with equal area
-          weights. Sample counts and uncertainty are not incorporated. Left and right parcels share
-          the same expression evidence; anatomical-name matching does not register measurements to
-          the displayed specimen.
-        </li>
-        <li>
-          <strong>Ranking scope.</strong> The top three are drawn from the 20 selected genes. The
-          1.25-fold cutoff is a descriptive display choice rather than a significance test. Broader
-          or related anatomical matches can give several parcels the same values.
-        </li>
-        <li>
-          <strong>Measurements.</strong> RNA, protein staining and independent protein structures
-          answer different questions. A protein model shows structure, not the amount or location of
-          protein in this brain. Missing measurements remain unavailable rather than being treated
-          as zero.
-        </li>
-        <li>
-          <strong>Mouse coverage.</strong> The registered ABC subset has uneven, partly unilateral
-          coverage. Points mark cell centers; section gaps are retained without interpolation or
-          mirroring. Regional counts describe this dataset rather than total cell populations.
-        </li>
-        <li>
-          <strong>Cell labels.</strong> Transcriptomic labels depend on the source taxonomy and
-          label-transfer confidence. They are not direct measurements of cell function. ABC and ISH
-          color scales should be interpreted within their respective datasets.
-        </li>
-      </ul>
-    </section>
-    <section id="references">
-      <h2>References</h2>
-      <ol>
-        <li>
-          Amunts et al. (2013). BigBrain: An ultrahigh-resolution 3D human brain model.
-          <em>Science</em>.
-          <a href="https://doi.org/10.1126/science.1235381">doi:10.1126/science.1235381</a>.
-          <a href="https://www.bigbrainproject.org/">BigBrain project</a>.
-        </li>
-        <li>
-          Klein and Tourville (2012). 101 labeled brain images and a consistent human cortical
-          labeling protocol. <em>Frontiers in Neuroscience</em>.
-          <a href="https://doi.org/10.3389/fnins.2012.00171">doi:10.3389/fnins.2012.00171</a>.
-          <a href="assets/ATLAS_REFERENCES.txt">Surface atlas and registration credits</a>.
-        </li>
-        <li>
-          Sjöstedt et al. (2020). An atlas of the protein-coding genes in the human, pig, and mouse
-          brain. <em>Science</em>.
-          <a href="https://doi.org/10.1126/science.aay5947">doi:10.1126/science.aay5947</a>.
-          <a href="https://www.proteinatlas.org/humanproteome/brain">Human Protein Atlas</a>.
-        </li>
-        <li>
-          Zhong et al. (2022).
-          <a href="https://doi.org/10.1073/pnas.2123146119"
-            >Human prefrontal cortex transcriptome study, doi:10.1073/pnas.2123146119</a
-          >. <em>PNAS</em>.
-        </li>
-        <li>
-          SFARI Gene.
-          <a href="https://gene.sfari.org/database/human-gene/">Human gene evidence table</a>. The
-          ranking uses the archived October 28, 2026 snapshot, identified in the downloadable
-          ranking file.
-        </li>
-        <li>
-          Arnett et al. (2021). Article-network categories, Table 1.
-          <em>Journal of Neurodevelopmental Disorders</em>.
-          <a href="https://doi.org/10.1186/s11689-021-09371-4">doi:10.1186/s11689-021-09371-4</a>.
-        </li>
-        <li>
-          Allen Institute.
-          <a
-            href="https://alleninstitute.github.io/abc_atlas_access/descriptions/Allen-CCF-2020.html"
-            >Allen Mouse Common Coordinate Framework</a
-          >
-          and <a href="https://mouse.brain-map.org/">Allen Mouse Brain Atlas</a>.
-        </li>
-        <li>
-          Zhang et al. (2023). A molecularly defined and spatially resolved cell atlas of the whole
-          mouse brain. <em>Nature</em>.
-          <a href="https://doi.org/10.1038/s41586-023-06808-9">doi:10.1038/s41586-023-06808-9</a>.
-          <a
-            href="https://alleninstitute.github.io/abc_atlas_access/notebooks/zhuang_merfish_tutorial.html"
-            >ABC data-access notebook</a
-          >.
-        </li>
-      </ol>
-      <p>
-        Individual protein structure records are linked in the selected protein's source details.
-      </p>
-    </section>
-    <footer>
-      <p>
-        Datasets retain their original terms:
-        <a href="assets/BIGBRAIN_LICENSE.txt">BigBrain license</a>,
-        <a href="assets/ATLAS_REFERENCES.txt">surface-atlas credits</a>,
-        <a href="assets/expression-methods.html">HPA attribution</a> and
-        <a href="https://alleninstitute.github.io/abc_atlas_access/descriptions/Zhuang-ABCA-2.html"
-          >ABC data license (CC BY 4.0)</a
-        >.
-      </p>
-      <a href="./">Return to atlas home</a>
-    </footer>
+    <div class="layout">
+      <nav aria-label="Methods navigation">
+        <a class="home" href="./">← Back to atlas</a><a href="#overview">Data overview</a
+        ><a href="#human">Human cortex</a><a href="#mouse">Mouse atlas</a
+        ><a href="#limitations">Limitations</a><a href="#references">References</a>
+      </nav>
+      <main>
+        <h1>Methods and references</h1>
+        <p class="lead">Sources, measurements and processing used in the viewer.</p>
+        <section id="overview" aria-labelledby="overview-title">
+          <h2 id="overview-title">What each view shows</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">View</th>
+                <th scope="col">Source</th>
+                <th scope="col">Readout</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Human cortex</th>
+                <td>BigBrain + DKT; HPA</td>
+                <td>Regional RNA · nTPM</td>
+              </tr>
+              <tr>
+                <th scope="row">Protein structure</th>
+                <td>Linked structure records</td>
+                <td>Backbone geometry; prediction confidence</td>
+              </tr>
+              <tr>
+                <th scope="row">ABC mouse cells</th>
+                <td>Zhuang-ABCA-2</td>
+                <td>Measured RNA or cell-type categories</td>
+              </tr>
+              <tr>
+                <th scope="row">Allen ISH</th>
+                <td>Separate mouse experiments</td>
+                <td>Regional expression energy</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section id="human">
+          <h2>Human cortex</h2>
+          <p>
+            Mint marks the selected region. HPA RNA measurements are linked to DKT parcels by
+            anatomical name.
+          </p>
+          <details>
+            <summary>How the top three genes are chosen</summary>
+            <div class="detail-body">
+              <p class="formula">
+                Enrichment = mean RNA in mapped areas ÷ mean RNA in other areas of the same study.
+              </p>
+              <ul>
+                <li>Compare the 20 selected autism-associated genes.</li>
+                <li>Require SFARI level 1 or 2, a regional mean ≥1 nTPM and enrichment ≥1.25×.</li>
+                <li>
+                  Rank by enrichment, then regional mean, then gene symbol. Show up to three
+                  qualifying genes.
+                </li>
+                <li>
+                  Keep HPA brain and prefrontal studies separate. nTPM means normalized transcripts
+                  per million.
+                </li>
+              </ul>
+              <p>
+                Source-area summaries receive equal weights. The cutoff is a descriptive display
+                choice. Sample counts and uncertainty are not incorporated.
+              </p>
+              <div class="links">
+                <a href="assets/regional-ranking-methods.html">Full ranking specification</a
+                ><a href="assets/regional-ranking.json" download>Rankings (JSON)</a>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>Protein models and network filters</summary>
+            <div class="detail-body">
+              <table>
+                <tbody>
+                  <tr>
+                    <th scope="row">Geometry</th>
+                    <td>
+                      Supplied Cα backbone coordinates; each model links to its structure record.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Predictions</th>
+                    <td>
+                      AlphaFold confidence colors. Residues below 50 are hidden by default; the
+                      checkbox shows the full chain. Framing follows the displayed residues.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Protein staining</th>
+                    <td>Separate HPA evidence, reported independently from RNA.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Network filter</th>
+                    <td>Arnett et al. (2021), Table 1. Genes may appear in several categories.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <div class="links">
+            <a href="assets/expression-methods.html">HPA sources and mapping</a
+            ><a href="assets/expression-evidence.csv" download>RNA measurements (CSV)</a>
+          </div>
+        </section>
+        <section id="mouse">
+          <h2>Allen mouse atlas</h2>
+          <p>CCF reference anatomy with registered cells from one adult mouse, Zhuang-ABCA-2.</p>
+          <dl class="facts">
+            <div>
+              <dt>Eligible mapped cells</dt>
+              <dd>1,035,684</dd>
+            </div>
+            <div>
+              <dt>Registered sections</dt>
+              <dd>54</dd>
+            </div>
+            <div>
+              <dt>Demo RNA genes</dt>
+              <dd>20</dd>
+            </div>
+          </dl>
+          <details>
+            <summary>Cell selection and the 1.9-million source count</summary>
+            <div class="detail-body">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Selection stage</th>
+                    <th scope="col">Cells</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Released cell-type metadata</th>
+                    <td>1,227,408</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Matched to CCF coordinates</th>
+                    <td>1,056,520</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Known non-background atlas label</th>
+                    <td>1,035,684</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p>
+                Allen's 1.9-million-cell expression matrix precedes confidence filtering for the
+                released cell-type metadata. This viewer uses the eligible registered subset above.
+              </p>
+              <p>
+                Measured section gaps and uneven coverage are retained. Gray is reference anatomy;
+                dots mark cell centers. Display quality changes rendering resolution. Region,
+                section and cell-type filters determine which cells are shown.
+              </p>
+              <div class="links">
+                <a
+                  href="https://alleninstitute.github.io/abc_atlas_access/descriptions/Zhuang-ABCA-2.html"
+                  >Allen source description</a
+                ><a href="assets/mouse-cells/metadata.json" download>Metadata and checksums</a>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>RNA colors, cell types and ISH measurements</summary>
+            <div class="detail-body">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Mode</th>
+                    <th scope="col">Meaning</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">ABC RNA</th>
+                    <td>
+                      20 measured genes from the 1,122-gene MERFISH panel. A continuous scale colors
+                      the same registered cells.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">ABC cell types</th>
+                    <td>Published transcriptomic taxonomy; colors identify categories.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Allen ISH</th>
+                    <td>
+                      Expression-energy grids from separate experiments and specimens. The
+                      experiment selector identifies the source.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <p>Use the legend for the selected dataset: ABC RNA and ISH have different units.</p>
+            </div>
+          </details>
+          <div class="links">
+            <a href="assets/mouse-cells/methods.html">ABC processing and provenance</a>
+          </div>
+        </section>
+        <section id="limitations">
+          <h2>Interpretation limits</h2>
+          <ul>
+            <li>
+              Adult reference expression, rather than a childhood timeline or an autism case/control
+              comparison.
+            </li>
+            <li>
+              Human measurements are linked by anatomical name; mouse cells use supplied CCF
+              coordinates.
+            </li>
+            <li>RNA, protein staining and protein geometry describe different measurements.</li>
+          </ul>
+          <details>
+            <summary>Sampling, mapping and confidence details</summary>
+            <div class="detail-body">
+              <ul>
+                <li>
+                  <strong>Interpretation.</strong> Reference expression describes where RNA was
+                  measured. It does not establish an autism-specific change, a cause of autism or a
+                  diagnosis. These adult reference data do not supply a childhood developmental
+                  trajectory.
+                </li>
+                <li>
+                  <strong>Human sampling.</strong> Rankings use source-area summaries with equal
+                  area weights. Sample counts and uncertainty are not incorporated. Left and right
+                  parcels share the same expression evidence; anatomical-name matching does not
+                  register measurements to the displayed specimen.
+                </li>
+                <li>
+                  <strong>Ranking scope.</strong> The top three are drawn from the 20 selected
+                  genes. The 1.25-fold cutoff is a descriptive display choice rather than a
+                  significance test. Broader or related anatomical matches can give several parcels
+                  the same values.
+                </li>
+                <li>
+                  <strong>Measurements.</strong> RNA, protein staining and independent protein
+                  structures answer different questions. A protein model shows structure, not the
+                  amount or location of protein in this brain. Missing measurements remain
+                  unavailable rather than being treated as zero.
+                </li>
+                <li>
+                  <strong>Mouse coverage.</strong> The registered ABC subset has uneven, partly
+                  unilateral coverage. Points mark cell centers; section gaps are retained without
+                  interpolation or mirroring. Regional counts describe this dataset rather than
+                  total cell populations.
+                </li>
+                <li>
+                  <strong>Cell labels.</strong> Transcriptomic labels depend on the source taxonomy
+                  and label-transfer confidence. They are not direct measurements of cell function.
+                  ABC and ISH color scales should be interpreted within their respective datasets.
+                </li>
+              </ul>
+            </div>
+          </details>
+        </section>
+        <section id="references">
+          <h2>References and data terms</h2>
+          <details>
+            <summary>View the eight references</summary>
+            <div class="detail-body">
+              <ol>
+                <li>
+                  Amunts et al. (2013). BigBrain: An ultrahigh-resolution 3D human brain model.
+                  <em>Science</em>.
+                  <a href="https://doi.org/10.1126/science.1235381">doi:10.1126/science.1235381</a>.
+                  <a href="https://www.bigbrainproject.org/">BigBrain project</a>.
+                </li>
+                <li>
+                  Klein and Tourville (2012). 101 labeled brain images and a consistent human
+                  cortical labeling protocol. <em>Frontiers in Neuroscience</em>.
+                  <a href="https://doi.org/10.3389/fnins.2012.00171">doi:10.3389/fnins.2012.00171</a
+                  >.
+                  <a href="assets/ATLAS_REFERENCES.txt">Surface atlas and registration credits</a>.
+                </li>
+                <li>
+                  Sjöstedt et al. (2020). An atlas of the protein-coding genes in the human, pig,
+                  and mouse brain. <em>Science</em>.
+                  <a href="https://doi.org/10.1126/science.aay5947">doi:10.1126/science.aay5947</a>.
+                  <a href="https://www.proteinatlas.org/humanproteome/brain">Human Protein Atlas</a
+                  >.
+                </li>
+                <li>
+                  Zhong et al. (2022).
+                  <a href="https://doi.org/10.1073/pnas.2123146119"
+                    >Human prefrontal cortex transcriptome study, doi:10.1073/pnas.2123146119</a
+                  >. <em>PNAS</em>.
+                </li>
+                <li>
+                  SFARI Gene.
+                  <a href="https://gene.sfari.org/database/human-gene/">Human gene evidence table</a
+                  >. The ranking uses the archived October 28, 2026 snapshot, identified in the
+                  downloadable ranking file.
+                </li>
+                <li>
+                  Arnett et al. (2021). Article-network categories, Table 1.
+                  <em>Journal of Neurodevelopmental Disorders</em>.
+                  <a href="https://doi.org/10.1186/s11689-021-09371-4"
+                    >doi:10.1186/s11689-021-09371-4</a
+                  >.
+                </li>
+                <li>
+                  Allen Institute.
+                  <a
+                    href="https://alleninstitute.github.io/abc_atlas_access/descriptions/Allen-CCF-2020.html"
+                    >Allen Mouse Common Coordinate Framework</a
+                  >
+                  and <a href="https://mouse.brain-map.org/">Allen Mouse Brain Atlas</a>.
+                </li>
+                <li>
+                  Zhang et al. (2023). A molecularly defined and spatially resolved cell atlas of
+                  the whole mouse brain. <em>Nature</em>.
+                  <a href="https://doi.org/10.1038/s41586-023-06808-9"
+                    >doi:10.1038/s41586-023-06808-9</a
+                  >.
+                  <a
+                    href="https://alleninstitute.github.io/abc_atlas_access/notebooks/zhuang_merfish_tutorial.html"
+                    >ABC data-access notebook</a
+                  >.
+                </li>
+              </ol>
+              <p>Individual protein records are linked in the selected protein's source details.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Dataset licenses and attribution</summary>
+            <div class="detail-body">
+              <div class="links">
+                <a href="assets/BIGBRAIN_LICENSE.txt">BigBrain license</a
+                ><a href="assets/ATLAS_REFERENCES.txt">Surface-atlas credits</a
+                ><a href="assets/expression-methods.html">HPA attribution</a
+                ><a
+                  href="https://alleninstitute.github.io/abc_atlas_access/descriptions/Zhuang-ABCA-2.html"
+                  >ABC · CC BY 4.0</a
+                >
+              </div>
+            </div>
+          </details>
+        </section>
+        <footer><a href="./">Return to atlas</a></footer>
+      </main>
+    </div>
   </body>
 </html>
