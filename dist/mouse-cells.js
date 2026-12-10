@@ -1,176 +1,715 @@
 import * as THREE from 'three';
-import {readMeasuredStream,prepareBatches,yieldToPage} from './mouse-load-utils.js?v=abc-loading-1';
-import {createCellExpression} from './mouse-cell-expression.js?v=abc-loading-1';
-import {planes,regionValues} from './mouse-annotation-utils.js';
-import {decodeCellPoints,pointAt,aggregateTypes,matchingCellIndices,cellMarkerSettings,roundCellFragment} from './mouse-cells-utils.js?v=cell-review-3';
-const $=id=>document.getElementById(id),BASE='assets/mouse-cells/';
-const count=n=>n.toLocaleString();
-function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
-function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noreferrer';return a;}
-export function createMouseCells({scene,template,regions,expression,onChange,onRender=onChange}){
- let data,points,pointCloud,shown=[],selected=null,level='class',type=null,mode='anatomy',pending,priorOpacity=null,visibility,voxels,sliceHeads,sliceNext,lastColorLevel,section=null,sectionStats,legendEntries=[],cellExpression,colorKind='category';
- const byValue=new Map(regions.map(r=>[r.value,r]));
- const abcActive=()=>mode==='cells'||mode==='genes';let modeRequest=0;
- const geneHost=el('div');geneHost.id='mouseGeneQuickPanel';geneHost.hidden=true;geneHost.append(el('p','Loading ABC measured gene expression…'));
- ($('mouseRegionInfo').closest('.mouse-region-header')||$('mouseRegionInfo')).after(geneHost);
- const panelTitle=el('h2','ABC cell types');
- const toolbar=$('mouseCellControls'),panel=$('mouseCellsPanel');
- toolbar.replaceChildren(el('span','View data','cell-toolbar-label'));
- const group=el('div',undefined,'cell-mode-buttons');group.setAttribute('role','group');group.setAttribute('aria-label','Mouse data display');
- const buttons=new Map();
- for(const [value,label] of [['anatomy','Anatomy'],['genes','ABC gene expression'],['cells','ABC cell types'],['expression','Allen ISH expression']]){const b=el('button',label);b.type='button';b.id='mouseMode'+value;b.setAttribute('aria-pressed',String(value===mode));b.onclick=()=>setMode(value);buttons.set(value,b);group.append(b);}
- const help=el('p','Choose ABC gene expression for measured RNA, or ABC cell types for categorical annotations.','cell-mode-help');toolbar.append(group,help);
- const loading=el('section',undefined,'abc-loading');loading.id='mouseCellLoading';loading.hidden=true;
- const loadingText=el('p');loadingText.id='mouseCellLoadingText';loadingText.setAttribute('role','status');
- const loadingBar=el('progress');loadingBar.id='mouseCellLoadingProgress';loadingBar.setAttribute('aria-labelledby',loadingText.id);
- const loadingNote=el('small','Progress is for the named step, not an estimated total time. The first load includes all eligible cells.');
- const retry=el('button','Retry ABC loading');retry.type='button';retry.hidden=true;retry.onclick=()=>setMode(mode);
- loading.append(loadingText,loadingBar,loadingNote,retry);toolbar.append(loading);
- let loadStage='idle',lastProgressKey='';
- function progress(stage,done=null,total=null){
-  loadStage=stage;loading.hidden=!abcActive()||stage==='ready'||stage==='idle';retry.hidden=stage!=='error';loadingBar.hidden=stage==='error';
-  const names={metadata:'Reading dataset information',download:'Downloading cell data',verify:'Verifying the download',unpack:'Unpacking cell data',validate:'Checking cell records',prepare:'Preparing cell positions',render:'Preparing the 3D display',error:'ABC loading failed'};
-  const measured=total>0&&done!==null,percent=measured?Math.floor(done/total*100):null,key=stage+':'+percent;
-  if(measured){loadingBar.max=total;loadingBar.value=done;}else loadingBar.removeAttribute('value');
-  if(key!==lastProgressKey){
-   const detail=measured?(stage==='prepare'?`${count(done)} / ${count(total)} cells`:`${(done/1048576).toFixed(1)} / ${(total/1048576).toFixed(1)} MB`):'';
-   loadingText.textContent=(names[stage]||stage)+(measured?` · ${percent}% · ${detail}`:'…');lastProgressKey=key;
+import {
+  readMeasuredStream,
+  prepareBatches,
+  yieldToPage,
+} from './mouse-load-utils.js?v=research-ui-1';
+import { createCellExpression } from './mouse-cell-expression.js?v=research-ui-1';
+import { planes, regionValues } from './mouse-annotation-utils.js';
+import {
+  decodeCellPoints,
+  pointAt,
+  aggregateTypes,
+  matchingCellIndices,
+  cellMarkerSettings,
+  roundCellFragment,
+} from './mouse-cells-utils.js?v=cell-review-3';
+const $ = (id) => document.getElementById(id),
+  BASE = 'assets/mouse-cells/';
+const count = (n) => n.toLocaleString();
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function link(text, url) {
+  const a = el('a', text);
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noreferrer';
+  return a;
+}
+export function createMouseCells({
+  scene,
+  template,
+  regions,
+  expression,
+  onChange,
+  onRender = onChange,
+}) {
+  let data,
+    points,
+    pointCloud,
+    shown = [],
+    selected = null,
+    level = 'class',
+    type = null,
+    mode = 'anatomy',
+    pending,
+    priorOpacity = null,
+    visibility,
+    voxels,
+    sliceHeads,
+    sliceNext,
+    lastColorLevel,
+    section = null,
+    sectionStats,
+    legendEntries = [],
+    cellExpression,
+    colorKind = 'category';
+  const byValue = new Map(regions.map((r) => [r.value, r]));
+  const abcActive = () => mode === 'cells' || mode === 'genes';
+  let modeRequest = 0;
+  const geneHost = el('div');
+  geneHost.id = 'mouseGeneQuickPanel';
+  geneHost.hidden = true;
+  geneHost.append(el('p', 'Loading ABC measured gene expression…'));
+  ($('mouseRegionInfo').closest('.mouse-region-header') || $('mouseRegionInfo')).after(geneHost);
+  const panelTitle = el('h2', 'ABC cell types');
+  const toolbar = $('mouseCellControls'),
+    panel = $('mouseCellsPanel');
+  toolbar.replaceChildren(el('span', 'View data', 'cell-toolbar-label'));
+  const group = el('div', undefined, 'cell-mode-buttons');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Mouse data display');
+  const buttons = new Map();
+  for (const [value, label] of [
+    ['anatomy', 'Anatomy'],
+    ['genes', 'ABC gene expression'],
+    ['cells', 'ABC cell types'],
+    ['expression', 'Allen ISH expression'],
+  ]) {
+    const b = el('button', label);
+    b.type = 'button';
+    b.id = 'mouseMode' + value;
+    b.setAttribute('aria-pressed', String(value === mode));
+    b.onclick = () => setMode(value);
+    buttons.set(value, b);
+    group.append(b);
   }
- }
- panel.hidden=true;
- const status=el('p','Select ABC cell types to load the dataset.');status.id='mouseCellsStatus';status.setAttribute('role','status');panel.append(status);
- const levelLabel=el('label','Color cells by'),levelSelect=el('select');levelSelect.id='mouseCellLevel';levelLabel.htmlFor=levelSelect.id;
- for(const [value,label] of [['class','Cell class · broad groups'],['subclass','Cell subclass · finer types'],['neurotransmitter','Neurotransmitter annotation']]){const o=el('option',label);o.value=value;levelSelect.append(o);}
- const searchLabel=el('label','Find a cell type'),search=el('input');search.id='mouseCellSearch';search.type='search';search.placeholder='e.g. Astro, Pvalb, Glut…';searchLabel.htmlFor=search.id;
- const scopeLabel=el('label',undefined,'mouse-overlay-toggle'),scope=el('input');scope.type='checkbox';scope.id='mouseCellsRegionOnly';scope.checked=true;scope.disabled=true;scopeLabel.append(scope,document.createTextNode('Limit cells to selected brain region'));
- const all=el('button','Show all cell types','cell-reset');all.id='mouseCellReset';all.type='button';
- const categories=el('div',undefined,'cell-type-list');categories.id='mouseCellLegend';categories.setAttribute('aria-label','Cell type legend and filters');
- const summary=el('p','');summary.id='mouseCellCounts';summary.setAttribute('aria-live','polite');
- const picked=el('div',undefined,'cell-picked');picked.id='mouseCellDetails';picked.hidden=true;
- const note=el('p','Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.','cell-explanation');
- const details=el('details');details.append(el('summary','Dataset, confidence & limitations'));
- const sectionLabel=el('label','Recorded tissue section'),sectionSelect=el('select');sectionSelect.id='mouseCellSection';sectionLabel.htmlFor=sectionSelect.id;
- const sectionHelp=el('p');sectionHelp.id='mouseCellSectionHelp';
- const markerLabel=el('label','Marker size (display only)'),markerSize=el('input'),markerReadout=el('output','1.5 px');markerSize.id='mouseCellMarkerSize';markerSize.type='range';markerSize.min='.75';markerSize.max='4';markerSize.step='.25';markerSize.value='1.5';markerLabel.htmlFor=markerSize.id;markerLabel.append(markerReadout);
- const contextLabel=el('label',undefined,'mouse-overlay-toggle'),contextToggle=el('input');contextToggle.type='checkbox';contextToggle.id='mouseCellContext';contextToggle.checked=true;contextLabel.append(contextToggle,document.createTextNode('Show anatomical context'));
- const selection=el('details');selection.id='mouseCellSelectionCriteria';selection.append(el('summary','Why 1.9 million in Allen’s source, but 1.04 million here?'));
+  const help = el(
+    'p',
+    'Choose ABC gene expression for measured RNA, or ABC cell types for categorical annotations.',
+    'cell-mode-help',
+  );
+  toolbar.append(group, help);
+  const loading = el('section', undefined, 'abc-loading');
+  loading.id = 'mouseCellLoading';
+  loading.hidden = true;
+  const loadingText = el('p');
+  loadingText.id = 'mouseCellLoadingText';
+  loadingText.setAttribute('role', 'status');
+  const loadingBar = el('progress');
+  loadingBar.id = 'mouseCellLoadingProgress';
+  loadingBar.setAttribute('aria-labelledby', loadingText.id);
+  const loadingNote = el(
+    'small',
+    'Progress is for the named step, not an estimated total time. The first load includes all eligible cells.',
+  );
+  const retry = el('button', 'Retry ABC loading');
+  retry.type = 'button';
+  retry.hidden = true;
+  retry.onclick = () => setMode(mode);
+  loading.append(loadingText, loadingBar, loadingNote, retry);
+  toolbar.append(loading);
+  let loadStage = 'idle',
+    lastProgressKey = '';
+  function progress(stage, done = null, total = null) {
+    loadStage = stage;
+    loading.hidden = !abcActive() || stage === 'ready' || stage === 'idle';
+    retry.hidden = stage !== 'error';
+    loadingBar.hidden = stage === 'error';
+    const names = {
+      metadata: 'Reading dataset information',
+      download: 'Downloading cell data',
+      verify: 'Verifying the download',
+      unpack: 'Unpacking cell data',
+      validate: 'Checking cell records',
+      prepare: 'Preparing cell positions',
+      render: 'Preparing the 3D display',
+      error: 'ABC loading failed',
+    };
+    const measured = total > 0 && done !== null,
+      percent = measured ? Math.floor((done / total) * 100) : null,
+      key = stage + ':' + percent;
+    if (measured) {
+      loadingBar.max = total;
+      loadingBar.value = done;
+    } else loadingBar.removeAttribute('value');
+    if (key !== lastProgressKey) {
+      const detail = measured
+        ? stage === 'prepare'
+          ? `${count(done)} / ${count(total)} cells`
+          : `${(done / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB`
+        : '';
+      loadingText.textContent =
+        (names[stage] || stage) + (measured ? ` · ${percent}% · ${detail}` : '…');
+      lastProgressKey = key;
+    }
+  }
+  panel.hidden = true;
+  const status = el('p', 'Select ABC cell types to load the dataset.');
+  status.id = 'mouseCellsStatus';
+  status.setAttribute('role', 'status');
+  panel.append(status);
+  const levelLabel = el('label', 'Color cells by'),
+    levelSelect = el('select');
+  levelSelect.id = 'mouseCellLevel';
+  levelLabel.htmlFor = levelSelect.id;
+  for (const [value, label] of [
+    ['class', 'Cell class · broad groups'],
+    ['subclass', 'Cell subclass · finer types'],
+    ['neurotransmitter', 'Neurotransmitter annotation'],
+  ]) {
+    const o = el('option', label);
+    o.value = value;
+    levelSelect.append(o);
+  }
+  const searchLabel = el('label', 'Find a cell type'),
+    search = el('input');
+  search.id = 'mouseCellSearch';
+  search.type = 'search';
+  search.placeholder = 'e.g. Astro, Pvalb, Glut…';
+  searchLabel.htmlFor = search.id;
+  const scopeLabel = el('label', undefined, 'mouse-overlay-toggle'),
+    scope = el('input');
+  scope.type = 'checkbox';
+  scope.id = 'mouseCellsRegionOnly';
+  scope.checked = true;
+  scope.disabled = true;
+  scopeLabel.append(scope, document.createTextNode('Limit cells to selected brain region'));
+  const all = el('button', 'Show all cell types', 'cell-reset');
+  all.id = 'mouseCellReset';
+  all.type = 'button';
+  const categories = el('div', undefined, 'cell-type-list');
+  categories.id = 'mouseCellLegend';
+  categories.setAttribute('aria-label', 'Cell type legend and filters');
+  const summary = el('p', '');
+  summary.id = 'mouseCellCounts';
+  summary.setAttribute('aria-live', 'polite');
+  const picked = el('div', undefined, 'cell-picked');
+  picked.id = 'mouseCellDetails';
+  picked.hidden = true;
+  const note = el(
+    'p',
+    'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.',
+    'cell-explanation',
+  );
+  const details = el('details');
+  details.append(el('summary', 'Dataset, confidence & limitations'));
+  const sectionLabel = el('label', 'Recorded tissue section'),
+    sectionSelect = el('select');
+  sectionSelect.id = 'mouseCellSection';
+  sectionLabel.htmlFor = sectionSelect.id;
+  const sectionHelp = el('p');
+  sectionHelp.id = 'mouseCellSectionHelp';
+  const markerLabel = el('label', 'Marker size (display only)'),
+    markerSize = el('input'),
+    markerReadout = el('output', '1.5 px');
+  markerSize.id = 'mouseCellMarkerSize';
+  markerSize.type = 'range';
+  markerSize.min = '.75';
+  markerSize.max = '4';
+  markerSize.step = '.25';
+  markerSize.value = '1.5';
+  markerLabel.htmlFor = markerSize.id;
+  markerLabel.append(markerReadout);
+  const contextLabel = el('label', undefined, 'mouse-overlay-toggle'),
+    contextToggle = el('input');
+  contextToggle.type = 'checkbox';
+  contextToggle.id = 'mouseCellContext';
+  contextToggle.checked = true;
+  contextLabel.append(contextToggle, document.createTextNode('Show anatomical context'));
+  const selection = el('details');
+  selection.id = 'mouseCellSelectionCriteria';
+  selection.append(el('summary', 'Why 1.9 million in Allen’s source, but 1.04 million here?'));
 
- async function load(){
-  if(pending)return pending;
-  pending=(async()=>{
-   progress('metadata');await yieldToPage();status.textContent='Loading official Zhuang-ABCA-2 cell annotations…';
-   const response=await fetch(BASE+'metadata.json?v=abc-loading-1');if(!response.ok)throw Error(`Metadata HTTP ${response.status}`);data=await response.json();
-   const r=await fetch(BASE+data.point_file);if(!r.ok)throw Error(`Cell positions HTTP ${r.status}`);
-   const compressed=await readMeasuredStream(r.body,data.point_compressed_bytes,(done,total)=>progress('download',done,total));
-   progress('verify');await yieldToPage();
-   const digest=await crypto.subtle.digest('SHA-256',compressed),hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
-   if(hash!==data.point_sha256)throw Error('Cell download checksum does not match metadata.');
-   progress('unpack');await yieldToPage();
-   const raw=await readMeasuredStream(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip')),data.uncompressed_bytes,(done,total)=>progress('unpack',done,total));
-   progress('validate');await yieldToPage();points=decodeCellPoints(raw,data);
-   const geometry=new THREE.BufferGeometry(),positions=new Float32Array(points.length*3),affine=data.coordinate_frame.ras_affine_from_ccf_mm,center=template.display_ras_center_mm,scale=template.display_scale_world_units_per_mm,preview=template.preview_affine_ras_mm,shape=template.preview_dimensions;
-   voxels=new Float32Array(points.length*3);visibility=new Uint8Array(points.length);sectionStats=data.sections.map(()=>({count:0,sumAP:0,minAP:Infinity,maxAP:-Infinity,sumCoronalVoxel:0}));
-   sliceHeads=shape.map(n=>new Int32Array(n).fill(-1));sliceNext=shape.map(()=>new Int32Array(points.length).fill(-1));
-   await prepareBatches(points.length,(start,end)=>{for(let i=start;i<end;i++){
-    const o=i*3,x=points.positions[o],y=points.positions[o+1],z=points.positions[o+2];
-    const rx=affine[0][0]*x+affine[0][1]*y+affine[0][2]*z+affine[0][3],ry=affine[1][0]*x+affine[1][1]*y+affine[1][2]*z+affine[1][3],rz=affine[2][0]*x+affine[2][1]*y+affine[2][2]*z+affine[2][3];
-    positions[o]=(rx-center[0])*scale;positions[o+1]=(rz-center[2])*scale;positions[o+2]=-(ry-center[1])*scale;
-    voxels[o]=(rx-preview[0][3])/preview[0][0];voxels[o+1]=(ry-preview[1][3])/preview[1][1];voxels[o+2]=(rz-preview[2][3])/preview[2][2];
-    const stat=sectionStats[points.sections[i]];stat.count++;stat.sumAP+=x;stat.minAP=Math.min(stat.minAP,x);stat.maxAP=Math.max(stat.maxAP,x);stat.sumCoronalVoxel+=voxels[o+planes.coronal.axis];
-    for(let axis=0;axis<3;axis++){const bucket=Math.floor(voxels[o+axis]);if(bucket<0||bucket>=shape[axis])continue;sliceNext[axis][i]=sliceHeads[axis][bucket];sliceHeads[axis][bucket]=i;}
-   }
-   },(done,total)=>progress('prepare',done,total));
-   progress('render');await yieldToPage();
-   geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(points.length*3),3));geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(points.length),1));geometry.computeBoundingSphere();
-   const material=new THREE.PointsMaterial(cellMarkerSettings());
-   material.onBeforeCompile=shader=>{shader.fragmentShader=roundCellFragment(shader.fragmentShader);};material.customProgramCacheKey=()=> 'round-depth-cells-v1';
-   pointCloud=new THREE.Points(geometry,material);pointCloud.renderOrder=2;pointCloud.visible=abcActive();scene.add(pointCloud);
-   cellExpression=createCellExpression({cellMetadata:data,onChange(){lastColorLevel=null;refresh();}});
-   geneHost.replaceChildren(cellExpression.panel);syncModeControls();
-   panel.replaceChildren(el('div','ABC ATLAS / ZHUANG-ABCA-2','eyebrow'),panelTitle,status,note,selection,sectionLabel,sectionSelect,sectionHelp,markerLabel,markerSize,contextLabel,scopeLabel,levelLabel,levelSelect,searchLabel,search,all,summary,categories,picked,details);
-   details.append(el('p','Common label abbreviations: Glut = glutamatergic, Gaba = GABAergic, NN = non-neuronal, Astro = astrocyte, Oligo = oligodendrocyte, OPC = oligodendrocyte precursor. These are annotation labels, not autism diagnoses.'),el('p','Choose categorical cell-type colors or measured gene-expression colors on the same Zhuang-ABCA-2 cells. Each dot marks a cell center, not its shape. The separate ISH mode comes from other specimens.'),el('p',`${data.dataset} · ${data.donors.length} adult wild-type ${data.donor_sex.join('/')} mouse. Metadata ${data.sources.cells.version}; CCF coordinates ${data.sources.coords.version}; taxonomy ${data.sources.taxonomy.version}.`),el('p',`${count(data.metadata_cells)} source metadata cells; ${count(data.joined_registered_cells)} join to CCF coordinates; ${count(data.labeled_registered_cells)} have a known non-background atlas label. ${count(data.metadata_without_registered_coordinates)} metadata cells without registered coordinates and ${count(data.background_or_unmatched_cells)} background/unmatched registered cells are excluded.`),el('p',data.sampling),el('p','The source authors filtered metadata by label-transfer confidence. Each selected cell shows its source subclass and cluster confidence. These are assignment scores, not disease probabilities. Categories use the WMB transcriptomic taxonomy; the neurotransmitter label describes an annotation, not a directly measured release event.'));
-   for(const text of data.limitations)details.append(el('p',text));
-   details.append(link('Official dataset ↗',data.source_url),document.createTextNode(' · '),link('Allen tutorial ↗',data.tutorial_url),document.createTextNode(' · '),link('Zhang et al. (2023) ↗',data.paper_url),el('p','Data: CC BY 4.0. Derived browser data and reproducible processing are available below.'),link('Metadata, counts & source checksums',BASE+'metadata.json'),document.createTextNode(' · '),link('Download all eligible cell records (binary)',BASE+data.point_file),document.createTextNode(' · '),link('Methods & access plans','assets/mouse-cells/methods.html'));
-   selection.append(el('p','These are successive selection stages, not conflicting estimates of the same set. Allen’s upstream figures below are rounded; download counts are exact for this pinned release.'));
-   const table=el('table'),thead=el('thead'),head=el('tr');head.append(el('th','Stage'),el('th','Cells'));thead.append(head);const tbody=el('tbody');
-   for(const [stage,n] of [['Allen: segmented cells passing initial quality control','≈2,100,000'],['Allen: after removing one fractured tissue section','≈2,000,000'],['Allen: spatially processed expression-matrix set','≈1,900,000'],['Allen: subclass label-confidence filter','≈1,500,000'],['Allen: cluster label-confidence filter → released metadata',count(data.metadata_cells)],['Prototype: metadata joined by cell ID to supplied CCF coordinates',count(data.joined_registered_cells)],['Prototype: known, non-background anatomical label → included',count(data.labeled_registered_cells)]]){const row=el('tr');row.append(el('td',stage),el('td',n));tbody.append(row);}
-   table.append(thead,tbody);selection.append(table,el('p',`${count(data.metadata_without_registered_coordinates)} metadata cells lack a registered-coordinate match; ${count(data.background_or_unmatched_cells)} further registered cells have no usable anatomical label. We apply no extra expression, autism, or confidence cutoff and no display sampling. Numeric confidence thresholds are not specified on the linked description.`),link('Allen’s original count and filtering explanation ↗',data.source_url));
-   const allSections=el('option','All '+data.sections.length+' registered sections');allSections.value='all';sectionSelect.append(allSections);
-   data.sections.forEach((name,i)=>{const stat=sectionStats[i],o=el('option',`${name} · ${count(stat.count)} cells`);o.value=String(i);sectionSelect.append(o);});
-   sectionSelect.onchange=()=>{section=sectionSelect.value==='all'?null:Number(sectionSelect.value);refresh();if(section!==null){const stat=sectionStats[section];$('mousePlane').value='coronal';$('mousePlane').dispatchEvent(new Event('change'));$('mouseSlicePosition').value=Math.round(stat.sumCoronalVoxel/stat.count);$('mouseSlicePosition').dispatchEvent(new Event('input'));}};
-   markerSize.oninput=()=>{pointCloud.material.size=cellMarkerSettings(markerSize.value).size;markerReadout.textContent=pointCloud.material.size+' px';onRender();};contextToggle.onchange=onChange;
-   status.textContent=`${data.dataset} · One adult mouse · ${count(points.length)} eligible registered cells · no display sampling`;
-   levelSelect.onchange=()=>{level=levelSelect.value;type=null;lastColorLevel=null;refresh();};search.oninput=renderLegend;all.onclick=()=>{type=null;search.value='';refresh();};scope.onchange=refresh;
-   refresh();if(!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));progress('ready');
-  })().catch(error=>{pending=null;progress('error');loadingText.textContent='ABC loading failed: '+error.message;status.textContent=`Cell annotations unavailable: ${error.message}. Anatomy and ISH expression remain available.`;throw error;});
-  return pending;
- }
- function values(){return selected&&scope.checked?regionValues(selected):null;}
- function renderLegend(){
-  if(!data)return;const entries=legendEntries,query=search.value.trim().toLowerCase(),matches=entries.filter(e=>e.name.toLowerCase().includes(query));categories.replaceChildren();
-  for(const entry of matches.slice(0,80)){
-   const b=el('button');b.type='button';b.setAttribute('aria-pressed',String(type===entry.name));const swatch=el('span',undefined,'cell-type-swatch');swatch.style.background=entry.color;
-   b.append(swatch,el('span',entry.name),el('small',count(entry.count)));b.onclick=()=>{type=type===entry.name?null:entry.name;refresh();};categories.append(b);
+  async function load() {
+    if (pending) return pending;
+    pending = (async () => {
+      progress('metadata');
+      await yieldToPage();
+      status.textContent = 'Loading official Zhuang-ABCA-2 cell annotations…';
+      const response = await fetch(BASE + 'metadata.json?v=research-ui-1');
+      if (!response.ok) throw Error(`Metadata HTTP ${response.status}`);
+      data = await response.json();
+      const r = await fetch(BASE + data.point_file);
+      if (!r.ok) throw Error(`Cell positions HTTP ${r.status}`);
+      const compressed = await readMeasuredStream(
+        r.body,
+        data.point_compressed_bytes,
+        (done, total) => progress('download', done, total),
+      );
+      progress('verify');
+      await yieldToPage();
+      const digest = await crypto.subtle.digest('SHA-256', compressed),
+        hash = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, '0')).join('');
+      if (hash !== data.point_sha256)
+        throw Error('Cell download checksum does not match metadata.');
+      progress('unpack');
+      await yieldToPage();
+      const raw = await readMeasuredStream(
+        new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip')),
+        data.uncompressed_bytes,
+        (done, total) => progress('unpack', done, total),
+      );
+      progress('validate');
+      await yieldToPage();
+      points = decodeCellPoints(raw, data);
+      const geometry = new THREE.BufferGeometry(),
+        positions = new Float32Array(points.length * 3),
+        affine = data.coordinate_frame.ras_affine_from_ccf_mm,
+        center = template.display_ras_center_mm,
+        scale = template.display_scale_world_units_per_mm,
+        preview = template.preview_affine_ras_mm,
+        shape = template.preview_dimensions;
+      voxels = new Float32Array(points.length * 3);
+      visibility = new Uint8Array(points.length);
+      sectionStats = data.sections.map(() => ({
+        count: 0,
+        sumAP: 0,
+        minAP: Infinity,
+        maxAP: -Infinity,
+        sumCoronalVoxel: 0,
+      }));
+      sliceHeads = shape.map((n) => new Int32Array(n).fill(-1));
+      sliceNext = shape.map(() => new Int32Array(points.length).fill(-1));
+      await prepareBatches(
+        points.length,
+        (start, end) => {
+          for (let i = start; i < end; i++) {
+            const o = i * 3,
+              x = points.positions[o],
+              y = points.positions[o + 1],
+              z = points.positions[o + 2];
+            const rx = affine[0][0] * x + affine[0][1] * y + affine[0][2] * z + affine[0][3],
+              ry = affine[1][0] * x + affine[1][1] * y + affine[1][2] * z + affine[1][3],
+              rz = affine[2][0] * x + affine[2][1] * y + affine[2][2] * z + affine[2][3];
+            positions[o] = (rx - center[0]) * scale;
+            positions[o + 1] = (rz - center[2]) * scale;
+            positions[o + 2] = -(ry - center[1]) * scale;
+            voxels[o] = (rx - preview[0][3]) / preview[0][0];
+            voxels[o + 1] = (ry - preview[1][3]) / preview[1][1];
+            voxels[o + 2] = (rz - preview[2][3]) / preview[2][2];
+            const stat = sectionStats[points.sections[i]];
+            stat.count++;
+            stat.sumAP += x;
+            stat.minAP = Math.min(stat.minAP, x);
+            stat.maxAP = Math.max(stat.maxAP, x);
+            stat.sumCoronalVoxel += voxels[o + planes.coronal.axis];
+            for (let axis = 0; axis < 3; axis++) {
+              const bucket = Math.floor(voxels[o + axis]);
+              if (bucket < 0 || bucket >= shape[axis]) continue;
+              sliceNext[axis][i] = sliceHeads[axis][bucket];
+              sliceHeads[axis][bucket] = i;
+            }
+          }
+        },
+        (done, total) => progress('prepare', done, total),
+      );
+      progress('render');
+      await yieldToPage();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute(
+        'color',
+        new THREE.BufferAttribute(new Float32Array(points.length * 3), 3),
+      );
+      geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(points.length), 1));
+      geometry.computeBoundingSphere();
+      const material = new THREE.PointsMaterial(cellMarkerSettings());
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = roundCellFragment(shader.fragmentShader);
+      };
+      material.customProgramCacheKey = () => 'round-depth-cells-v1';
+      pointCloud = new THREE.Points(geometry, material);
+      pointCloud.renderOrder = 2;
+      pointCloud.visible = abcActive();
+      scene.add(pointCloud);
+      cellExpression = createCellExpression({
+        cellMetadata: data,
+        onChange() {
+          lastColorLevel = null;
+          refresh();
+        },
+      });
+      geneHost.replaceChildren(cellExpression.panel);
+      syncModeControls();
+      panel.replaceChildren(
+        el('div', 'ABC ATLAS / ZHUANG-ABCA-2', 'eyebrow'),
+        panelTitle,
+        status,
+        note,
+        selection,
+        sectionLabel,
+        sectionSelect,
+        sectionHelp,
+        markerLabel,
+        markerSize,
+        contextLabel,
+        scopeLabel,
+        levelLabel,
+        levelSelect,
+        searchLabel,
+        search,
+        all,
+        summary,
+        categories,
+        picked,
+        details,
+      );
+      details.append(
+        el(
+          'p',
+          'Common label abbreviations: Glut = glutamatergic, Gaba = GABAergic, NN = non-neuronal, Astro = astrocyte, Oligo = oligodendrocyte, OPC = oligodendrocyte precursor. These are annotation labels, not autism diagnoses.',
+        ),
+        el(
+          'p',
+          'Choose categorical cell-type colors or measured gene-expression colors on the same Zhuang-ABCA-2 cells. Each dot marks a cell center, not its shape. The separate ISH mode comes from other specimens.',
+        ),
+        el(
+          'p',
+          `${data.dataset} · ${data.donors.length} adult wild-type ${data.donor_sex.join('/')} mouse. Metadata ${data.sources.cells.version}; CCF coordinates ${data.sources.coords.version}; taxonomy ${data.sources.taxonomy.version}.`,
+        ),
+        el(
+          'p',
+          `${count(data.metadata_cells)} source metadata cells; ${count(data.joined_registered_cells)} join to CCF coordinates; ${count(data.labeled_registered_cells)} have a known non-background atlas label. ${count(data.metadata_without_registered_coordinates)} metadata cells without registered coordinates and ${count(data.background_or_unmatched_cells)} background/unmatched registered cells are excluded.`,
+        ),
+        el('p', data.sampling),
+        el(
+          'p',
+          'The source authors filtered metadata by label-transfer confidence. Each selected cell shows its source subclass and cluster confidence. These are assignment scores, not disease probabilities. Categories use the WMB transcriptomic taxonomy; the neurotransmitter label describes an annotation, not a directly measured release event.',
+        ),
+      );
+      for (const text of data.limitations) details.append(el('p', text));
+      details.append(
+        link('Official dataset ↗', data.source_url),
+        document.createTextNode(' · '),
+        link('Allen tutorial ↗', data.tutorial_url),
+        document.createTextNode(' · '),
+        link('Zhang et al. (2023) ↗', data.paper_url),
+        el(
+          'p',
+          'Data: CC BY 4.0. Derived browser data and reproducible processing are available below.',
+        ),
+        link('Metadata, counts & source checksums', BASE + 'metadata.json'),
+        document.createTextNode(' · '),
+        link('Download all eligible cell records (binary)', BASE + data.point_file),
+        document.createTextNode(' · '),
+        link('Methods & access plans', 'assets/mouse-cells/methods.html'),
+      );
+      selection.append(
+        el(
+          'p',
+          'These are successive selection stages, not conflicting estimates of the same set. Allen’s upstream figures below are rounded; download counts are exact for this pinned release.',
+        ),
+      );
+      const table = el('table'),
+        thead = el('thead'),
+        head = el('tr');
+      head.append(el('th', 'Stage'), el('th', 'Cells'));
+      thead.append(head);
+      const tbody = el('tbody');
+      for (const [stage, n] of [
+        ['Allen: segmented cells passing initial quality control', '≈2,100,000'],
+        ['Allen: after removing one fractured tissue section', '≈2,000,000'],
+        ['Allen: spatially processed expression-matrix set', '≈1,900,000'],
+        ['Allen: subclass label-confidence filter', '≈1,500,000'],
+        ['Allen: cluster label-confidence filter → released metadata', count(data.metadata_cells)],
+        [
+          'Prototype: metadata joined by cell ID to supplied CCF coordinates',
+          count(data.joined_registered_cells),
+        ],
+        [
+          'Prototype: known, non-background anatomical label → included',
+          count(data.labeled_registered_cells),
+        ],
+      ]) {
+        const row = el('tr');
+        row.append(el('td', stage), el('td', n));
+        tbody.append(row);
+      }
+      table.append(thead, tbody);
+      selection.append(
+        table,
+        el(
+          'p',
+          `${count(data.metadata_without_registered_coordinates)} metadata cells lack a registered-coordinate match; ${count(data.background_or_unmatched_cells)} further registered cells have no usable anatomical label. We apply no extra expression, autism, or confidence cutoff and no display sampling. Numeric confidence thresholds are not specified on the linked description.`,
+        ),
+        link('Allen’s original count and filtering explanation ↗', data.source_url),
+      );
+      const allSections = el('option', 'All ' + data.sections.length + ' registered sections');
+      allSections.value = 'all';
+      sectionSelect.append(allSections);
+      data.sections.forEach((name, i) => {
+        const stat = sectionStats[i],
+          o = el('option', `${name} · ${count(stat.count)} cells`);
+        o.value = String(i);
+        sectionSelect.append(o);
+      });
+      sectionSelect.onchange = () => {
+        section = sectionSelect.value === 'all' ? null : Number(sectionSelect.value);
+        refresh();
+        if (section !== null) {
+          const stat = sectionStats[section];
+          $('mousePlane').value = 'coronal';
+          $('mousePlane').dispatchEvent(new Event('change'));
+          $('mouseSlicePosition').value = Math.round(stat.sumCoronalVoxel / stat.count);
+          $('mouseSlicePosition').dispatchEvent(new Event('input'));
+        }
+      };
+      markerSize.oninput = () => {
+        pointCloud.material.size = cellMarkerSettings(markerSize.value).size;
+        markerReadout.textContent = pointCloud.material.size + ' px';
+        onRender();
+      };
+      contextToggle.onchange = onChange;
+      status.textContent = `${data.dataset} · One adult mouse · ${count(points.length)} eligible registered cells · no display sampling`;
+      levelSelect.onchange = () => {
+        level = levelSelect.value;
+        type = null;
+        lastColorLevel = null;
+        refresh();
+      };
+      search.oninput = renderLegend;
+      all.onclick = () => {
+        type = null;
+        search.value = '';
+        refresh();
+      };
+      scope.onchange = refresh;
+      refresh();
+      if (!document.hidden)
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      progress('ready');
+    })().catch((error) => {
+      pending = null;
+      progress('error');
+      loadingText.textContent = 'ABC loading failed: ' + error.message;
+      status.textContent = `Cell annotations unavailable: ${error.message}. Anatomy and ISH expression remain available.`;
+      throw error;
+    });
+    return pending;
   }
-  if(matches.length>80)categories.append(el('p',`${matches.length} types match. First 80 shown; search to narrow.`));
-  if(!matches.length)categories.append(el('p','No cell types match this search in the current region.'));
- }
- function refresh(){
-  if(!data||!pointCloud)return;const regionSet=values();shown=matchingCellIndices(points,data.clusters,level,type,regionSet,section);
-  visibility.fill(0);for(const i of shown)visibility[i]=1;
-  pointCloud.geometry.index.array.set(shown);pointCloud.geometry.index.needsUpdate=true;pointCloud.geometry.setDrawRange(0,shown.length);
-  if(lastColorLevel!==(colorKind==='gene'?'gene':level)){
-   const palette=data.clusters.map(c=>new THREE.Color(c[level+'_color']||'#99aabb')),colors=pointCloud.geometry.attributes.color.array;
-   const expressionColors=cellExpression.palette.map(c=>new THREE.Color(`rgb(${c.join(',')})`)),missing=new THREE.Color('#7e8991');
-   for(let i=0;i<points.length;i++){const bin=colorKind==='gene'?cellExpression.bin(i):-1,rgb=colorKind==='gene'?(bin<0?missing:expressionColors[bin]):palette[points.clusters[i]],o=i*3;colors[o]=rgb.r;colors[o+1]=rgb.g;colors[o+2]=rgb.b;}
-   pointCloud.geometry.attributes.color.needsUpdate=true;lastColorLevel=colorKind==='gene'?'gene':level;
+  function values() {
+    return selected && scope.checked ? regionValues(selected) : null;
   }
-  const entries=aggregateTypes(data,level,regionSet,points,section),total=entries.reduce((n,e)=>n+e.count,0),filtered=type?entries.find(e=>e.name===type)?.count||0:total;
-  summary.textContent=`${selected&&scope.checked?selected.name:'All covered regions'}: ${count(filtered)} source cells${type?' · '+type:''}. ${count(shown.length)} cell centers displayed; ${count(total)} source cells across all types in this scope.`;
-  sectionHelp.textContent=section===null?`${data.sections.length} registered coronal sections. Bands and gaps follow source sampling and registration; no cells are filled between sections. Dots mark centers, not cell shapes.`:`${data.sections[section]} · ${count(sectionStats[section].count)} eligible source cells before region/type filters. Registered AP range ${sectionStats[section].minAP.toFixed(3)}–${sectionStats[section].maxAP.toFixed(3)} mm. Sections can be warped, not flat; the 2D slice is centered at this section’s mean position.`;
-  if(section!==null)summary.textContent+=' Section: '+data.sections[section]+'.';
-  searchLabel.textContent=`Filter by cell ${level} (annotation)`;cellExpression?.summarize(shown);
-  note.textContent=colorKind==='gene'?'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.':'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
-  legendEntries=entries;picked.hidden=true;renderLegend();onChange({dataOnly:true});
- }
- function syncModeControls(){
-  loading.hidden=!abcActive()||loadStage==='ready'||loadStage==='idle';
-  panel.hidden=!abcActive();geneHost.hidden=mode!=='genes';
-  levelLabel.hidden=mode!=='cells';levelSelect.hidden=mode!=='cells';
-  panelTitle.textContent=mode==='genes'?'Cell filters & source information':'ABC cell types';
-  panel.setAttribute('aria-label',mode==='genes'?'ABC cell filters and source information':'ABC Atlas cell types');
-  for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===mode));
- }
- async function setMode(next){
-  const request=++modeRequest;mode=next;colorKind=mode==='genes'?'gene':'category';lastColorLevel=null;
-  document.body.dataset.mouseMode=mode;syncModeControls();
-  if(abcActive()&&priorOpacity===null){priorOpacity=$('mouseBrainOpacity').value;$('mouseBrainOpacity').value=20;}
-  if(!abcActive()&&priorOpacity!==null){$('mouseBrainOpacity').value=priorOpacity;priorOpacity=null;}
-  $('mouseBrainOpacityValue').textContent=$('mouseBrainOpacity').value+'%';
-  expression?.setActive(mode==='expression');if(pointCloud)pointCloud.visible=abcActive();
-  if(mode!=='genes')cellExpression?.setEnabled(false);
-  document.querySelector('.mouse-view-heading .eyebrow').textContent=mode==='genes'?'CLICK A CELL DOT FOR ITS RNA VALUE':mode==='cells'?'CLICK A CELL DOT FOR ITS ANNOTATION':'CLICK A REGION TO IDENTIFY IT';
-  help.textContent=mode==='genes'?'Measured RNA · Zhuang-ABCA-2 MERFISH. Choose a gene at the top of the right panel.':mode==='cells'?'Cell-type categories · Zhuang-ABCA-2 MERFISH. Click a dot for its source annotation.':mode==='expression'?'Earlier Allen ISH experiments · regional RNA summaries from separate specimens.':'Anatomical region colors · Allen CCFv3 reference.';
-  if(mode==='genes'){
-   geneHost.parentElement.scrollTop=0;
-   if(window.innerWidth<=850)geneHost.scrollIntoView({block:'start',behavior:'smooth'});
+  function renderLegend() {
+    if (!data) return;
+    const entries = legendEntries,
+      query = search.value.trim().toLowerCase(),
+      matches = entries.filter((e) => e.name.toLowerCase().includes(query));
+    categories.replaceChildren();
+    for (const entry of matches.slice(0, 80)) {
+      const b = el('button');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(type === entry.name));
+      const swatch = el('span', undefined, 'cell-type-swatch');
+      swatch.style.background = entry.color;
+      b.append(swatch, el('span', entry.name), el('small', count(entry.count)));
+      b.onclick = () => {
+        type = type === entry.name ? null : entry.name;
+        refresh();
+      };
+      categories.append(b);
+    }
+    if (matches.length > 80)
+      categories.append(
+        el('p', `${matches.length} types match. First 80 shown; search to narrow.`),
+      );
+    if (!matches.length)
+      categories.append(el('p', 'No cell types match this search in the current region.'));
   }
-  onChange();if(!abcActive())return;
-  try{
-   await load();if(request!==modeRequest)return;
-   if(mode==='genes')await cellExpression.setEnabled(true);
-   if(request===modeRequest)refresh();
-  }catch(error){if(request===modeRequest&&mode==='genes')geneHost.replaceChildren(el('p','ABC expression unavailable: '+error.message));console.error(error);}
- }
- $('mouseExpressionColors')?.addEventListener('change',event=>{setMode(event.target.checked?'expression':'anatomy');});
- function showCell(p,index){
-  const c=data.clusters[p[4]];picked.hidden=false;picked.replaceChildren(el('h3',c.subclass),el('p',`${c.class} · ${c.neurotransmitter||'Unassigned transmitter'}`),el('p',`Cluster: ${c.cluster}`),el('p',`Source region: ${byValue.get(p[5])?.name||p[5]} · Section ${data.sections[p[6]]}`),el('p',`Subclass confidence ${p[7].toFixed(4)} · Cluster confidence ${p[8].toFixed(4)} · High-quality transfer: ${p[9]?'yes':'no'}`),el('p',`CCF (AP, DV, ML): ${p.slice(1,4).map(x=>x.toFixed(4)).join(', ')} mm`),el('p',`Source cell ID: ${p[0]}`));if(colorKind==='gene')picked.append(el('p',cellExpression.describe(index)));picked.scrollIntoView({block:'nearest',behavior:'smooth'});
- }
- return {get active(){return abcActive();},get contextVisible(){return contextToggle.checked;},setMode,setRegion(region){selected=region;scope.disabled=!region;if(data)refresh();},pick(ray){if(!abcActive()||!pointCloud)return false;ray.params.Points.threshold=.008;const hit=ray.intersectObject(pointCloud,false)[0];if(!hit)return false;showCell(pointAt(points,hit.index),hit.index);return true;},
- drawSlice(context,plane,index){
-  if(!abcActive()||!pointCloud)return;const view=planes[plane],shape=template.preview_dimensions;
-  for(let bucket=Math.max(0,index-1);bucket<=Math.min(shape[view.axis]-1,index+1);bucket++)for(let i=sliceHeads[view.axis][bucket];i!==-1;i=sliceNext[view.axis][i]){
-   const o=i*3;if(!visibility[i]||Math.abs(voxels[o+view.axis]-index)>1)continue;context.fillStyle=colorKind==='gene'?cellExpression.color(i):data.clusters[points.clusters[i]][level+'_color']||'#99aabb';context.beginPath();context.arc(voxels[o+view.u],shape[view.v]-1-voxels[o+view.v],.65,0,Math.PI*2);context.fill();
+  function refresh() {
+    if (!data || !pointCloud) return;
+    const regionSet = values();
+    shown = matchingCellIndices(points, data.clusters, level, type, regionSet, section);
+    visibility.fill(0);
+    for (const i of shown) visibility[i] = 1;
+    pointCloud.geometry.index.array.set(shown);
+    pointCloud.geometry.index.needsUpdate = true;
+    pointCloud.geometry.setDrawRange(0, shown.length);
+    if (lastColorLevel !== (colorKind === 'gene' ? 'gene' : level)) {
+      const palette = data.clusters.map((c) => new THREE.Color(c[level + '_color'] || '#99aabb')),
+        colors = pointCloud.geometry.attributes.color.array;
+      const expressionColors = cellExpression.palette.map(
+          (c) => new THREE.Color(`rgb(${c.join(',')})`),
+        ),
+        missing = new THREE.Color('#7e8991');
+      for (let i = 0; i < points.length; i++) {
+        const bin = colorKind === 'gene' ? cellExpression.bin(i) : -1,
+          rgb =
+            colorKind === 'gene'
+              ? bin < 0
+                ? missing
+                : expressionColors[bin]
+              : palette[points.clusters[i]],
+          o = i * 3;
+        colors[o] = rgb.r;
+        colors[o + 1] = rgb.g;
+        colors[o + 2] = rgb.b;
+      }
+      pointCloud.geometry.attributes.color.needsUpdate = true;
+      lastColorLevel = colorKind === 'gene' ? 'gene' : level;
+    }
+    const entries = aggregateTypes(data, level, regionSet, points, section),
+      total = entries.reduce((n, e) => n + e.count, 0),
+      filtered = type ? entries.find((e) => e.name === type)?.count || 0 : total;
+    summary.textContent = `${selected && scope.checked ? selected.name : 'All covered regions'}: ${count(filtered)} source cells${type ? ' · ' + type : ''}. ${count(shown.length)} cell centers displayed; ${count(total)} source cells across all types in this scope.`;
+    sectionHelp.textContent =
+      section === null
+        ? `${data.sections.length} registered coronal sections. Bands and gaps follow source sampling and registration; no cells are filled between sections. Dots mark centers, not cell shapes.`
+        : `${data.sections[section]} · ${count(sectionStats[section].count)} eligible source cells before region/type filters. Registered AP range ${sectionStats[section].minAP.toFixed(3)}–${sectionStats[section].maxAP.toFixed(3)} mm. Sections can be warped, not flat; the 2D slice is centered at this section’s mean position.`;
+    if (section !== null) summary.textContent += ' Section: ' + data.sections[section] + '.';
+    searchLabel.textContent = `Filter by cell ${level} (annotation)`;
+    cellExpression?.summarize(shown);
+    note.textContent =
+      colorKind === 'gene'
+        ? 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
+        : 'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
+    legendEntries = entries;
+    picked.hidden = true;
+    renderLegend();
+    onChange({ dataOnly: true });
   }
- }};
+  function syncModeControls() {
+    loading.hidden = !abcActive() || loadStage === 'ready' || loadStage === 'idle';
+    panel.hidden = !abcActive();
+    geneHost.hidden = mode !== 'genes';
+    levelLabel.hidden = mode !== 'cells';
+    levelSelect.hidden = mode !== 'cells';
+    panelTitle.textContent =
+      mode === 'genes' ? 'Cell filters & source information' : 'ABC cell types';
+    panel.setAttribute(
+      'aria-label',
+      mode === 'genes' ? 'ABC cell filters and source information' : 'ABC Atlas cell types',
+    );
+    for (const [name, b] of buttons) b.setAttribute('aria-pressed', String(name === mode));
+  }
+  async function setMode(next) {
+    const request = ++modeRequest;
+    mode = next;
+    colorKind = mode === 'genes' ? 'gene' : 'category';
+    lastColorLevel = null;
+    document.body.dataset.mouseMode = mode;
+    syncModeControls();
+    if (abcActive() && priorOpacity === null) {
+      priorOpacity = $('mouseBrainOpacity').value;
+      $('mouseBrainOpacity').value = 20;
+    }
+    if (!abcActive() && priorOpacity !== null) {
+      $('mouseBrainOpacity').value = priorOpacity;
+      priorOpacity = null;
+    }
+    $('mouseBrainOpacityValue').textContent = $('mouseBrainOpacity').value + '%';
+    expression?.setActive(mode === 'expression');
+    if (pointCloud) pointCloud.visible = abcActive();
+    if (mode !== 'genes') cellExpression?.setEnabled(false);
+    document.querySelector('.mouse-view-heading .eyebrow').textContent =
+      mode === 'genes'
+        ? 'CLICK A CELL DOT FOR ITS RNA VALUE'
+        : mode === 'cells'
+          ? 'CLICK A CELL DOT FOR ITS ANNOTATION'
+          : 'CLICK A REGION TO IDENTIFY IT';
+    help.textContent =
+      mode === 'genes'
+        ? 'Measured RNA · Zhuang-ABCA-2 MERFISH. Choose a gene at the top of the right panel.'
+        : mode === 'cells'
+          ? 'Cell-type categories · Zhuang-ABCA-2 MERFISH. Click a dot for its source annotation.'
+          : mode === 'expression'
+            ? 'Earlier Allen ISH experiments · regional RNA summaries from separate specimens.'
+            : 'Anatomical region colors · Allen CCFv3 reference.';
+    if (mode === 'genes') {
+      geneHost.parentElement.scrollTop = 0;
+      if (window.innerWidth <= 850) geneHost.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+    onChange();
+    if (!abcActive()) return;
+    try {
+      await load();
+      if (request !== modeRequest) return;
+      if (mode === 'genes') await cellExpression.setEnabled(true);
+      if (request === modeRequest) refresh();
+    } catch (error) {
+      if (request === modeRequest && mode === 'genes')
+        geneHost.replaceChildren(el('p', 'ABC expression unavailable: ' + error.message));
+      console.error(error);
+    }
+  }
+  $('mouseExpressionColors')?.addEventListener('change', (event) => {
+    setMode(event.target.checked ? 'expression' : 'anatomy');
+  });
+  function showCell(p, index) {
+    const c = data.clusters[p[4]];
+    picked.hidden = false;
+    picked.replaceChildren(
+      el('h3', c.subclass),
+      el('p', `${c.class} · ${c.neurotransmitter || 'Unassigned transmitter'}`),
+      el('p', `Cluster: ${c.cluster}`),
+      el('p', `Source region: ${byValue.get(p[5])?.name || p[5]} · Section ${data.sections[p[6]]}`),
+      el(
+        'p',
+        `Subclass confidence ${p[7].toFixed(4)} · Cluster confidence ${p[8].toFixed(4)} · High-quality transfer: ${p[9] ? 'yes' : 'no'}`,
+      ),
+      el(
+        'p',
+        `CCF (AP, DV, ML): ${p
+          .slice(1, 4)
+          .map((x) => x.toFixed(4))
+          .join(', ')} mm`,
+      ),
+      el('p', `Source cell ID: ${p[0]}`),
+    );
+    if (colorKind === 'gene') picked.append(el('p', cellExpression.describe(index)));
+    picked.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  return {
+    get active() {
+      return abcActive();
+    },
+    get contextVisible() {
+      return contextToggle.checked;
+    },
+    setMode,
+    setRegion(region) {
+      selected = region;
+      scope.disabled = !region;
+      if (data) refresh();
+    },
+    pick(ray) {
+      if (!abcActive() || !pointCloud) return false;
+      ray.params.Points.threshold = 0.008;
+      const hit = ray.intersectObject(pointCloud, false)[0];
+      if (!hit) return false;
+      showCell(pointAt(points, hit.index), hit.index);
+      return true;
+    },
+    drawSlice(context, plane, index) {
+      if (!abcActive() || !pointCloud) return;
+      const view = planes[plane],
+        shape = template.preview_dimensions;
+      for (
+        let bucket = Math.max(0, index - 1);
+        bucket <= Math.min(shape[view.axis] - 1, index + 1);
+        bucket++
+      )
+        for (let i = sliceHeads[view.axis][bucket]; i !== -1; i = sliceNext[view.axis][i]) {
+          const o = i * 3;
+          if (!visibility[i] || Math.abs(voxels[o + view.axis] - index) > 1) continue;
+          context.fillStyle =
+            colorKind === 'gene'
+              ? cellExpression.color(i)
+              : data.clusters[points.clusters[i]][level + '_color'] || '#99aabb';
+          context.beginPath();
+          context.arc(
+            voxels[o + view.u],
+            shape[view.v] - 1 - voxels[o + view.v],
+            0.65,
+            0,
+            Math.PI * 2,
+          );
+          context.fill();
+        }
+    },
+  };
 }

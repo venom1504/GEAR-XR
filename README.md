@@ -1,101 +1,115 @@
 # GEAR-XR
 
-Interactive Three.js/WebXR brain, gene-expression and protein demonstration.
+A browser-based 3D viewer for reference brain anatomy, measured RNA expression,
+and cell-type annotations. This is a student-developed research prototype; it is
+not a diagnostic tool or a validated model of autism or childhood development.
 
-This repository contains the prebuilt public website and its scientific attribution.
+## Current views
 
-## NeuroAtlas XR Demo
+| View | Data shown | Interpretation |
+| --- | --- | --- |
+| Human cortical gene expression | BigBrain-derived cortical surface, DKT labels, HPA regional RNA evidence and a 20-gene candidate library | Expression studies and reference anatomy come from different specimens. Anatomical-name matching is not pointwise registration. |
+| ABC mouse gene expression | Measured Zhuang-ABCA-2 RNA for 20 packaged mouse genes, joined to registered cell centers | Adult wild-type mouse RNA; not protein abundance, human development, or an autism case/control comparison. |
+| ABC mouse cell types | Class, subclass and neurotransmitter annotations on the same eligible cell centers | Taxonomy assignments and confidence scores, not directly measured cell functions. |
+| Allen mouse ISH expression | Six genes across separate source experiments and regional summaries | Different specimens and earlier anatomical boundaries; not a voxel-registered expression overlay. |
+| Protein structures | Independent supplied structures and predicted models for the human library | Separate coordinates and scale. The cell/nucleus transition is schematic; RNA does not establish local protein abundance. |
 
-![NeuroAtlas XR 3D Brain Rotation](docs/images/brain-rotation-loop.gif)
+The ABC viewer includes all 1,035,684 eligible, labeled, CCF-registered cells in
+its pinned release. Coverage gaps and source-section spacing are preserved;
+no cells are mirrored or interpolated. Its 20 packaged measured genes differ
+from the human candidate library. Met is the only symbol overlap; an unmeasured
+gene is unavailable, not zero.
 
-**An interactive 3D brain visualization platform for exploring developmental gene expression associated with autism research.**
+The public website uses `dist/`. The separate preview uses `protooype/dist/`.
+The historical spelling `protooype` is retained for deployment compatibility.
+The preview also contains an independent Allen human microarray view that has
+not been promoted to the public website.
 
-NeuroAtlas XR is an interdisciplinary undergraduate research project at the University of California, Santa Cruz. We are exploring how computational biology, neuroscience, scientific visualization, and extended reality (XR) can be combined to make developmental brain gene-expression data more accessible and interactive.
+## Run locally
 
-## Project Overview
+Serve the static files from the repository root:
 
-Our goal is to develop an interactive 3D brain atlas that allows users to explore gene-expression measurements across anatomical brain regions and developmental stages.
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory dist
+```
 
-The project also aims to establish a foundation for original undergraduate research in computational biology and scientific visualization.
+Open `http://127.0.0.1:8765/`. Use a modern browser with WebGL, streaming fetch,
+Web Crypto and gzip decompression support. Localhost provides a secure context
+for the integrity checks. The first ABC load transfers approximately 30 MB and
+prepares over a million cell records. Its loader reports progress for each named
+step, rather than estimating an overall completion percentage.
 
-## Current Development
+For the preview, serve `protooype/dist` instead. Neither site requires a frontend
+build step. Runtime Three.js modules are supplied in the assets directory.
 
-We have developed an early browser-based 3D brain prototype using Three.js.
+## Checks and maintenance
 
-Current and planned development areas include:
+With Node.js 22 or newer:
 
-- Interactive 3D brain visualization
-- Anatomical brain-region selection
-- Autism-associated gene exploration
-- Developmental-stage selection
-- Integration of verified gene-expression datasets
-- Quantitative expression visualization
-- WebXR and immersive scientific exploration
+```sh
+npm ci
+npm run format:check
+npm test
+npm test --prefix protooype
+```
 
-**Research integrity:** Some early prototype visualizations use demonstration or simulated values. These are not validated biological measurements. We are working toward integrating verified scientific datasets.
+`npm run format` formats app-owned top-level JavaScript, CSS and HTML in both
+published directories. Scientific JSON, binary datasets, original research
+inputs and vendored libraries are deliberately excluded. The formatter version
+is pinned in `package-lock.json`.
 
-## Research Direction
+GitHub Actions runs formatting and both data-test suites on pushes and pull
+requests. The workflow is in `.github/workflows/checks.yml`. Tests cover source
+checksums, exact cell identifiers, coordinate transforms, expression joins,
+regional rankings, missing values, selection boundaries and measured loading
+progress. They do not establish biological validity or substitute for expert
+review.
 
-We are investigating how developmental gene-expression data for autism-associated genes can be integrated into anatomically accurate brain visualizations.
+Optional browser regression checks are in `scripts/check_cells_browser.cjs` and
+`scripts/check_cell_expression_browser.cjs`. They require Playwright and an
+installed Chrome browser; set `GEAR_PLAYWRIGHT` to its module path and
+`GEAR_QA_URL` to the local server. Physical headset validation remains separate.
 
-Potential research directions include:
+## Code organization
 
-- Computational analysis of developmental gene-expression patterns
-- Scientific visualization methods for neurogenomic datasets
-- Interactive exploration of brain anatomy and gene expression
-- Evaluation of 3D and immersive visualization approaches
+- `dist/atlas-ui.js`: dataset navigation and lazy mouse-view loading.
+- `dist/app.js`: human cortical and independent molecular views.
+- `dist/mouse-atlas.js`: mouse anatomy, camera, region selection and slices.
+- `dist/mouse-cells.js`: ABC modes, cell annotations and selection controls.
+- `dist/mouse-cell-expression.js`: measured ABC RNA selection and legend.
+- `dist/*-utils.js`: data decoding, coordinate/filter helpers and loading counts.
+- `scripts/`: extraction, source verification and optional browser checks.
+- `research/`: pinned manifests, source audits and verification fixtures.
+- `tests/`: data and calculation checks.
 
-Our research questions and methodology are still being developed.
+## Sources and reproducibility
 
-## Technologies
+- [ABC cell processing and RNA methods](ABC_CELLS.md).
+- [Earlier Allen ISH expression methods](MOUSE_EXPRESSION.md).
+- [Human RNA sources and anatomical crosswalk](dist/assets/expression-methods.html).
+- [Human regional candidate ranking methods](dist/assets/regional-ranking-methods.html).
+- [Brain atlas references](dist/assets/ATLAS_REFERENCES.txt).
 
-- JavaScript
-- Three.js
-- WebXR
-- Python
-- Blender
-- Git and GitHub
+Derived browser files retain source identifiers, provenance and checksums.
+Extraction scripts read official pinned inputs; large downloads belong in an
+external cache rather than the repository. Consult each method document for
+its input versions, dependencies, exclusions and limitations before rebuilding.
 
-## Scientific Data Sources
+## Scope and limitations
 
-We are investigating the following scientific resources:
+The current measurements do not provide a childhood/adolescent developmental
+timeline or establish the cause of autism. Future developmental-data integration
+requires appropriate source data, anatomical mapping and scientific review.
+No expression values should be inferred from an absent gene, missing region or
+gap in spatial coverage. Numerical checks confirm implementation consistency,
+not clinical usefulness, causal claims or exact biological boundaries.
 
-- [BrainSpan](https://www.brainspan.org/) – Developing human brain transcriptomic data.
-- [SFARI Gene](https://gene.sfari.org/) – Autism-associated gene information and supporting evidence.
-- [Allen Brain Atlas](https://portal.brain-map.org/) – Brain anatomy and gene-expression resources.
-- [Human Protein Atlas](https://www.proteinatlas.org/) – Complementary gene and protein information.
-- [NCBI GEO](https://www.ncbi.nlm.nih.gov/geo/) – Public functional genomics datasets.
+## Licensing
 
-Dataset integration, validation, and licensing are ongoing.
-
-## Running Locally
-
-The development environment and installation instructions will be documented as the project architecture is finalized.
-
-## Screenshots and Demonstrations
-
-_Add screenshots and recordings of the actual working prototype here._
-
-## Open Source and Licensing
-
-We aim to make the software development process open and accessible to the research community.
-
-Software, scientific datasets, anatomical models, and other third-party assets may have separate licensing and usage requirements. Their respective licenses and attribution requirements will be documented before redistribution.
-
-## Project Status
-
-NeuroAtlas XR is currently in early prototype development, with ongoing scientific data investigation, technical development, and research planning.
-
-## Acknowledgments
-
-We appreciate the technical guidance and feedback of researchers who have helped us evaluate the project's scientific visualization and XR direction.
-
-Further acknowledgments and contributor information will be added as collaborations are established.
-
----
-
-**University of California, Santa Cruz | Undergraduate Research Initiative**
-
-## Public Allen mouse RNA demo
-
-The Allen CCF mouse atlas includes anatomical region labels, annotated slices and a six-gene adult mouse RNA ISH demo (Ctf1, Tbr1, Slc17a7, Gad1, Pvalb and Sst). Select a gene and experiment, then select a region to inspect the source measurements. Optional regional RNA coloring and adjustable mouse-brain opacity are available. Earlier Allen expression summaries are matched by exact structure ID to the 2020 labels, not overlaid as a registered voxel map. The human atlas and its HPA evidence remain unchanged. See `MOUSE_EXPRESSION.md`.
+There is not yet a project-wide software license. Public access to a website or
+repository does not itself grant an open-source license. Data and models retain
+their separate terms: ABC data are attributed under CC BY 4.0; BigBrain-derived
+assets have noncommercial CC BY-NC-SA 4.0 terms. See
+[the included brain-data license](dist/assets/BIGBRAIN_LICENSE.txt) and the
+source-specific method documents. Do not apply a blanket software license to
+third-party assets without reviewing their terms.

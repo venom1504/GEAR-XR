@@ -1,0 +1,65 @@
+/* Research interface: restrained typography and data-first navigation. */
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
+h1,
+h2,
+h3,
+.brand {
+  font-family: inherit;
+}
+.left h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+}
+.left h1 em,
+.mouse-intro h1 em,
+.atlas-home-intro h1 em {
+  font-style: normal;
+  color: var(--text);
+}
+.atlas-home-intro h1 {
+  font-size: 36px;
+  letter-spacing: -0.8px;
+}
+.atlas-card {
+  border-radius: 6px;
+  box-shadow: none;
+}
+.atlas-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+.atlas-card-art {
+  height: 120px;
+}
+.human-card-art .contour {
+  display: none;
+}
+.mouse-view,
+.mouse-slices,
+.mouse-cell-controls,
+.cell-gene-panel {
+  border-radius: 6px;
+}
+.live i {
+  animation: none;
+}
+@media (max-width: 760px) {
+  .left h1 {
+    font-size: 22px;
+  }
+}
+
+.atlas-home-intro h1,
+.atlas-card-copy h2,
+.mouse-intro h1,
+.left h1 {
+  font-family: inherit;
+}
