@@ -63,3 +63,253 @@ h3,
 .left h1 {
   font-family: inherit;
 }
+
+/* Dataset-first presentation and common controls. Scientific color scales are preserved. */
+.eyebrow {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: none;
+}
+.dot,
+.status-dot,
+.atlas-status i,
+.live i,
+.atlas-card-arrow {
+  display: none;
+}
+.steps[hidden] {
+  display: none !important;
+}
+.human-card-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#sceneBadge {
+  display: none;
+}
+#viewtools {
+  left: 30px;
+  right: 30px;
+  top: 18px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#viewtools button,
+.mouse-view-heading button {
+  font:
+    500 11px system-ui,
+    sans-serif;
+  border: 1px solid #3c5260;
+  border-radius: 5px;
+  min-height: 34px;
+  padding: 8px 10px;
+}
+#viewtools button span {
+  display: inline !important;
+}
+#viewtools button[aria-label^='Zoom'],
+.mouse-view-heading button[aria-label^='Zoom'] {
+  min-width: 34px;
+  font-size: 16px;
+}
+.mouse-view-heading > .eyebrow {
+  display: none;
+}
+.mouse-view-heading {
+  justify-content: flex-end;
+}
+.mouse-view-heading > div {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#sourceStudy {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #adc4cf;
+  margin: 0 0 12px;
+}
+#geneListNote {
+  font-size: 11px;
+  line-height: 1.5;
+}
+#selectionLegend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 10px;
+}
+#selectionLegend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #85cebd;
+}
+body.protein #selectionLegend {
+  display: none;
+}
+#proteinOverview {
+  display: none;
+}
+body.protein #proteinOverview {
+  display: block;
+  border-top: 1px solid #30424b;
+  margin-top: 20px;
+  padding-top: 14px;
+}
+#proteinOverview h2 {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+#proteinOverview p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #afc4ce;
+}
+.gene-row-bar {
+  display: none;
+}
+@media (max-width: 760px) {
+  #viewtools {
+    left: 12px;
+    right: 12px;
+    gap: 4px;
+  }
+  #viewtools button {
+    padding: 6px;
+    font-size: 10px;
+  }
+  .scene-caption-bar {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #selectionLegend {
+    font-size: 9px;
+  }
+  .mouse-view-heading button {
+    padding: 7px 8px;
+  }
+}
+
+body:not(.protein) #proteinConfidenceControl,
+body.protein .mapping-scope,
+body.protein .ranking-method,
+body.protein #sourceStudy,
+body.protein .left .atlasnote {
+  display: none;
+}
+#proteinConfidenceControl {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  margin: 16px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b9cbd3;
+}
+#proteinConfidenceControl[hidden] {
+  display: none;
+}
+body.protein .selection-actions {
+  margin-top: 16px;
+}
+
+#proteinConfidenceControl input {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 3px 0 0;
+}
+nav button span {
+  margin-left: 0;
+}
+@media (max-width: 760px) {
+  body[data-atlas='human'] {
+    overflow: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 96px;
+    padding-bottom: 80px;
+  }
+  body[data-atlas='human'] > .left {
+    grid-row: 1;
+    grid-column: 1;
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin: 12px;
+    pointer-events: auto;
+  }
+  body[data-atlas='human'] .left h1 {
+    margin: 4px 0 12px;
+  }
+  body[data-atlas='human'] .regionlist {
+    max-height: 86px;
+  }
+  body[data-atlas='human'] > #viewport {
+    grid-row: 2;
+    grid-column: 1;
+    position: relative;
+    inset: auto;
+    height: 380px;
+    width: 100%;
+  }
+  body[data-atlas='human'] > main {
+    grid-row: 2;
+    grid-column: 1;
+    position: relative;
+    inset: auto;
+    height: 380px;
+    margin: 0;
+    width: 100%;
+  }
+  body[data-atlas='human'] > .right {
+    grid-row: 3;
+    grid-column: 1;
+    position: relative;
+    inset: auto;
+    margin: 12px;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  body[data-atlas='human'] #geneList {
+    max-height: none;
+  }
+  body[data-atlas='human'] #viewtools {
+    top: 8px;
+  }
+  body[data-atlas='human'] .scene-caption-bar {
+    bottom: 8px;
+    left: 12px;
+    right: 12px;
+  }
+  body[data-atlas='human'] .right details {
+    display: block;
+  }
+  body[data-atlas='human'].protein .mapping-scope,
+  body[data-atlas='human'].protein .ranking-method {
+    display: none;
+  }
+}
+
+.atlas-card-art {
+  height: 180px;
+}
+.atlas-card,
+.mouse-atlas-card {
+  background: #121e25;
+  border-color: #34464f;
+}
+body:not([data-atlas='human']) #sourcesButton {
+  display: inline-block !important;
+}
+@media (max-width: 760px) {
+  .atlas-card-art {
+    height: 140px;
+  }
+}

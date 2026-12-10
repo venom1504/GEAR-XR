@@ -14,7 +14,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'DM Sans', sans-serif;
+  font-family: system-ui, sans-serif;
   font-size: 14px;
   overflow: hidden;
 }
@@ -74,7 +74,7 @@ header {
   align-items: center;
   min-width: 240px;
   font:
-    500 18px/1.35 Manrope,
+    500 18px/1.35 system-ui,
     sans-serif;
   letter-spacing: 0.1px;
   color: var(--text);
@@ -83,7 +83,7 @@ header {
   display: block;
   color: var(--muted);
   font:
-    11px/1.5 'DM Sans',
+    11px/1.5 system-ui,
     sans-serif;
   letter-spacing: 0;
   margin-top: 3px;
@@ -142,7 +142,7 @@ nav .active {
 }
 h1 {
   font:
-    500 30px/1.23 Manrope,
+    500 30px/1.23 system-ui,
     sans-serif;
   letter-spacing: -1.3px;
   margin: 20px 0 14px;
@@ -328,7 +328,7 @@ main {
 }
 h2 {
   font:
-    500 23px/1.3 Manrope,
+    500 23px/1.3 system-ui,
     sans-serif;
   letter-spacing: -0.6px;
   margin: 23px 0 12px;
@@ -520,7 +520,7 @@ dialog::backdrop {
   border: 1px solid #476771 !important;
   border-radius: 6px !important;
   font:
-    10px 'DM Sans',
+    10px system-ui,
     sans-serif !important;
   background: #142a34 !important;
   width: 140px !important;

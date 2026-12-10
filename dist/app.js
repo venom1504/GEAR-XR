@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=review-2';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { VRButton } from './assets/VRButton.js';
-import { ExpressionPanel } from './expression-ui.js?v=regional-2';
+import { ExpressionPanel } from './expression-ui.js?v=review-2';
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#080f14');
@@ -36,6 +37,13 @@ controls.minDistance = 0.4;
 controls.maxDistance = 10;
 controls.target.set(0, 1.35, 0);
 controls.autoRotateSpeed = 0.45;
+renderer.domElement.addEventListener(
+  'wheel',
+  (event) => {
+    if (!wheelZoomRequested(event)) event.stopImmediatePropagation();
+  },
+  { capture: true, passive: true },
+);
 scene.add(new THREE.HemisphereLight(0xc6eeff, 0x30413a, 2.0));
 const key = new THREE.DirectionalLight(0xffffff, 3.1);
 key.position.set(3, 5, 4);
@@ -79,6 +87,7 @@ const palette = [
 ];
 let expressionPanel = null;
 let currentLowPercent = 0;
+let currentProteinData;
 let parcels = [],
   manifest = [],
   selected = null,
@@ -253,13 +262,13 @@ function defaultCamera() {
 function showBrainOrientation() {
   const label =
     {
-      right: 'RIGHT LATERAL',
-      left: 'LEFT LATERAL',
-      front: 'ANTERIOR',
-      top: 'SUPERIOR',
-      oblique: 'ANTERIOR OBLIQUE',
-    }[$('brainView').value] || 'REGION FOCUS';
-  $('sceneLabel').textContent = label + ' / HUMAN CORTEX';
+      right: 'Right lateral',
+      left: 'Left lateral',
+      front: 'Anterior',
+      top: 'Superior',
+      oblique: 'Anterior oblique',
+    }[$('brainView').value] || 'Region focus';
+  $('sceneLabel').textContent = label + ' · human cortex';
 }
 function restoreCortexView() {
   for (const mesh of parcels) mesh.visible = true;
@@ -273,7 +282,7 @@ function restoreCortexView() {
   camera.position.copy(defaultCamera());
   controls.update();
   showBrainOrientation();
-  $('sceneCaption').textContent = 'Aligned cortical anatomy with continuous surface shading.';
+  $('sceneCaption').textContent = 'BigBrain cortical surface · DKT anatomical regions';
 }
 $('brainView').onchange = () => {
   if (mode === 'brain') restoreCortexView();
@@ -283,19 +292,15 @@ controls.addEventListener('start', () => {
   if (mode === 'brain') $('sceneLabel').textContent = 'FREE ORBIT / HUMAN CORTEX';
 });
 function resize() {
-  camera.aspect = innerWidth / innerHeight;
+  const mobile = innerWidth < 760 && document.body.dataset.atlas === 'human';
+  const width = mobile ? $('viewport').clientWidth : innerWidth;
+  const height = mobile ? $('viewport').clientHeight : innerHeight;
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(width, height);
   if (!renderer.xr.isPresenting) {
-    const mobile = innerWidth < 760;
-    camera.setViewOffset(
-      innerWidth,
-      innerHeight,
-      mobile ? 0 : -25,
-      mobile ? innerHeight * 0.13 : 0,
-      innerWidth,
-      innerHeight,
-    );
+    if (mobile) camera.clearViewOffset();
+    else camera.setViewOffset(width, height, -25, 0, width, height);
   }
 }
 addEventListener('resize', resize);
@@ -358,7 +363,7 @@ function chooseRegion(p, zoom = true, fromList = false) {
       controls.update();
       $('brainView').value = 'focus';
       $('sceneLabel').textContent =
-        p.userData.hemisphere.toUpperCase() + ' HEMISPHERE / REGION FOCUS';
+        p.userData.hemisphere.toUpperCase() + ' HEMISPHERE / Region focus';
       $('sceneCaption').textContent =
         (isolated ? 'Isolated ' + pretty(p) : 'Showing ' + p.userData.hemisphere + ' hemisphere') +
         ' · Reset view restores the full cortex.';
@@ -381,6 +386,20 @@ function updateMeta() {
     return;
   }
   const [type, description] = geneInfo[currentGene] || ['Protein structure', ''];
+  const overview = $('proteinOverview');
+  overview.replaceChildren();
+  const heading = document.createElement('h2');
+  heading.textContent = currentGene + ' · ' + type;
+  const text = document.createElement('p');
+  text.textContent = description;
+  const model = document.createElement('p');
+  model.textContent =
+    (m.predicted ? 'AlphaFold prediction' : 'Experimental structure') +
+    ' · ' +
+    m.residues.toLocaleString() +
+    ' Cα positions' +
+    (m.fragment ? ' · partial structure' : '');
+  overview.append(heading, text, model);
   $('geneMeta').innerHTML =
     mode === 'brain'
       ? `<strong>${currentGene}</strong> · ${m.predicted ? 'predicted protein' : 'experimental protein'}${m.fragment ? ' · fragment' : ''}`
@@ -410,9 +429,11 @@ function updateMeta() {
   a.textContent = 'Download original structure';
   p.append(a);
   if (mode === 'protein') {
+    $('sceneCaption').textContent =
+      `Protein encoded by ${currentGene} · opened from ${pretty(selected)}`;
     $('regionTitle').textContent = currentGene;
     $('regionDescription').textContent = description;
-  } else $('explore').innerHTML = 'Explore ' + currentGene + ' <span>↗</span>';
+  } else $('explore').innerHTML = 'Explore ' + currentGene + ' ';
 }
 function confidenceColor(score) {
   return score >= 90
@@ -424,13 +445,18 @@ function confidenceColor(score) {
         : new THREE.Color('#df847b');
 }
 function drawProtein(data) {
+  currentProteinData = data;
+  $('proteinConfidenceControl').hidden = !data.predicted;
+  const hideLow = data.predicted && !$('showLowConfidence').checked;
   disposeGroup(molecule);
   const coords = data.chains.flat();
+  const displayed = hideLow ? coords.filter((p) => p[3] >= 50) : coords;
+  const framing = displayed.length ? displayed : coords;
   const center = new THREE.Vector3();
-  coords.forEach((p) => center.add(new THREE.Vector3(...p)));
-  center.divideScalar(coords.length);
+  framing.forEach((p) => center.add(new THREE.Vector3(...p)));
+  center.divideScalar(framing.length);
   let radius = 0;
-  coords.forEach((p) => (radius = Math.max(radius, new THREE.Vector3(...p).distanceTo(center))));
+  framing.forEach((p) => (radius = Math.max(radius, new THREE.Vector3(...p).distanceTo(center))));
   const scale = 1 / Math.max(radius, 1);
   let low = 0;
   for (const [ci, chain] of data.chains.entries()) {
@@ -441,7 +467,7 @@ function drawProtein(data) {
         b = chain[i];
       const av = new THREE.Vector3(a[0], a[1], a[2]),
         bv = new THREE.Vector3(b[0], b[1], b[2]);
-      if (av.distanceTo(bv) > 6) continue;
+      if (av.distanceTo(bv) > 6 || (hideLow && (a[3] < 50 || b[3] < 50))) continue;
       for (const v of [a, b]) {
         const p = new THREE.Vector3(v[0], v[1], v[2]).sub(center).multiplyScalar(scale);
         positions.push(p.x, p.y, p.z);
@@ -513,7 +539,7 @@ function drawProtein(data) {
   const panel = document.createElement('div');
   panel.id = 'confidenceText';
   panel.textContent = data.predicted
-    ? `${Math.round((low / coords.length) * 100)}% of residues have very low local confidence (<50). Thin coral traces are uncertain.`
+    ? `${currentLowPercent}% of residues have very low local confidence (<50). ${hideLow ? 'These are hidden; use the checkbox to show the full chain.' : 'The full chain is shown; thin coral traces have very low confidence.'}`
     : 'Backbone trace from experimental coordinates. Distinct chains are colored separately.';
   document.querySelector('#confidenceText')?.remove();
   document.querySelector('.confidence')?.remove();
@@ -599,33 +625,35 @@ function enterProtein() {
   $('reset').disabled = true;
   controls.autoRotate = false;
   $('rotate').setAttribute('aria-pressed', 'false');
-  setHint('CHANGING SCALE · REPRESENTATIVE CELL → PROTEIN');
+  setHint('Opening protein structure');
   const finish = () => {
     mode = 'protein';
     $('brainView').disabled = true;
     brain.visible = false;
     cell.visible = false;
+    grid.visible = ring.visible = false;
     molecule.visible = true;
+    document.querySelector('.right').scrollTop = 0;
     document.body.classList.add('protein');
     $('brainNav').classList.remove('active');
     $('proteinNav').classList.add('active');
     $('back').hidden = false;
     $('headline').innerHTML = 'Protein<br>structure';
     $('intro').textContent =
-      'Explore the proteins encoded by your gene library. Structures are shown independently, not as a simulated molecular complex.';
-    $('detailEyebrow').textContent = 'PROTEIN EXPLORER';
+      'Inspect the selected protein structure. Colors on predicted models show local confidence.';
+    $('detailEyebrow').textContent = 'Protein structure';
     $('detailTag').textContent = 'MOLECULE';
-    $('sceneLabel').textContent = 'MOLECULAR STRUCTURE / Cα BACKBONE';
+    $('sceneLabel').textContent = 'Protein structure · Cα backbone';
     $('sceneCaption').textContent =
-      `Entered from ${pretty(selected)} · illustrative scale transition · independent molecular model`;
+      `Protein encoded by ${currentGene} · opened from ${pretty(selected)}`;
     $('contextText').textContent =
-      'The selected source area has measured gene RNA. This independent protein model does not show physical molecules or protein abundance in that brain region.';
+      'Independent protein structure; regional RNA evidence remains available under Details.';
     $('step1').classList.remove('current');
     $('step3').classList.add('current');
-    $('explore').innerHTML = 'Recenter protein <span>↗</span>';
+    $('explore').innerHTML = 'Recenter protein ';
     controls.target.set(0, 1.35, 0);
     if (!renderer.xr.isPresenting) camera.position.copy(defaultCamera());
-    setHint('DRAG TO ORBIT · SCROLL TO ZOOM · CHANGE PROTEIN TO COMPARE');
+    setHint('Drag to rotate · +/− to zoom · select another protein to compare');
     busy = false;
     expressionPanel?.setLocked(false);
     controls.enabled = !renderer.xr.isPresenting;
@@ -660,24 +688,25 @@ function returnBrain() {
   controls.enabled = !renderer.xr.isPresenting;
   tween = null;
   brain.visible = true;
+  grid.visible = ring.visible = true;
   molecule.visible = cell.visible = false;
+  document.querySelector('.right').scrollTop = 0;
   document.body.classList.remove('protein');
   $('brainNav').classList.add('active');
   $('proteinNav').classList.remove('active');
   $('headline').innerHTML = 'Human cortical<br>gene expression';
-  $('intro').textContent =
-    'Click a cortical region. See its measured gene RNAs, compare pathway groups, and explore the proteins they encode.';
+  $('intro').textContent = 'Compare regional RNA measurements for 20 autism-associated genes.';
   $('back').hidden = true;
-  $('detailEyebrow').textContent = 'REGIONAL GENE CANDIDATES';
+  $('detailEyebrow').textContent = 'Regional candidates';
   $('detailTag').textContent = 'HUMAN RNA';
   showBrainOrientation();
-  $('sceneCaption').textContent = 'Aligned cortical anatomy with continuous surface shading.';
+  $('sceneCaption').textContent = 'BigBrain cortical surface · DKT anatomical regions';
   $('step1').classList.add('current');
   $('step2').classList.remove('current');
   $('step3').classList.remove('current');
-  $('explore').innerHTML = 'Explore protein <span>↗</span>';
+  $('explore').innerHTML = 'Explore protein ';
   $('contextText').textContent =
-    'Lists show measured gene RNA. Protein structures use a separate coordinate system and illustrative scale.';
+    'Mint marks the selected region. RNA values are shown in nTPM in the evidence panel.';
   $('loading').hidden = true;
   if (selected) chooseRegion(selected, false);
   controls.target.set(0, 1.35, 0);
@@ -685,11 +714,15 @@ function returnBrain() {
   else for (const mesh of parcels) mesh.visible = true;
   listRegions();
   updateMeta();
-  setHint('DRAG TO ORBIT · SCROLL TO ZOOM · CLICK TO SELECT');
+  setHint('Drag to rotate · +/− to zoom · click a region to select');
   updateVRLabel();
 }
 function pointerHits(e) {
-  mouse.set((e.clientX / innerWidth) * 2 - 1, (-e.clientY / innerHeight) * 2 + 1);
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.set(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1,
+  );
   ray.setFromCamera(mouse, camera);
   return ray.intersectObjects(
     parcels.filter((mesh) => mesh.visible),
@@ -721,6 +754,21 @@ $('search').oninput = listRegions;
 $('explore').onclick = () =>
   mode === 'brain' ? enterProtein() : animateTo(defaultCamera(), new THREE.Vector3(0, 1.35, 0));
 $('back').onclick = returnBrain;
+function zoomHuman(factor) {
+  const offset = camera.position.clone().sub(controls.target),
+    distance = offset.length();
+  if (!distance || busy) return;
+  offset.multiplyScalar(
+    Math.max(controls.minDistance, Math.min(controls.maxDistance, distance * factor)) / distance,
+  );
+  camera.position.copy(controls.target).add(offset);
+  controls.update();
+}
+$('showLowConfidence').onchange = () => {
+  if (currentProteinData) drawProtein(currentProteinData);
+};
+$('zoomIn').onclick = () => zoomHuman(0.8);
+$('zoomOut').onclick = () => zoomHuman(1.25);
 $('brainNav').onclick = () => {
   if (manifest.length) returnBrain();
 };
@@ -926,8 +974,19 @@ for (let i = 0; i < 2; i++) {
     else chooseRegion(obj, false);
   });
 }
-const vrButton = VRButton.createButton(renderer);
-document.body.append(vrButton);
+let vrButton;
+async function syncVRAvailability() {
+  const available = await immersiveVRAvailable(navigator.xr);
+  if (available && !vrButton) {
+    vrButton = VRButton.createButton(renderer);
+    document.body.append(vrButton);
+  } else if (!available && vrButton && !renderer.xr.isPresenting) {
+    vrButton.remove();
+    vrButton = null;
+  }
+}
+syncVRAvailability();
+navigator.xr?.addEventListener('devicechange', syncVRAvailability);
 renderer.xr.addEventListener('sessionstart', () => {
   if (busy) returnBrain();
   vrUI.visible = true;

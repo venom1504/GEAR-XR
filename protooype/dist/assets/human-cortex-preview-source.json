@@ -1,0 +1,8 @@
+{
+  "description": "Screenshot of the BigBrain-derived human cortical surface in GEAR-XR; the selected postcentral region is highlighted. Anatomy preview, not an RNA-intensity map.",
+  "captured_from_release": "72e87f2",
+  "source_url": "https://www.bigbrainproject.org/maps-and-models.html",
+  "citation": "Amunts et al. (2013), Science, doi:10.1126/science.1235381",
+  "license": "CC BY-NC-SA 4.0",
+  "sha256": "e909d757db6a048c8d9ca42fb8dd020549ecf707267985e59cdf326cbc9ea593"
+}

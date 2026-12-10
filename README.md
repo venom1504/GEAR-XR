@@ -42,6 +42,19 @@ step, rather than estimating an overall completion percentage.
 For the preview, serve `protooype/dist` instead. Neither site requires a frontend
 build step. Runtime Three.js modules are supplied in the assets directory.
 
+## Viewer controls
+
+Drag to rotate. Use +/− to zoom, or hold Ctrl/⌘ while scrolling. Ordinary
+scrolling stays with the page. Camera controls use the same text labels across
+human and mouse views. Headset entry is shown only when immersive VR is supported.
+
+In protein view, predicted residues below confidence 50 are hidden by default;
+the labeled checkbox shows the complete supplied chain. The model is framed
+around the displayed coordinates, and the source file remains unchanged.
+
+Methods, limitations and references are collected at `methods.html`, linked from
+every atlas. Detailed source tables and processing records remain available.
+
 ## Checks and maintenance
 
 With Node.js 22 or newer:

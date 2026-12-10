@@ -9,8 +9,8 @@
       content="Choose the human autism-associated gene-expression atlas or Allen CCF mouse anatomy with ABC RNA and cell-type annotations."
     />
     <link rel="stylesheet" href="style.css?v=anatomy-caption-1" />
-    <link rel="stylesheet" href="atlas.css?v=research-ui-1" />
-    <link rel="stylesheet" href="research-ui.css?v=research-ui-1" />
+    <link rel="stylesheet" href="atlas.css?v=review-2" />
+    <link rel="stylesheet" href="research-ui.css?v=review-2" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -23,8 +23,8 @@
         <div>GEAR<b>-XR</b><small>A journey across biological scales</small></div></a
       >
       <nav>
-        <button id="brainNav" class="active">01 <span>Brain atlas</span></button
-        ><button id="proteinNav">02 <span>Molecular view</span></button>
+        <button id="brainNav" class="active"><span>Brain atlas</span></button
+        ><button id="proteinNav"><span>Protein structure</span></button>
       </nav>
       <div class="atlas-controls">
         <button id="atlasHome" class="atlas-home-button">← All atlases</button
@@ -35,10 +35,10 @@
           <option value="mouse">Allen CCF Mouse Brain</option>
         </select>
       </div>
-      <div class="live"><i></i> INTERACTIVE RESEARCH DEMO</div>
+      <div class="live"><i></i> Research demo</div>
     </header>
     <aside class="left">
-      <div class="eyebrow">EXPLORE THE HUMAN CORTEX</div>
+      <div class="eyebrow">Human cortex</div>
       <h1 id="headline">Human cortical<br />gene expression</h1>
       <p id="intro">
         Explore labeled cortical regions and adult reference RNA for our 20-gene library. Choose a
@@ -52,6 +52,7 @@
           aria-label="Find a cortical region"
         />
       </div>
+      <section id="proteinOverview" aria-label="Selected protein"></section>
       <div id="regionList" class="regionlist"></div>
       <div class="atlasnote">
         <span class="dot"></span> BigBrain anatomy · DKT cortical atlas<br /><small
@@ -61,7 +62,7 @@
     </aside>
     <main aria-label="Interactive 3D brain and protein viewer">
       <div id="sceneBadge">
-        <span class="dot"></span><span id="sceneLabel">HUMAN CORTEX / BIGBRAIN</span>
+        <span class="dot"></span><span id="sceneLabel">Human cortex · BigBrain</span>
       </div>
       <div id="loading" role="status">
         Preparing anatomical surfaces…
@@ -76,19 +77,22 @@
           <option value="front">Front</option>
           <option value="top">Top</option>
           <option value="oblique">3D overview</option></select
-        ><button id="reset" title="Reset camera">↺ <span>Reset view</span></button
-        ><button id="rotate" aria-pressed="false">↻ <span>Auto rotate</span></button
-        ><button id="fullscreen">⛶ <span>Full screen</span></button>
+        ><button id="zoomIn" aria-label="Zoom in">+</button
+        ><button id="zoomOut" aria-label="Zoom out">−</button
+        ><button id="reset" title="Reset camera">Reset view</button
+        ><button id="rotate" aria-pressed="false">Auto rotate</button
+        ><button id="fullscreen">Full screen</button>
       </div>
       <div class="scene-caption-bar">
-        <span id="axes">Reference anatomy</span>
-        <div id="sceneCaption">Aligned cortical anatomy with continuous surface shading.</div>
+        <span id="axes">Reference anatomy</span
+        ><span id="selectionLegend"><i></i>Selected region</span>
+        <div id="sceneCaption">BigBrain cortical surface · DKT anatomical regions</div>
       </div>
     </main>
     <aside class="right">
       <div class="panelhead">
-        <span class="eyebrow" id="detailEyebrow">REGIONAL GENE CANDIDATES</span
-        ><span class="tag" id="detailTag">HUMAN RNA</span>
+        <span class="eyebrow" id="detailEyebrow">Regional candidates</span
+        ><span class="tag" id="detailTag">Human RNA</span>
       </div>
       <h2 id="regionTitle">Choose a region</h2>
       <p id="regionDescription">
@@ -105,9 +109,10 @@
         <p>Loading Allen human RNA…</p>
       </section>
       <div id="hpaHumanEvidence">
+        <p id="sourceStudy"></p>
         <div id="regionalGenes">
           <div class="eyebrow">
-            <span id="geneListTitle">SOURCE AREA GENES</span> <span id="proteinCount"></span>
+            <span id="geneListTitle">Measured genes</span> <span id="proteinCount"></span>
           </div>
           <p id="geneListCount" aria-live="polite"></p>
           <div id="geneList" aria-label="Top autism-associated regional candidates"></div>
@@ -121,19 +126,24 @@
               href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8215789/#Tab1"
               target="_blank"
               rel="noreferrer"
-              >Arnett et al. · Table 1 ↗</a
+              >Arnett et al. · Table 1</a
             >
-            · overlapping categories
+            · categories may overlap
           </p>
           <details id="belowCutoff" hidden>
             <summary id="belowCutoffSummary"></summary>
             <p id="belowCutoffText"></p>
           </details>
         </div>
+        <label for="geneSelect" id="geneSelectLabel">Select protein</label
+        ><select id="geneSelect"></select>
+        <label id="proteinConfidenceControl" hidden
+          ><input type="checkbox" id="showLowConfidence" /> Show very low-confidence residues
+          (&lt;50)</label
+        >
         <div class="selection-actions">
           <div id="geneMeta"></div>
-          <button id="explore" class="primary" disabled>
-            Choose a measured gene <span>↗</span></button
+          <button id="explore" class="primary" disabled>Choose a measured gene</button
           ><button id="back" class="secondary" hidden>← Return to brain atlas</button>
         </div>
         <details class="mapping-scope">
@@ -143,40 +153,16 @@
         <details class="ranking-method">
           <summary>How are the top three chosen?</summary>
           <p>
-            Genetic evidence: SFARI 1 (High Confidence) or 2 (Strong Candidate). Among those genes,
-            rank by regional RNA enrichment: mean in mapped source areas ÷ mean across all other
-            unique areas in the same study. Required: ≥1 nTPM regional mean and ≥1.25× enrichment.
-            Up to three results; ties use regional mean then gene name.
+            SFARI evidence levels 1–2; regional mean ≥1 nTPM and enrichment ≥1.25×. Enrichment
+            compares a gene's mean RNA in the mapped areas with its mean across other areas in the
+            same study.
           </p>
           <p>
-            1.25× is an app display threshold, not a statistical significance cutoff. nTPM means
-            normalized transcripts per million, an RNA unit. Bars compare enrichment within this
-            list; they are not sliders or autism risk ratios.
-          </p>
-          <p>
-            Only the 20 current library genes are evaluated. Age and cell-type composition are not
-            adjusted; adult parcels can share broader source measurements and rankings. This is
-            reference expression, not an autistic-versus-non-autistic comparison or proof of a
-            region's primary autism gene.
-          </p>
-          <p>
-            <a href="assets/regional-ranking.json" target="_blank"
-              >Download rankings and evidence</a
-            >
-            ·
-            <a href="assets/regional-ranking-methods.html" target="_blank"
-              >Methods and limitations</a
-            >
-            ·
-            <a href="https://gene.sfari.org/database/human-gene/" target="_blank" rel="noreferrer"
-              >SFARI source table</a
-            >
+            nTPM means normalized transcripts per million.
+            <a href="methods.html#human">Methods, limitations and references</a>
           </p>
         </details>
-        <p id="sourceStudy"></p>
-        <label for="geneSelect" id="geneSelectLabel">Select a ranked candidate</label
-        ><select id="geneSelect"></select>
-        <details id="geneEvidence" open hidden>
+        <details id="geneEvidence" hidden>
           <summary id="geneEvidenceSummary">Gene evidence</summary>
           <div id="geneEvidenceBody"></div>
         </details>
@@ -188,7 +174,7 @@
           </p>
         </div>
         <details id="modelSources">
-          <summary>Geometry &amp; structure sources <span>↗</span></summary>
+          <summary>Geometry &amp; structure sources</summary>
           <div id="evidence">
             <p>
               <a href="https://www.bigbrainproject.org/" target="_blank" rel="noreferrer"
@@ -215,8 +201,8 @@
               interactions are inferred. Relative domain placement needs separate validation.
             </p>
             <p>
-              <a href="assets/expression-methods.html" target="_blank" rel="noreferrer"
-                >Expression methods, sources, crosswalk &amp; data downloads ↗</a
+              <a href="methods.html#human" target="_blank" rel="noreferrer"
+                >Expression methods, sources, crosswalk &amp; data downloads</a
               >
             </p>
           </div>
@@ -225,25 +211,27 @@
     </aside>
     <section id="atlasChooser" aria-labelledby="atlasChooserTitle">
       <div class="atlas-home-intro">
-        <div class="eyebrow">GEAR-XR / ATLAS LIBRARY</div>
+        <div class="eyebrow">Reference datasets</div>
         <h1 id="atlasChooserTitle" tabindex="-1">Brain atlas datasets</h1>
-        <p>Browse reference anatomy, measured RNA and source annotations.</p>
+        <p>Browse human cortical anatomy or the Allen mouse atlas.</p>
       </div>
       <div class="atlas-cards">
         <button class="atlas-card human-atlas-card" data-open-atlas="human">
           <div class="atlas-card-top">
-            <span>01 / HUMAN</span><span class="atlas-status"><i></i> Gene evidence available</span>
+            <span>Human</span><span class="atlas-status"><i></i> Gene evidence available</span>
           </div>
-          <div class="atlas-card-art human-card-art" aria-hidden="true">
-            <span class="contour contour1"></span><span class="contour contour2"></span
-            ><span class="contour contour3"></span><span class="contour contour4"></span
-            ><span class="atlas-art-label">HUMAN<br />CORTEX</span>
+          <div class="atlas-card-art human-card-art">
+            <img
+              src="assets/human-cortex-preview.jpg"
+              alt="BigBrain-derived human cortical surface with the selected region highlighted"
+              loading="lazy"
+            />
           </div>
           <div class="atlas-card-copy">
             <h2>Human Autism<br />Gene Expression</h2>
             <p>
-              Explore the human cortex, regional RNA evidence and the proteins encoded by the gene
-              library.
+              Explore the human cortex, regional RNA evidence and the proteins encoded by the 20
+              selected genes.
             </p>
             <div class="atlas-card-bottom">
               <span>BigBrain anatomy · 20 genes</span><span class="atlas-card-arrow">↗</span>
@@ -252,22 +240,18 @@
         </button>
         <button class="atlas-card mouse-atlas-card" data-open-atlas="mouse">
           <div class="atlas-card-top">
-            <span>02 / MOUSE</span><span class="atlas-status"><i></i> Region labels available</span>
+            <span>Mouse</span><span class="atlas-status">Region labels, RNA &amp; ABC cells</span>
           </div>
           <div class="atlas-card-art mouse-card-art" aria-hidden="true">
-            <img src="assets/mouse-ccf/sagittal-preview.png" alt="" /><span class="atlas-art-label"
-              >ALLEN<br />CCF</span
-            >
+            <img src="assets/mouse-ccf/sagittal-preview.png" alt="" />
           </div>
           <div class="atlas-card-copy">
             <h2>Allen CCF<br />Mouse Brain</h2>
             <p>
-              Select named mouse-brain regions in 3D and explore matching, annotated anatomical
-              slices.
+              Allen CCF anatomy, measured Zhuang ABC RNA, cell-type annotations and separate Allen
+              ISH experiments.
             </p>
-            <div class="atlas-card-bottom">
-              <span>10 µm source · Mouse reference</span><span class="atlas-card-arrow">↗</span>
-            </div>
+            <div class="atlas-card-bottom"><span>10 µm source · Mouse reference</span></div>
           </div>
         </button>
       </div>
@@ -281,7 +265,7 @@
     </section>
     <section id="mouseAtlas" aria-labelledby="mouseAtlasTitle" hidden>
       <div class="mouse-intro">
-        <div class="eyebrow">02 / ALLEN CCFv3 · 2020</div>
+        <div class="eyebrow">Allen CCFv3 · 2020</div>
         <h1 id="mouseAtlasTitle" tabindex="-1">Allen CCF<br /><em>Mouse Brain</em></h1>
         <p>Click a region on the 3D brain or a slice to see its Allen atlas name.</p>
         <label for="mouseRegionSearch">Find a mouse brain region</label>
@@ -304,7 +288,7 @@
             href="https://alleninstitute.github.io/CCF-MAP/descriptions/mouse_ccf.html"
             target="_blank"
             rel="noreferrer"
-            >Allen atlas source ↗</a
+            >Allen atlas source</a
           >
         </div>
       </div>
@@ -320,6 +304,8 @@
             <span class="eyebrow">CLICK A REGION TO IDENTIFY IT</span>
             <div>
               <button id="mouseIsolate" aria-pressed="false" disabled>Isolate region</button
+              ><button id="mouseZoomIn" aria-label="Zoom in">+</button
+              ><button id="mouseZoomOut" aria-label="Zoom out">−</button
               ><button id="mouseReset">Reset view</button
               ><button id="mouseRotate" aria-pressed="false">Auto rotate</button>
             </div>
@@ -407,65 +393,45 @@
             RAS slice orientation: right, anterior, superior. These axis letters refer to the
             animal. The source file has not been compared byte for byte with the official download.
           </p>
-          <a href="assets/mouse-ccf/template.json" target="_blank">Template metadata ↗</a> ·
-          <a href="assets/mouse-ccf/annotation.json" target="_blank">Annotation metadata ↗</a>
+          <a href="assets/mouse-ccf/template.json" target="_blank">Template metadata</a> ·
+          <a href="assets/mouse-ccf/annotation.json" target="_blank">Annotation metadata</a>
         </details>
       </aside>
     </section>
 
     <footer>
-      <div class="steps">
+      <div class="steps" hidden aria-hidden="true">
         <span class="current" id="step1">01 <b>Brain</b></span
         ><i></i><span id="step2">02 <b>Representative cell</b></span
         ><i></i><span id="step3">03 <b>Protein</b></span>
       </div>
       <div id="hint">
-        DRAG TO ORBIT <span>·</span> SCROLL TO ZOOM <span>·</span> CLICK TO SELECT
+        Drag to rotate <span>·</span> +/− to zoom <span>·</span> Click a region to select
       </div>
       <button id="sourcesButton">About this demo</button
       ><small class="creator-credit">Made by Ritvik S, Errol S &amp; Ronav K</small>
     </footer>
     <dialog id="about">
       <button id="closeAbout" aria-label="Close">×</button>
-      <div class="eyebrow">METHODS &amp; LIMITATIONS</div>
-      <h2>Data sources and interpretation.</h2>
+      <h2>Methods and sources</h2>
       <p>
-        This educational prototype combines real BigBrain cortical anatomy, mapped DKT atlas labels,
-        and 20 independent protein structures. It links human gene-level RNA measurements to
-        corresponding anatomical names and shows overlapping network categories from Arnett et al.
-        (2021), Table 1. It does not model developmental changes, diagnose conditions, or simulate
-        biological activity.
+        Human: BigBrain anatomy, HPA regional RNA, SFARI genetic evidence and independent protein
+        structures.
       </p>
       <p>
-        The cortex and the expression studies use different specimens. Named, related and broader
-        matches are labeled; there is no pointwise registration or separate left/right expression
-        measurement. RNA detection does not establish protein abundance or an exclusive location.
-        Molecular views use independent coordinate systems and scales. The cell and nucleus are
-        schematic transition illustrations, not reconstructions from the brain specimen.
+        Mouse: Allen CCF anatomy, Zhuang-ABCA-2 measured RNA and cell-type annotations, plus
+        separate ISH experiments.
       </p>
       <p>
-        AlphaFold models are colored by local prediction confidence: blue ≥90, cyan 70–90, amber
-        50–70, coral &lt;50. Very low-confidence coordinates should not be interpreted as
-        established shapes. The model can contain flexible or disordered regions.
+        Predicted protein colors show local confidence: blue ≥90, cyan 70–90, amber 50–70, coral
+        &lt;50.
       </p>
       <p>
-        WebXR supports compatible headsets and secure browsers. In VR, point a controller and pull
-        the trigger to select a region; select it again to enter the protein view. Floating buttons
-        return to the brain or cycle proteins. Squeeze a controller to resize the model. Physical
-        headset validation is still required.
-      </p>
-      <p>
-        BigBrain-derived assets are provided for noncommercial use under CC BY-NC-SA 4.0. See the
-        source panel for references.
-      </p>
-      <p>
-        <a href="assets/expression-methods.html" target="_blank" rel="noreferrer"
-          >Read the expression methods, source articles, pathway qualifications and complete
-          anatomical crosswalk.</a
-        >
+        <a href="methods.html">Read methods and references</a> ·
+        <a href="methods.html#limitations">Limitations</a>
       </p>
     </dialog>
-    <script type="module" src="app.js?v=research-ui-1"></script>
-    <script type="module" src="atlas-ui.js?v=research-ui-1"></script>
+    <script type="module" src="app.js?v=review-2"></script>
+    <script type="module" src="atlas-ui.js?v=review-2"></script>
   </body>
 </html>

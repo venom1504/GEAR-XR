@@ -1,10 +1,6 @@
 import * as THREE from 'three';
-import {
-  readMeasuredStream,
-  prepareBatches,
-  yieldToPage,
-} from './mouse-load-utils.js?v=research-ui-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=research-ui-1';
+import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=review-2';
+import { createCellExpression } from './mouse-cell-expression.js?v=review-2';
 import { planes, regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
@@ -103,10 +99,7 @@ export function createMouseCells({
   const loadingBar = el('progress');
   loadingBar.id = 'mouseCellLoadingProgress';
   loadingBar.setAttribute('aria-labelledby', loadingText.id);
-  const loadingNote = el(
-    'small',
-    'Progress is for the named step, not an estimated total time. The first load includes all eligible cells.',
-  );
+  const loadingNote = el('small', 'Loading the full cell dataset.');
   const retry = el('button', 'Retry ABC loading');
   retry.type = 'button';
   retry.hidden = true;
@@ -231,7 +224,7 @@ export function createMouseCells({
       progress('metadata');
       await yieldToPage();
       status.textContent = 'Loading official Zhuang-ABCA-2 cell annotations…';
-      const response = await fetch(BASE + 'metadata.json?v=research-ui-1');
+      const response = await fetch(BASE + 'metadata.json?v=review-2');
       if (!response.ok) throw Error(`Metadata HTTP ${response.status}`);
       data = await response.json();
       const r = await fetch(BASE + data.point_file);
@@ -336,7 +329,7 @@ export function createMouseCells({
       geneHost.replaceChildren(cellExpression.panel);
       syncModeControls();
       panel.replaceChildren(
-        el('div', 'ABC ATLAS / ZHUANG-ABCA-2', 'eyebrow'),
+        el('div', 'Zhuang-ABCA-2', 'eyebrow'),
         panelTitle,
         status,
         note,
@@ -383,11 +376,11 @@ export function createMouseCells({
       );
       for (const text of data.limitations) details.append(el('p', text));
       details.append(
-        link('Official dataset ↗', data.source_url),
+        link('Official dataset', data.source_url),
         document.createTextNode(' · '),
-        link('Allen tutorial ↗', data.tutorial_url),
+        link('Allen tutorial', data.tutorial_url),
         document.createTextNode(' · '),
-        link('Zhang et al. (2023) ↗', data.paper_url),
+        link('Zhang et al. (2023)', data.paper_url),
         el(
           'p',
           'Data: CC BY 4.0. Derived browser data and reproducible processing are available below.',
@@ -436,7 +429,7 @@ export function createMouseCells({
           'p',
           `${count(data.metadata_without_registered_coordinates)} metadata cells lack a registered-coordinate match; ${count(data.background_or_unmatched_cells)} further registered cells have no usable anatomical label. We apply no extra expression, autism, or confidence cutoff and no display sampling. Numeric confidence thresholds are not specified on the linked description.`,
         ),
-        link('Allen’s original count and filtering explanation ↗', data.source_url),
+        link('Allen’s original count and filtering explanation', data.source_url),
       );
       const allSections = el('option', 'All ' + data.sections.length + ' registered sections');
       allSections.value = 'all';

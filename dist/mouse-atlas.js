@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=review-2';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=research-ui-1';
+import { createMouseCells } from './mouse-cells.js?v=review-2';
 import { applyBrainOpacity } from './brain-display.js?v=2';
-import { createMouseExpression } from './mouse-expression.js?v=research-ui-1';
+import { createMouseExpression } from './mouse-expression.js?v=review-2';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { planes, voxelOffset, slicePixelToVoxel, regionValues } from './mouse-annotation-utils.js';
 
@@ -84,19 +85,17 @@ function resize() {
 }
 function fit(box) {
   resize();
-  const target = box.getCenter(new THREE.Vector3()),
-    radius = box.getSize(new THREE.Vector3()).length() / 2;
-  const halfFov = Math.atan(
-    Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect),
+  const target = box.getCenter(new THREE.Vector3());
+  const direction = new THREE.Vector3(1.1, 0.75, 1.4).normalize();
+  const distance = fitDistance(
+    box.getSize(new THREE.Vector3()).toArray(),
+    direction.toArray(),
+    THREE.MathUtils.degToRad(camera.fov),
+    camera.aspect,
   );
   controls.target.copy(target);
   camera.up.set(0, 1, 0);
-  camera.position
-    .copy(target)
-    .addScaledVector(
-      new THREE.Vector3(1.1, 0.75, 1.4).normalize(),
-      (radius / Math.sin(halfFov)) * 1.12,
-    );
+  camera.position.copy(target).addScaledVector(direction, distance);
   controls.autoRotate = false;
   $('mouseRotate').setAttribute('aria-pressed', 'false');
   controls.update();
@@ -157,7 +156,7 @@ function updateGeometry() {
         : 'Allen CCFv3 · labeled anatomy';
   document.querySelector('.mouse-surface-caption p').textContent = cells?.active
     ? 'Recorded coronal sections: gaps and warped layers are retained. Round dots mark cell centers, not cell shapes. Gray is reference anatomy.'
-    : 'Region surfaces derived from the official annotation at 50 µm. Use slices or region search to explore internal structures.';
+    : 'Allen CCFv3 regions · 50 µm display. Drag to rotate; +/− or Ctrl/⌘ + scroll to zoom.';
   if (outlinedRegion !== selected) {
     outlinedRegion = selected;
     selectionMask.geometry.setIndex(
@@ -561,6 +560,27 @@ async function load() {
   controls.minDistance = 0.1;
   controls.maxDistance = 18;
   controls.autoRotateSpeed = 0.5;
+  // Ordinary wheel events scroll the page; modified wheel events zoom the model.
+  renderer.domElement.addEventListener(
+    'wheel',
+    (event) => {
+      if (!wheelZoomRequested(event)) event.stopImmediatePropagation();
+    },
+    { capture: true, passive: true },
+  );
+  const zoom = (factor) => {
+    const offset = camera.position.clone().sub(controls.target);
+    const distance = offset.length();
+    if (!distance) return;
+    offset.multiplyScalar(
+      Math.max(controls.minDistance, Math.min(controls.maxDistance, distance * factor)) / distance,
+    );
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+    requestRender();
+  };
+  $('mouseZoomIn').onclick = () => zoom(0.8);
+  $('mouseZoomOut').onclick = () => zoom(1.25);
   controls.addEventListener('change', requestRender);
   let down = null;
   renderer.domElement.addEventListener('pointerdown', (event) => {
