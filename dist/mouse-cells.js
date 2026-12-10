@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {createCellExpression} from './mouse-cell-expression.js?v=abc-access-1';
+import {readMeasuredStream,prepareBatches,yieldToPage} from './mouse-load-utils.js?v=abc-loading-1';
+import {createCellExpression} from './mouse-cell-expression.js?v=abc-loading-1';
 import {planes,regionValues} from './mouse-annotation-utils.js';
 import {decodeCellPoints,pointAt,aggregateTypes,matchingCellIndices,cellMarkerSettings,roundCellFragment} from './mouse-cells-utils.js?v=cell-review-3';
 const $=id=>document.getElementById(id),BASE='assets/mouse-cells/';
@@ -19,6 +20,23 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
  const buttons=new Map();
  for(const [value,label] of [['anatomy','Anatomy'],['genes','ABC gene expression'],['cells','ABC cell types'],['expression','Allen ISH expression']]){const b=el('button',label);b.type='button';b.id='mouseMode'+value;b.setAttribute('aria-pressed',String(value===mode));b.onclick=()=>setMode(value);buttons.set(value,b);group.append(b);}
  const help=el('p','Choose ABC gene expression for measured RNA, or ABC cell types for categorical annotations.','cell-mode-help');toolbar.append(group,help);
+ const loading=el('section',undefined,'abc-loading');loading.id='mouseCellLoading';loading.hidden=true;
+ const loadingText=el('p');loadingText.id='mouseCellLoadingText';loadingText.setAttribute('role','status');
+ const loadingBar=el('progress');loadingBar.id='mouseCellLoadingProgress';loadingBar.setAttribute('aria-labelledby',loadingText.id);
+ const loadingNote=el('small','Progress is for the named step, not an estimated total time. The first load includes all eligible cells.');
+ const retry=el('button','Retry ABC loading');retry.type='button';retry.hidden=true;retry.onclick=()=>setMode(mode);
+ loading.append(loadingText,loadingBar,loadingNote,retry);toolbar.append(loading);
+ let loadStage='idle',lastProgressKey='';
+ function progress(stage,done=null,total=null){
+  loadStage=stage;loading.hidden=!abcActive()||stage==='ready'||stage==='idle';retry.hidden=stage!=='error';loadingBar.hidden=stage==='error';
+  const names={metadata:'Reading dataset information',download:'Downloading cell data',verify:'Verifying the download',unpack:'Unpacking cell data',validate:'Checking cell records',prepare:'Preparing cell positions',render:'Preparing the 3D display',error:'ABC loading failed'};
+  const measured=total>0&&done!==null,percent=measured?Math.floor(done/total*100):null,key=stage+':'+percent;
+  if(measured){loadingBar.max=total;loadingBar.value=done;}else loadingBar.removeAttribute('value');
+  if(key!==lastProgressKey){
+   const detail=measured?(stage==='prepare'?`${count(done)} / ${count(total)} cells`:`${(done/1048576).toFixed(1)} / ${(total/1048576).toFixed(1)} MB`):'';
+   loadingText.textContent=(names[stage]||stage)+(measured?` · ${percent}% · ${detail}`:'…');lastProgressKey=key;
+  }
+ }
  panel.hidden=true;
  const status=el('p','Select ABC cell types to load the dataset.');status.id='mouseCellsStatus';status.setAttribute('role','status');panel.append(status);
  const levelLabel=el('label','Color cells by'),levelSelect=el('select');levelSelect.id='mouseCellLevel';levelLabel.htmlFor=levelSelect.id;
@@ -40,17 +58,20 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
  async function load(){
   if(pending)return pending;
   pending=(async()=>{
-   status.textContent='Loading official Zhuang-ABCA-2 cell annotations…';
+   progress('metadata');await yieldToPage();status.textContent='Loading official Zhuang-ABCA-2 cell annotations…';
    const response=await fetch(BASE+'metadata.json');if(!response.ok)throw Error(`Metadata HTTP ${response.status}`);data=await response.json();
    const r=await fetch(BASE+data.point_file);if(!r.ok)throw Error(`Cell positions HTTP ${r.status}`);
-   const compressed=await r.arrayBuffer();
+   const compressed=await readMeasuredStream(r.body,data.point_compressed_bytes,(done,total)=>progress('download',done,total));
+   progress('verify');await yieldToPage();
    const digest=await crypto.subtle.digest('SHA-256',compressed),hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
    if(hash!==data.point_sha256)throw Error('Cell download checksum does not match metadata.');
-   const raw=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();points=decodeCellPoints(raw,data);
+   progress('unpack');await yieldToPage();
+   const raw=await readMeasuredStream(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip')),data.uncompressed_bytes,(done,total)=>progress('unpack',done,total));
+   progress('validate');await yieldToPage();points=decodeCellPoints(raw,data);
    const geometry=new THREE.BufferGeometry(),positions=new Float32Array(points.length*3),affine=data.coordinate_frame.ras_affine_from_ccf_mm,center=template.display_ras_center_mm,scale=template.display_scale_world_units_per_mm,preview=template.preview_affine_ras_mm,shape=template.preview_dimensions;
    voxels=new Float32Array(points.length*3);visibility=new Uint8Array(points.length);sectionStats=data.sections.map(()=>({count:0,sumAP:0,minAP:Infinity,maxAP:-Infinity,sumCoronalVoxel:0}));
    sliceHeads=shape.map(n=>new Int32Array(n).fill(-1));sliceNext=shape.map(()=>new Int32Array(points.length).fill(-1));
-   for(let i=0;i<points.length;i++){
+   await prepareBatches(points.length,(start,end)=>{for(let i=start;i<end;i++){
     const o=i*3,x=points.positions[o],y=points.positions[o+1],z=points.positions[o+2];
     const rx=affine[0][0]*x+affine[0][1]*y+affine[0][2]*z+affine[0][3],ry=affine[1][0]*x+affine[1][1]*y+affine[1][2]*z+affine[1][3],rz=affine[2][0]*x+affine[2][1]*y+affine[2][2]*z+affine[2][3];
     positions[o]=(rx-center[0])*scale;positions[o+1]=(rz-center[2])*scale;positions[o+2]=-(ry-center[1])*scale;
@@ -58,6 +79,8 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
     const stat=sectionStats[points.sections[i]];stat.count++;stat.sumAP+=x;stat.minAP=Math.min(stat.minAP,x);stat.maxAP=Math.max(stat.maxAP,x);stat.sumCoronalVoxel+=voxels[o+planes.coronal.axis];
     for(let axis=0;axis<3;axis++){const bucket=Math.floor(voxels[o+axis]);if(bucket<0||bucket>=shape[axis])continue;sliceNext[axis][i]=sliceHeads[axis][bucket];sliceHeads[axis][bucket]=i;}
    }
+   },(done,total)=>progress('prepare',done,total));
+   progress('render');await yieldToPage();
    geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(points.length*3),3));geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(points.length),1));geometry.computeBoundingSphere();
    const material=new THREE.PointsMaterial(cellMarkerSettings());
    material.onBeforeCompile=shader=>{shader.fragmentShader=roundCellFragment(shader.fragmentShader);};material.customProgramCacheKey=()=> 'round-depth-cells-v1';
@@ -78,8 +101,8 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
    markerSize.oninput=()=>{pointCloud.material.size=cellMarkerSettings(markerSize.value).size;markerReadout.textContent=pointCloud.material.size+' px';onRender();};contextToggle.onchange=onChange;
    status.textContent=`${data.dataset} · One adult mouse · ${count(points.length)} eligible registered cells · no display sampling`;
    levelSelect.onchange=()=>{level=levelSelect.value;type=null;lastColorLevel=null;refresh();};search.oninput=renderLegend;all.onclick=()=>{type=null;search.value='';refresh();};scope.onchange=refresh;
-   refresh();
-  })().catch(error=>{pending=null;status.textContent=`Cell annotations unavailable: ${error.message}. Anatomy and ISH expression remain available.`;throw error;});
+   refresh();if(!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));progress('ready');
+  })().catch(error=>{pending=null;progress('error');loadingText.textContent='ABC loading failed: '+error.message;status.textContent=`Cell annotations unavailable: ${error.message}. Anatomy and ISH expression remain available.`;throw error;});
   return pending;
  }
  function values(){return selected&&scope.checked?regionValues(selected):null;}
@@ -111,6 +134,7 @@ export function createMouseCells({scene,template,regions,expression,onChange,onR
   legendEntries=entries;picked.hidden=true;renderLegend();onChange({dataOnly:true});
  }
  function syncModeControls(){
+  loading.hidden=!abcActive()||loadStage==='ready'||loadStage==='idle';
   panel.hidden=!abcActive();geneHost.hidden=mode!=='genes';
   levelLabel.hidden=mode!=='cells';levelSelect.hidden=mode!=='cells';
   panelTitle.textContent=mode==='genes'?'Cell filters & source information':'ABC cell types';
