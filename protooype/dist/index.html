@@ -8,7 +8,7 @@
       name="description"
       content="Choose the human autism-associated gene-expression atlas or Allen CCF mouse anatomy with ABC RNA and cell-type annotations."
     />
-    <link rel="stylesheet" href="style.css?v=anatomy-caption-1" />
+    <link rel="stylesheet" href="style.css?v=review-2" />
     <link rel="stylesheet" href="atlas.css?v=review-2" />
     <link rel="stylesheet" href="research-ui.css?v=review-2" />
     <script type="importmap">
@@ -19,8 +19,7 @@
     <div id="viewport"></div>
     <header>
       <a class="brand" href="#atlases" aria-label="GEAR-XR atlas home"
-        ><span class="brandmark">G<span>•</span></span>
-        <div>GEAR<b>-XR</b><small>A journey across biological scales</small></div></a
+        ><div>GEAR-XR<small>3D brain atlas · anatomy and gene expression</small></div></a
       >
       <nav>
         <button id="brainNav" class="active"><span>Brain atlas</span></button
@@ -40,10 +39,7 @@
     <aside class="left">
       <div class="eyebrow">Human cortex</div>
       <h1 id="headline">Human cortical<br />gene expression</h1>
-      <p id="intro">
-        Explore labeled cortical regions and adult reference RNA for our 20-gene library. Choose a
-        gene and donor to inspect the source evidence.
-      </p>
+      <p id="intro">Compare regional RNA measurements for 20 autism-associated genes.</p>
       <div class="searchwrap">
         <span>⌕</span
         ><input
@@ -98,116 +94,108 @@
       <p id="regionDescription">
         Click the brain to see genes measured in its corresponding source area.
       </p>
-      <div class="brain-opacity-control">
-        <label for="humanBrainOpacity"
-          >Brain opacity <output id="humanBrainOpacityValue">78%</output></label
-        ><input id="humanBrainOpacity" type="range" min="20" max="100" value="78" /><small
-          >Lower = more transparent · anatomy only</small
-        >
+      <p id="sourceStudy"></p>
+      <div id="regionalGenes">
+        <div class="eyebrow">
+          <span id="geneListTitle">Measured genes</span> <span id="proteinCount"></span>
+        </div>
+        <p id="geneListCount" aria-live="polite"></p>
+        <div id="geneList" aria-label="Top autism-associated regional candidates"></div>
+        <p id="geneListNote"></p>
+        <label for="pathwayFilter">Optional article network filter</label
+        ><select id="pathwayFilter">
+          <option value="all">All networks · regional top 3</option>
+        </select>
+        <p class="paper-note">
+          <a
+            href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8215789/#Tab1"
+            target="_blank"
+            rel="noreferrer"
+            >Arnett et al. · Table 1</a
+          >
+          · categories may overlap
+        </p>
+        <details id="belowCutoff" hidden>
+          <summary id="belowCutoffSummary"></summary>
+          <p id="belowCutoffText"></p>
+        </details>
       </div>
-      <section id="humanAtlasControls" aria-label="Human atlas display and RNA dataset">
-        <p>Loading Allen human RNA…</p>
-      </section>
-      <div id="hpaHumanEvidence">
-        <p id="sourceStudy"></p>
-        <div id="regionalGenes">
-          <div class="eyebrow">
-            <span id="geneListTitle">Measured genes</span> <span id="proteinCount"></span>
-          </div>
-          <p id="geneListCount" aria-live="polite"></p>
-          <div id="geneList" aria-label="Top autism-associated regional candidates"></div>
-          <p id="geneListNote"></p>
-          <label for="pathwayFilter">Optional article network filter</label
-          ><select id="pathwayFilter">
-            <option value="all">All networks · regional top 3</option>
-          </select>
-          <p class="paper-note">
-            <a
-              href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8215789/#Tab1"
-              target="_blank"
-              rel="noreferrer"
-              >Arnett et al. · Table 1</a
+      <label id="proteinConfidenceControl" hidden
+        ><input type="checkbox" id="showLowConfidence" /> Show very low-confidence residues
+        (&lt;50)</label
+      >
+      <label for="geneSelect" id="geneSelectLabel">Select protein</label
+      ><select id="geneSelect"></select>
+      <label id="proteinConfidenceControl" hidden
+        ><input type="checkbox" id="showLowConfidence" /> Show very low-confidence residues
+        (&lt;50)</label
+      >
+      <div class="selection-actions">
+        <div id="geneMeta"></div>
+        <button id="explore" class="primary" disabled>Choose a measured gene</button
+        ><button id="back" class="secondary" hidden>← Return to brain atlas</button>
+      </div>
+      <details class="mapping-scope">
+        <summary id="mappingBadge">Loading source evidence…</summary>
+        <div id="mappingDetails"></div>
+      </details>
+      <details class="ranking-method">
+        <summary>How are the top three chosen?</summary>
+        <p>
+          SFARI evidence levels 1–2; regional mean ≥1 nTPM and enrichment ≥1.25×. Enrichment
+          compares a gene's mean RNA in the mapped areas with its mean across other areas in the
+          same study.
+        </p>
+        <p>
+          nTPM means normalized transcripts per million.
+          <a href="methods.html#human">Methods, limitations and references</a>
+        </p>
+      </details>
+
+      <details id="geneEvidence" hidden>
+        <summary id="geneEvidenceSummary">Gene evidence</summary>
+        <div id="geneEvidenceBody"></div>
+      </details>
+      <div class="contextnote">
+        <span>ⓘ</span>
+        <p id="contextText">
+          Mint marks the selected region. RNA values are shown in nTPM in the evidence panel.
+        </p>
+      </div>
+      <details id="modelSources">
+        <summary>Geometry &amp; structure sources</summary>
+        <div id="evidence">
+          <p>
+            <a href="https://www.bigbrainproject.org/" target="_blank" rel="noreferrer"
+              >BigBrain · Amunts et al., Science (2013)</a
+            >. Complete cortical surface in ICBM152 2009b symmetric atlas space. Original
+            coordinates are retained.
+          </p>
+          <p>
+            DKT parcels use anatomical boundaries. Expression samples are linked by anatomical
+            names, not a spatial registration to this specimen.
+          </p>
+          <p>
+            <a href="assets/NeuroAtlas_BigBrain_Cortex.glb" download
+              >Download labeled cortex model (.glb)</a
             >
-            · categories may overlap
-          </p>
-          <details id="belowCutoff" hidden>
-            <summary id="belowCutoffSummary"></summary>
-            <p id="belowCutoffText"></p>
-          </details>
-        </div>
-        <label for="geneSelect" id="geneSelectLabel">Select protein</label
-        ><select id="geneSelect"></select>
-        <label id="proteinConfidenceControl" hidden
-          ><input type="checkbox" id="showLowConfidence" /> Show very low-confidence residues
-          (&lt;50)</label
-        >
-        <div class="selection-actions">
-          <div id="geneMeta"></div>
-          <button id="explore" class="primary" disabled>Choose a measured gene</button
-          ><button id="back" class="secondary" hidden>← Return to brain atlas</button>
-        </div>
-        <details class="mapping-scope">
-          <summary id="mappingBadge">Loading source evidence…</summary>
-          <div id="mappingDetails"></div>
-        </details>
-        <details class="ranking-method">
-          <summary>How are the top three chosen?</summary>
-          <p>
-            SFARI evidence levels 1–2; regional mean ≥1 nTPM and enrichment ≥1.25×. Enrichment
-            compares a gene's mean RNA in the mapped areas with its mean across other areas in the
-            same study.
           </p>
           <p>
-            nTPM means normalized transcripts per million.
-            <a href="methods.html#human">Methods, limitations and references</a>
+            <a href="assets/ATLAS_REFERENCES.txt" target="_blank">Atlas citations</a> ·
+            <a href="assets/BIGBRAIN_LICENSE.txt" target="_blank">Brain data: CC BY-NC-SA 4.0</a>
           </p>
-        </details>
-        <details id="geneEvidence" hidden>
-          <summary id="geneEvidenceSummary">Gene evidence</summary>
-          <div id="geneEvidenceBody"></div>
-        </details>
-        <div class="contextnote">
-          <span>ⓘ</span>
-          <p id="contextText">
-            Lists show measured gene RNA. Protein structures use a separate coordinate system and
-            illustrative scale.
+          <p id="proteinSource"></p>
+          <p>
+            Protein traces follow supplied Cα coordinates. No atomistic surface or protein
+            interactions are inferred. Relative domain placement needs separate validation.
+          </p>
+          <p>
+            <a href="methods.html#human" target="_blank" rel="noreferrer"
+              >Expression methods, sources, crosswalk &amp; data downloads</a
+            >
           </p>
         </div>
-        <details id="modelSources">
-          <summary>Geometry &amp; structure sources</summary>
-          <div id="evidence">
-            <p>
-              <a href="https://www.bigbrainproject.org/" target="_blank" rel="noreferrer"
-                >BigBrain · Amunts et al., Science (2013)</a
-              >. Complete cortical surface in ICBM152 2009b symmetric atlas space. Original
-              coordinates are retained.
-            </p>
-            <p>
-              DKT parcels use anatomical boundaries. Expression samples are linked by anatomical
-              names, not a spatial registration to this specimen.
-            </p>
-            <p>
-              <a href="assets/NeuroAtlas_BigBrain_Cortex.glb" download
-                >Download labeled cortex model (.glb)</a
-              >
-            </p>
-            <p>
-              <a href="assets/ATLAS_REFERENCES.txt" target="_blank">Atlas citations</a> ·
-              <a href="assets/BIGBRAIN_LICENSE.txt" target="_blank">Brain data: CC BY-NC-SA 4.0</a>
-            </p>
-            <p id="proteinSource"></p>
-            <p>
-              Protein traces follow supplied Cα coordinates. No atomistic surface or protein
-              interactions are inferred. Relative domain placement needs separate validation.
-            </p>
-            <p>
-              <a href="methods.html#human" target="_blank" rel="noreferrer"
-                >Expression methods, sources, crosswalk &amp; data downloads</a
-              >
-            </p>
-          </div>
-        </details>
-      </div>
+      </details>
     </aside>
     <section id="atlasChooser" aria-labelledby="atlasChooserTitle">
       <div class="atlas-home-intro">
@@ -319,34 +307,26 @@
               search to explore internal structures.
             </p>
           </div>
+          <button
+            id="mouseFullscreen"
+            class="mouse-fullscreen"
+            type="button"
+            aria-label="Enter full screen"
+            aria-pressed="false"
+          >
+            ⛶ Full screen
+          </button>
         </div>
       </div>
+
       <aside class="mouse-slices" aria-label="Mouse template slice viewer">
-        <div class="eyebrow">SELECTED REGION</div>
-        <div id="mouseRegionInfo" class="mouse-region-info" aria-live="polite">
-          <h3>Select a region</h3>
-          <p>Click the brain, choose a name, or click inside a slice.</p>
+        <div class="mouse-region-header">
+          <div class="eyebrow">SELECTED REGION</div>
+          <div id="mouseRegionInfo" class="mouse-region-info" aria-live="polite">
+            <h3>Select a region</h3>
+            <p>Click the brain, choose a name, or click inside a slice.</p>
+          </div>
         </div>
-        <div class="brain-opacity-control">
-          <label for="mouseBrainOpacity"
-            >Brain opacity <output id="mouseBrainOpacityValue">78%</output></label
-          ><input id="mouseBrainOpacity" type="range" min="20" max="100" value="78" /><small
-            >Lower = more transparent</small
-          >
-        </div>
-        <section
-          id="mouseCellsPanel"
-          class="mouse-cells-panel"
-          aria-label="ABC Atlas cell types"
-          hidden
-        ></section>
-        <section
-          id="mouseExpression"
-          class="mouse-expression"
-          aria-label="Allen mouse gene expression"
-        >
-          <p>Loading Allen expression demo…</p>
-        </section>
         <label class="mouse-overlay-toggle"
           ><input id="mouseShowLabels" type="checkbox" checked /> Show colored labels on
           slices</label
@@ -378,9 +358,30 @@
           <span>High</span>
         </div>
         <p class="mouse-slice-note">
-          Colored areas identify Allen regions. In ABC cell mode, colored dots show registered cells
-          within ±50 µm of the slice. Grayscale shows anatomy, not expression.
+          Colors identify Allen anatomical regions. White outlines mark the selected region. In ABC
+          mode, dots show registered cell centers within ±50 µm of the slice. The grayscale image
+          shows template intensity, not gene expression.
         </p>
+        <div class="brain-opacity-control">
+          <label for="mouseBrainOpacity"
+            >Brain opacity <output id="mouseBrainOpacityValue">78%</output></label
+          ><input id="mouseBrainOpacity" type="range" min="20" max="100" value="78" /><small
+            >Lower = more transparent</small
+          >
+        </div>
+        <section
+          id="mouseCellsPanel"
+          class="mouse-cells-panel"
+          aria-label="ABC Atlas cell types"
+          hidden
+        ></section>
+        <section
+          id="mouseExpression"
+          class="mouse-expression"
+          aria-label="Allen mouse gene expression"
+        >
+          <p>Loading Allen expression demo…</p>
+        </section>
         <details>
           <summary>Source and display details</summary>
           <p>
@@ -408,7 +409,7 @@
       <div id="hint">
         Drag to rotate <span>·</span> +/− to zoom <span>·</span> Click a region to select
       </div>
-      <button id="sourcesButton">About this demo</button
+      <button id="sourcesButton">Methods &amp; sources</button
       ><small class="creator-credit">Made by Ritvik S, Errol S &amp; Ronav K</small>
     </footer>
     <dialog id="about">

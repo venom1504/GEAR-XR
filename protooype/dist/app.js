@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=review-2';
-import { createHumanAtlasDisplay } from './human-allen.js?v=human-allen-2';
-import { applyBrainOpacity } from './brain-display.js?v=2';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { VRButton } from './assets/VRButton.js';
 import { ExpressionPanel } from './expression-ui.js?v=review-2';
@@ -87,7 +85,6 @@ const palette = [
   '#b4ba96',
   '#85b9ae',
 ];
-let humanDisplay = null;
 let expressionPanel = null;
 let currentLowPercent = 0;
 let currentProteinData;
@@ -286,7 +283,6 @@ function restoreCortexView() {
   controls.update();
   showBrainOrientation();
   $('sceneCaption').textContent = 'BigBrain cortical surface · DKT anatomical regions';
-  refreshHumanDisplay();
 }
 $('brainView').onchange = () => {
   if (mode === 'brain') restoreCortexView();
@@ -326,40 +322,26 @@ function listRegions() {
     .forEach((p) => {
       const b = document.createElement('button');
       b.className = selected === p ? 'selected' : '';
-      b.innerHTML = `<span class="swatch" style="background:${p.userData.color}"></span><span>${pretty(p)}</span><small>${p.userData.hemisphere === 'left' ? 'LH' : 'RH'}</small>`;
+      b.innerHTML = `<span class="swatch" style="background:${selected === p ? '#85cebd' : p.userData.color}"></span><span>${pretty(p)}</span><small>${p.userData.hemisphere === 'left' ? 'LH' : 'RH'}</small>`;
       b.onclick = () => chooseRegion(p, true, true);
       $('regionList').append(b);
     });
 }
-
-function refreshHumanDisplay() {
-  for (const m of parcels) {
-    const color = humanDisplay?.color(m) || cortexColor;
-    m.userData.color = color;
-    m.material.color.set(color);
-    m.material.emissive.set(m === selected ? '#244d49' : '#000000');
-    m.material.emissiveIntensity =
-      humanDisplay?.colorMode === 'expression' ? 0 : m === selected ? 0.12 : 0;
-  }
-  if (humanDisplay && mode === 'brain') $('sceneCaption').textContent = humanDisplay.caption;
-  listRegions();
-}
-$('humanBrainOpacity').oninput = () => {
-  const value = $('humanBrainOpacity').value;
-  $('humanBrainOpacityValue').textContent = value + '%';
-  for (const mesh of parcels) applyBrainOpacity(mesh.material, value);
-};
-
 function chooseRegion(p, zoom = true, fromList = false) {
   if (mode !== 'brain' || busy) return;
   selected = p;
   controls.autoRotate = false;
   $('rotate').setAttribute('aria-pressed', 'false');
+  for (const m of parcels) {
+    m.material.color.set(m === p ? '#85cebd' : cortexColor);
+    m.material.emissive.set(m === p ? '#1c5349' : '#000000');
+    m.material.emissiveIntensity = m === p ? 0.18 : 0;
+  }
   $('regionTitle').textContent = pretty(p);
   $('regionDescription').textContent =
     `${p.userData.hemisphere === 'left' ? 'Left' : 'Right'} hemisphere · human reference RNA`;
   if (expressionPanel) expressionPanel.setRegion(p.userData.name);
-  humanDisplay?.setRegion(p);
+  listRegions();
   if (zoom && !renderer.xr.isPresenting) {
     const center = p.userData.center.clone().applyMatrix4(brain.matrixWorld);
     if (fromList) {
@@ -392,7 +374,6 @@ function chooseRegion(p, zoom = true, fromList = false) {
       $('sceneLabel').textContent = 'SELECTED REGION / CORTICAL SURFACE';
     }
   }
-  refreshHumanDisplay();
   $('hover').hidden = true;
   updateVRLabel();
 }
@@ -629,7 +610,6 @@ async function loadProtein() {
   }
 }
 function enterProtein() {
-  if (humanDisplay?.source === 'allen') return;
   if (busy || !currentGene || !expressionPanel?.records.length) return;
   if (!selected) {
     const entry = parcels.find(
@@ -848,10 +828,6 @@ const vrLabel = addVRButton('Select a brain region', 0, () =>
 );
 addVRButton('Brain atlas', -0.8, returnBrain);
 addVRButton('Next gene', 0.8, () => {
-  if (humanDisplay?.source === 'allen') {
-    humanDisplay.nextGene();
-    return;
-  }
   const records = expressionPanel?.records || [];
   if (!records.length) return;
   const i = records.findIndex((x) => x.gene === currentGene);
@@ -870,15 +846,13 @@ function updateVRLabel() {
   const records = expressionPanel?.records || [],
     record = expressionPanel?.currentRecord;
   const text =
-    humanDisplay?.source === 'allen'
-      ? 'Allen RNA · source summaries'
-      : mode === 'protein'
-        ? currentGene + ' · return to brain'
-        : selected && records.length
-          ? currentGene + ' → protein'
-          : selected
-            ? 'No regional RNA evidence'
-            : 'Select a region → gene list';
+    mode === 'protein'
+      ? currentGene + ' · return to brain'
+      : selected && records.length
+        ? currentGene + ' → protein'
+        : selected
+          ? 'No regional RNA evidence'
+          : 'Select a region → gene list';
   vrLabel.material.map.dispose();
   vrLabel.material.map = textTexture(text);
   const c = document.createElement('canvas');
@@ -894,51 +868,49 @@ function updateVRLabel() {
   ctx.textAlign = 'left';
   const model = manifest.find((x) => x.gene === currentGene);
   const lines =
-    humanDisplay?.source === 'allen'
-      ? humanDisplay.vrLines
-      : mode === 'protein' && model
+    mode === 'protein' && model
+      ? [
+          currentGene +
+            ' · ' +
+            (model.predicted ? 'AlphaFold prediction' : 'Experimental structure') +
+            (model.fragment ? ' · FRAGMENT' : ''),
+          (record
+            ? record.nTPM.toFixed(1) + ' nTPM · source-area gene RNA'
+            : 'Gene RNA evidence unavailable') + '; independent model.',
+          'RNA evidence does not localize protein molecules.',
+        ]
+      : selected
         ? [
-            currentGene +
-              ' · ' +
-              (model.predicted ? 'AlphaFold prediction' : 'Experimental structure') +
-              (model.fragment ? ' · FRAGMENT' : ''),
-            (record
-              ? record.nTPM.toFixed(1) + ' nTPM · source-area gene RNA'
-              : 'Gene RNA evidence unavailable') + '; independent model.',
-            'RNA evidence does not localize protein molecules.',
-          ]
-        : selected
-          ? [
-              pretty(selected) + ' · ' + records.length + ' gene RNAs',
-              record
-                ? currentGene +
-                  ': ' +
-                  (expressionPanel.records
-                    .find((r) => r.gene === currentGene)
-                    ?.enrichment?.toFixed(2) || '?') +
-                  'x regional enrichment · ' +
-                  (expressionPanel.region.match === 'named' ? 'named region' : 'approximate region')
-                : 'No eligible measured gene under this filter.',
-              'Genes: ' +
+            pretty(selected) + ' · ' + records.length + ' gene RNAs',
+            record
+              ? currentGene +
+                ': ' +
+                (expressionPanel.records
+                  .find((r) => r.gene === currentGene)
+                  ?.enrichment?.toFixed(2) || '?') +
+                'x regional enrichment · ' +
+                (expressionPanel.region.match === 'named' ? 'named region' : 'approximate region')
+              : 'No eligible measured gene under this filter.',
+            'Genes: ' +
+              records
+                .slice(0, 6)
+                .map((x) => x.gene)
+                .join(', '),
+            records.length > 6
+              ? 'Also: ' +
                 records
-                  .slice(0, 6)
+                  .slice(6, 12)
                   .map((x) => x.gene)
-                  .join(', '),
-              records.length > 6
-                ? 'Also: ' +
-                  records
-                    .slice(6, 12)
-                    .map((x) => x.gene)
-                    .join(', ')
-                : 'Next gene cycles the measured list.',
-              'HPA human RNA; same evidence on both sides.',
-              'Next gene cycles all; protein placement is illustrative.',
-            ]
-          : [
-              'BigBrain human cortex · select a labeled region',
-              'Human RNA data linked by anatomical names.',
-              'Not measured in this reference specimen.',
-            ];
+                  .join(', ')
+              : 'Next gene cycles the measured list.',
+            'HPA human RNA; same evidence on both sides.',
+            'Next gene cycles all; protein placement is illustrative.',
+          ]
+        : [
+            'BigBrain human cortex · select a labeled region',
+            'Human RNA data linked by anatomical names.',
+            'Not measured in this reference specimen.',
+          ];
   lines.forEach((line, i) => {
     ctx.font = (i === 0 ? 'bold 37px' : '30px') + ' sans-serif';
     ctx.fillText(line, 35, 55 + i * 58, 1210);
@@ -1087,9 +1059,10 @@ async function init() {
         color: cortexColor,
         roughness: 0.74,
         metalness: 0,
+        transparent: false,
+        opacity: 1,
         side: THREE.FrontSide,
       });
-      applyBrainOpacity(material, $('humanBrainOpacity').value);
       const outward = new THREE.Vector3(),
         va = new THREE.Vector3(),
         vb = new THREE.Vector3(),
@@ -1136,10 +1109,6 @@ async function init() {
       },
       ranking,
     );
-    humanDisplay = await createHumanAtlasDisplay(parcels, () => {
-      refreshHumanDisplay();
-      updateVRLabel();
-    });
     document.body.classList.add('expression-ready');
     const initial = parcels.find(
       (x) => x.userData.name === 'postcentral' && x.userData.hemisphere === 'right',
@@ -1158,10 +1127,6 @@ async function init() {
         molecularObjects: molecule.children.length,
         brainVisible: brain.visible,
         busy,
-        humanDataset: humanDisplay?.source,
-        humanColorMode: humanDisplay?.colorMode,
-        humanGene: humanDisplay?.gene,
-        brainOpacity: parcels[0]?.material.opacity,
         regionGeneCount: expressionPanel?.records.length || 0,
         expressionMatch: expressionPanel?.region?.match || null,
       }),

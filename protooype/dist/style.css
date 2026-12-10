@@ -71,42 +71,22 @@ header {
 .brand {
   text-decoration: none;
   display: flex;
-  gap: 14px;
   align-items: center;
-  min-width: 280px;
+  min-width: 240px;
   font:
-    700 17px system-ui,
+    500 18px/1.35 system-ui,
     sans-serif;
-  letter-spacing: 2px;
-}
-.brand b {
-  color: var(--cyan);
-  font-weight: 400;
+  letter-spacing: 0.1px;
+  color: var(--text);
 }
 .brand small {
   display: block;
   color: var(--muted);
   font:
-    11px system-ui,
+    11px/1.5 system-ui,
     sans-serif;
-  letter-spacing: 0.3px;
-  margin-top: 7px;
-}
-.brandmark {
-  font: 600 32px system-ui;
-  border: 1px solid #45605d;
-  border-radius: 12px;
-  width: 46px;
-  height: 46px;
-  text-align: center;
-  position: relative;
-  color: var(--cyan);
-}
-.brandmark span {
-  position: absolute;
-  right: 4px;
-  top: -8px;
-  color: var(--gold);
+  letter-spacing: 0;
+  margin-top: 3px;
 }
 nav {
   display: flex;
@@ -629,11 +609,6 @@ body.protein .regionlist {
   }
   .brand small {
     display: none;
-  }
-  .brandmark {
-    height: 36px;
-    width: 36px;
-    font-size: 25px;
   }
   nav {
     margin-left: auto;

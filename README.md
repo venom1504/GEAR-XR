@@ -22,8 +22,8 @@ gene is unavailable, not zero.
 
 The public website uses `dist/`. The separate preview uses `protooype/dist/`.
 The historical spelling `protooype` is retained for deployment compatibility.
-The preview also contains an independent Allen human microarray view that has
-not been promoted to the public website.
+The preview was reset to an exact copy of public release `a4789f1` on December 10,
+2026. Historical prototype research remains outside its published directory.
 
 ## Run locally
 
