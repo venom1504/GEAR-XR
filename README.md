@@ -23,7 +23,9 @@ gene is unavailable, not zero.
 The public website uses `dist/`. The separate preview uses `protooype/dist/`.
 The historical spelling `protooype` is retained for deployment compatibility.
 The preview was reset to an exact copy of public release `a4789f1` on December 10,
-2026. Historical prototype research remains outside its published directory.
+2026. It now previews a black background and neutral anatomy on that baseline;
+the public design remains unchanged. Historical prototype research remains
+outside its published directory.
 
 ## Run locally
 

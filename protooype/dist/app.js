@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=review-2';
+import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { VRButton } from './assets/VRButton.js';
-import { ExpressionPanel } from './expression-ui.js?v=review-2';
+import { ExpressionPanel } from './expression-ui.js?v=black-1';
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#080f14');
-scene.fog = new THREE.FogExp2('#080f14', 0.025);
+scene.background = new THREE.Color('#000000');
+scene.fog = new THREE.FogExp2('#000000', 0.025);
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.01, 100);
 camera.position.set(2.8, 1.3, 3.3);
 let renderer;
@@ -44,11 +44,11 @@ renderer.domElement.addEventListener(
   },
   { capture: true, passive: true },
 );
-scene.add(new THREE.HemisphereLight(0xc6eeff, 0x30413a, 2.0));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x353535, 2.0));
 const key = new THREE.DirectionalLight(0xffffff, 3.1);
 key.position.set(3, 5, 4);
 scene.add(key);
-const rim = new THREE.DirectionalLight(0x67c6ce, 2);
+const rim = new THREE.DirectionalLight(0xffffff, 2);
 rim.position.set(-3, 2, -3);
 scene.add(rim);
 const brain = new THREE.Group(),
@@ -74,7 +74,8 @@ const ring = new THREE.Mesh(
 ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.16;
 scene.add(ring);
-const cortexColor = '#a4b6c0';
+grid.visible = ring.visible = false;
+const cortexColor = '#d0d0d0';
 const palette = [
   '#739fa5',
   '#a9bac6',
@@ -688,7 +689,7 @@ function returnBrain() {
   controls.enabled = !renderer.xr.isPresenting;
   tween = null;
   brain.visible = true;
-  grid.visible = ring.visible = true;
+  grid.visible = ring.visible = false;
   molecule.visible = cell.visible = false;
   document.querySelector('.right').scrollTop = 0;
   document.body.classList.remove('protein');

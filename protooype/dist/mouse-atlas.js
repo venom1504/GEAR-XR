@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=review-2';
+import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=review-2';
+import { createMouseCells } from './mouse-cells.js?v=black-1';
 import { applyBrainOpacity } from './brain-display.js?v=2';
-import { createMouseExpression } from './mouse-expression.js?v=review-2';
+import { createMouseExpression } from './mouse-expression.js?v=black-1';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { planes, voxelOffset, slicePixelToVoxel, regionValues } from './mouse-annotation-utils.js';
 
@@ -119,12 +119,10 @@ function updateGeometry() {
     const included = !isolated || selectedValues.has(part.value),
       highlight = !selected || selectedValues.has(part.value);
     const color = new THREE.Color(
-      cells?.active
-        ? '#80919a'
-        : expression?.colorForRegion(byValue.get(part.value)) || byValue.get(part.value).color,
+      cells?.active ? '#dedede' : expression?.colorForRegion(byValue.get(part.value)) || '#d8d8d8',
     );
-    if (!expression?.active && selected && !highlight) color.multiplyScalar(0.38);
-    if (!expression?.active && selected && highlight) color.lerp(new THREE.Color('#f4f6db'), 0.28);
+    if (!expression?.active && selected && !highlight) color.multiplyScalar(0.6);
+    if (!expression?.active && selected && highlight) color.lerp(new THREE.Color('#ffffff'), 0.28);
     for (let i = part.vertex_start * 3, end = i + part.vertex_count * 3; i < end; i += 3) {
       colors[i] = color.r;
       colors[i + 1] = color.g;
@@ -522,11 +520,12 @@ async function load() {
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();
   scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xdbf5ef, 0x223c45, 2));
+  scene.background = new THREE.Color('#000000');
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x353535, 2));
   const key = new THREE.DirectionalLight(0xffffff, 2.1);
   key.position.set(3, 5, 4);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x87c8d6, 1.2);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.2);
   rim.position.set(-3, 1, -2);
   scene.add(rim);
   mesh = new THREE.Mesh(

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=review-2';
-import { createCellExpression } from './mouse-cell-expression.js?v=review-2';
+import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
+import { createCellExpression } from './mouse-cell-expression.js?v=black-1';
 import { planes, regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
@@ -224,7 +224,7 @@ export function createMouseCells({
       progress('metadata');
       await yieldToPage();
       status.textContent = 'Loading official Zhuang-ABCA-2 cell annotations…';
-      const response = await fetch(BASE + 'metadata.json?v=review-2');
+      const response = await fetch(BASE + 'metadata.json?v=black-1');
       if (!response.ok) throw Error(`Metadata HTTP ${response.status}`);
       data = await response.json();
       const r = await fetch(BASE + data.point_file);

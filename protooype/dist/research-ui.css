@@ -103,7 +103,7 @@ h3,
   font:
     500 11px system-ui,
     sans-serif;
-  border: 1px solid #3c5260;
+  border: 1px solid #4e4e4e;
   border-radius: 5px;
   min-height: 34px;
   padding: 8px 10px;
@@ -129,7 +129,7 @@ h3,
 #sourceStudy {
   font-size: 11px;
   line-height: 1.6;
-  color: #adc4cf;
+  color: #c0c0c0;
   margin: 0 0 12px;
 }
 #geneListNote {
@@ -157,7 +157,7 @@ body.protein #selectionLegend {
 }
 body.protein #proteinOverview {
   display: block;
-  border-top: 1px solid #30424b;
+  border-top: 1px solid #3f3f3f;
   margin-top: 20px;
   padding-top: 14px;
 }
@@ -169,7 +169,7 @@ body.protein #proteinOverview {
 #proteinOverview p {
   font-size: 12px;
   line-height: 1.7;
-  color: #afc4ce;
+  color: #c0c0c0;
 }
 .gene-row-bar {
   display: none;
@@ -210,7 +210,7 @@ body.protein .left .atlasnote {
   margin: 16px 0;
   font-size: 12px;
   line-height: 1.5;
-  color: #b9cbd3;
+  color: #c8c8c8;
 }
 #proteinConfidenceControl[hidden] {
   display: none;
@@ -302,8 +302,8 @@ nav button span {
 }
 .atlas-card,
 .mouse-atlas-card {
-  background: #121e25;
-  border-color: #34464f;
+  background: #1c1c1c;
+  border-color: #434343;
 }
 body:not([data-atlas='human']) #sourcesButton {
   display: inline-block !important;
@@ -312,4 +312,109 @@ body:not([data-atlas='human']) #sourcesButton {
   .atlas-card-art {
     height: 140px;
   }
+}
+
+/* Neutral interface; scientific cell, expression and confidence scales keep their colors. */
+:root {
+  --bg: #000;
+  --panel: #101010;
+  --line: #303030;
+  --text: #ededed;
+  --muted: #aaa;
+  --cyan: #dedede;
+  --gold: #bdbdbd;
+}
+body,
+#atlasChooser,
+#mouseAtlas {
+  background: #000;
+}
+header,
+footer {
+  background: #080808f5;
+  border-color: #2d2d2d;
+}
+.right,
+.atlas-card,
+.mouse-atlas-card,
+.mouse-slices,
+.mouse-cell-controls,
+.mouse-color-controls,
+.cell-gene-panel,
+.cell-picked,
+dialog,
+.mouse-expression,
+.human-atlas-controls {
+  background: #0d0d0d;
+  border-color: #303030;
+}
+.mouse-view,
+#mouseScene,
+.mouse-slice-frame {
+  background: #000;
+}
+#viewtools button,
+#viewtools #brainView,
+select,
+input[type='search'],
+.searchwrap,
+.atlas-controls select,
+.mouse-view-heading button,
+.mouse-fullscreen,
+.cell-mode-buttons button,
+.cell-type-list button,
+.mouse-color-buttons button,
+.mouse-choose-gene,
+.secondary,
+.cell-reset {
+  background: #151515;
+  border-color: #3b3b3b;
+  color: #dedede;
+}
+nav .active,
+.regionlist .selected,
+.gene-row[aria-pressed='true'],
+.cell-mode-buttons button[aria-pressed='true'],
+.cell-type-list button[aria-pressed='true'],
+.mouse-view-heading button[aria-pressed='true'],
+.mouse-color-buttons button[aria-pressed='true'] {
+  background: #262626;
+  border-color: #bcbcbc;
+  color: #f4f4f4;
+}
+.gene-row {
+  background: #111;
+  border-color: #333;
+  color: #ddd;
+}
+.gene-row:hover,
+.regionlist button:hover {
+  background: #1e1e1e;
+}
+.primary {
+  background: #dedede;
+  color: #111;
+}
+.primary:hover {
+  background: #fff;
+}
+.scene-caption-bar,
+.mouse-surface-caption,
+#hover {
+  background: #080808e8;
+  border-color: #333;
+}
+#sourceStudy,
+#geneListNote,
+#proteinOverview p {
+  color: #b9b9b9;
+}
+#VRButton {
+  background: #151515 !important;
+  border-color: #555 !important;
+  color: #eee !important;
+}
+
+#selectionLegend[hidden] {
+  display: none;
 }
