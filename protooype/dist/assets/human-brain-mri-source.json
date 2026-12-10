@@ -1,0 +1,13 @@
+{
+  "title": "MRI of Human Brain",
+  "description": "Cross-sectional T1-weighted MRI of a healthy human brain acquired at 7 Tesla. Anatomy illustration for the homepage, separate from the BigBrain surface and HPA expression data in the atlas.",
+  "author": "Asnaebsa",
+  "source_url": "https://commons.wikimedia.org/wiki/File:MRI_of_Human_Brain.jpg",
+  "download_url": "https://upload.wikimedia.org/wikipedia/commons/b/b2/MRI_of_Human_Brain.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "created_date": "2022-06-15",
+  "retrieved_date": "2026-12-10",
+  "transformations": "Unmodified original image; fitted to thumbnail with CSS object-fit: contain.",
+  "sha256": "2e7eb1f66fd67706727ea068a85d06bf6e5f770cfdb1b64a89abf0bd85ef9dad"
+}

@@ -593,9 +593,9 @@ td {
   background: #000;
 }
 
-/* Source tissue image: preserve the full section and its original stain colors. */
+/* Anatomical MRI thumbnail: preserve the whole slice and source grayscale. */
 .human-card-art {
-  background: #fafafa;
+  background: #000;
   height: 240px;
 }
 .human-card-art img {
