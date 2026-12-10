@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { VRButton } from './assets/VRButton.js';
-import { ExpressionPanel } from './expression-ui.js?v=black-1';
+import { ExpressionPanel } from './expression-ui.js?v=sharp-1';
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#000000');
@@ -643,7 +643,7 @@ function enterProtein() {
     $('intro').textContent =
       'Inspect the selected protein structure. Colors on predicted models show local confidence.';
     $('detailEyebrow').textContent = 'Protein structure';
-    $('detailTag').textContent = 'MOLECULE';
+    $('detailTag').textContent = 'Protein';
     $('sceneLabel').textContent = 'Protein structure · Cα backbone';
     $('sceneCaption').textContent =
       `Protein encoded by ${currentGene} · opened from ${pretty(selected)}`;
@@ -695,11 +695,11 @@ function returnBrain() {
   document.body.classList.remove('protein');
   $('brainNav').classList.add('active');
   $('proteinNav').classList.remove('active');
-  $('headline').innerHTML = 'Human cortical<br>gene expression';
-  $('intro').textContent = 'Compare regional RNA measurements for 20 autism-associated genes.';
+  $('headline').innerHTML = 'Human cortex';
+  $('intro').textContent = 'Regional RNA measurements for 20 autism-associated genes.';
   $('back').hidden = true;
   $('detailEyebrow').textContent = 'Regional candidates';
-  $('detailTag').textContent = 'HUMAN RNA';
+  $('detailTag').textContent = 'Human RNA';
   showBrainOrientation();
   $('sceneCaption').textContent = 'BigBrain cortical surface · DKT anatomical regions';
   $('step1').classList.add('current');

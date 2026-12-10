@@ -10,7 +10,7 @@
     />
     <link rel="stylesheet" href="style.css?v=black-1" />
     <link rel="stylesheet" href="atlas.css?v=home-nav-1" />
-    <link rel="stylesheet" href="research-ui.css?v=black-1" />
+    <link rel="stylesheet" href="research-ui.css?v=sharp-1" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -38,8 +38,8 @@
     </header>
     <aside class="left">
       <div class="eyebrow">Human cortex</div>
-      <h1 id="headline">Human cortical<br />gene expression</h1>
-      <p id="intro">Compare regional RNA measurements for 20 autism-associated genes.</p>
+      <h1 id="headline">Human cortex</h1>
+      <p id="intro">Regional RNA measurements for 20 autism-associated genes.</p>
       <div class="searchwrap">
         <span>⌕</span
         ><input
@@ -102,7 +102,7 @@
         <p id="geneListCount" aria-live="polite"></p>
         <div id="geneList" aria-label="Top autism-associated regional candidates"></div>
         <p id="geneListNote"></p>
-        <label for="pathwayFilter">Optional article network filter</label
+        <label for="pathwayFilter">Article network</label
         ><select id="pathwayFilter">
           <option value="all">All networks · regional top 3</option>
         </select>
@@ -120,10 +120,6 @@
           <p id="belowCutoffText"></p>
         </details>
       </div>
-      <label id="proteinConfidenceControl" hidden
-        ><input type="checkbox" id="showLowConfidence" /> Show very low-confidence residues
-        (&lt;50)</label
-      >
       <label for="geneSelect" id="geneSelectLabel">Select protein</label
       ><select id="geneSelect"></select>
       <label id="proteinConfidenceControl" hidden
@@ -200,8 +196,8 @@
     <section id="atlasChooser" aria-labelledby="atlasChooserTitle">
       <div class="atlas-home-intro">
         <div class="eyebrow">Reference datasets</div>
-        <h1 id="atlasChooserTitle" tabindex="-1">Brain atlas datasets</h1>
-        <p>Browse human cortical anatomy or the Allen mouse atlas.</p>
+        <h1 id="atlasChooserTitle" tabindex="-1">Select an atlas</h1>
+        <p>Human and mouse reference datasets.</p>
       </div>
       <div class="atlas-cards">
         <button class="atlas-card human-atlas-card" data-open-atlas="human">
@@ -217,10 +213,7 @@
           </div>
           <div class="atlas-card-copy">
             <h2>Human Autism<br />Gene Expression</h2>
-            <p>
-              Explore the human cortex, regional RNA evidence and the proteins encoded by the 20
-              selected genes.
-            </p>
+            <p>Human cortex, regional RNA measurements and protein structures.</p>
             <div class="atlas-card-bottom">
               <span>BigBrain anatomy · 20 genes</span><span class="atlas-card-arrow">↗</span>
             </div>
@@ -228,17 +221,14 @@
         </button>
         <button class="atlas-card mouse-atlas-card" data-open-atlas="mouse">
           <div class="atlas-card-top">
-            <span>Mouse</span><span class="atlas-status">Region labels, RNA &amp; ABC cells</span>
+            <span>Mouse</span><span class="atlas-status">Anatomy, RNA and cell types</span>
           </div>
           <div class="atlas-card-art mouse-card-art" aria-hidden="true">
             <img src="assets/mouse-ccf/sagittal-preview.png" alt="" />
           </div>
           <div class="atlas-card-copy">
-            <h2>Allen CCF<br />Mouse Brain</h2>
-            <p>
-              Allen CCF anatomy, measured Zhuang ABC RNA, cell-type annotations and separate Allen
-              ISH experiments.
-            </p>
+            <h2>Allen mouse atlas</h2>
+            <p>Mouse anatomy, ABC RNA and cell types, and Allen ISH experiments.</p>
             <div class="atlas-card-bottom"><span>10 µm source · Mouse reference</span></div>
           </div>
         </button>
@@ -255,7 +245,7 @@
       <div class="mouse-intro">
         <div class="eyebrow">Allen CCFv3 · 2020</div>
         <h1 id="mouseAtlasTitle" tabindex="-1">Allen CCF<br /><em>Mouse Brain</em></h1>
-        <p>Click a region on the 3D brain or a slice to see its Allen atlas name.</p>
+        <p>Select a region on the brain or a slice.</p>
         <label for="mouseRegionSearch">Find a mouse brain region</label>
         <div class="mouse-region-search">
           <input
@@ -321,7 +311,7 @@
 
       <aside class="mouse-slices" aria-label="Mouse template slice viewer">
         <div class="mouse-region-header">
-          <div class="eyebrow">SELECTED REGION</div>
+          <div class="eyebrow">Selected region</div>
           <div id="mouseRegionInfo" class="mouse-region-info" aria-live="polite">
             <h3>Select a region</h3>
             <p>Click the brain, choose a name, or click inside a slice.</p>
@@ -432,7 +422,7 @@
         <a href="methods.html#limitations">Limitations</a>
       </p>
     </dialog>
-    <script type="module" src="app.js?v=black-1"></script>
+    <script type="module" src="app.js?v=sharp-1"></script>
     <script type="module" src="atlas-ui.js?v=anatomy-colors-1"></script>
   </body>
 </html>

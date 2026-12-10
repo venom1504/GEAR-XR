@@ -6,7 +6,8 @@ All 132 baseline files were compared using SHA-256. `BASELINE.json` records that
 
 ## Current design preview
 
-The prototype now uses a black background, neutral interface controls and whitish
+The prototype uses square panels and controls, Arial typography, compact headings
+and flat gene rows. It retains a black background, neutral controls and whitish
 human reference anatomy. Mouse Anatomy mode retains the Allen region palette;
 ABC mode uses white reference anatomy around the colored cells. Cell-type colors,
 RNA scales and protein confidence colors are
