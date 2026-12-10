@@ -60,6 +60,7 @@ body[data-atlas='human'] #atlasChooser,
 body[data-atlas='mouse'] #atlasChooser {
   display: none;
 }
+body[data-atlas='home'] .atlas-controls,
 body[data-atlas='home'] #atlasHome {
   display: none;
 }
