@@ -5,7 +5,8 @@ const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 test('page controls have unique IDs and public navigation assets resolve', () => {
   const html = read('../dist/index.html');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(ids.length > 100);
+  for (const id of ['proteinConfidenceControl', 'geneSelect', 'mouseSlicePosition'])
+    assert.ok(ids.includes(id), id);
   assert.equal(ids.length, new Set(ids).size);
   for (const page of ['about.html', 'favicon.svg', 'site-ui.css', 'site-ui.js'])
     assert.ok(existsSync(new URL('../dist/' + page, import.meta.url)), page);
