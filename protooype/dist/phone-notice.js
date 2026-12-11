@@ -2,6 +2,9 @@
 const notice = document.getElementById('phoneNotice');
 const continueButton = document.getElementById('continueOnPhone');
 const screenQuery = window.matchMedia('(max-width: 760px)');
+const phoneDevice =
+  navigator.userAgentData?.mobile === true ||
+  /iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(navigator.userAgent);
 const storageKey = 'gear.phoneNotice.dismissed.v1';
 let dismissed = false;
 try {
@@ -22,7 +25,7 @@ function closeNotice(remember) {
   document.body.classList.remove('phone-notice-open');
 }
 function updateNotice() {
-  if (!screenQuery.matches) {
+  if (!phoneDevice && !screenQuery.matches) {
     closeNotice(false);
     return;
   }
