@@ -313,3 +313,15 @@ body:not([data-atlas='human']) #sourcesButton {
     height: 140px;
   }
 }
+
+/* Homepage anatomical MRI thumbnail and source credit. */
+.human-card-art {
+  background: #000;
+  height: 240px;
+}
+.atlas-image-caption {
+  padding: 10px 20px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
