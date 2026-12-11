@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="research-ui.css?v=human-data-1" />
     <link rel="stylesheet" href="human-data.css?v=source-colors-1" />
     <link rel="stylesheet" href="phone-notice.css?v=1" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="stylesheet" href="site-ui.css?v=1" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -47,6 +49,7 @@
           <option value="mouse">Allen CCF Mouse Brain</option>
         </select>
       </div>
+      <a class="project-about-link" href="about.html">About</a>
       <div class="live"><i></i> Research demo</div>
     </header>
     <aside class="left">
@@ -54,8 +57,20 @@
       <h1 id="headline">Human cortex</h1>
       <p id="intro">Regional RNA measurements for 20 autism-associated genes.</p>
       <section id="humanDatasetControls" aria-label="Human dataset and display controls">
-        <label for="humanMode">Dataset / mode</label>
-        <select id="humanMode" disabled>
+        <span>View data</span>
+        <div
+          id="humanModeButtons"
+          class="human-mode-buttons"
+          role="group"
+          aria-label="Human data display"
+        >
+          <button data-human-mode="hpa" aria-pressed="true" disabled>HPA candidates</button>
+          <button data-human-mode="anatomy" aria-pressed="false" disabled>Anatomy</button>
+          <button data-human-mode="allen" aria-pressed="false" disabled>Allen RNA</button>
+          <button data-human-mode="cells" aria-pressed="false" disabled>Cell types</button>
+          <button data-human-mode="ish" aria-pressed="false" disabled>Tissue sections</button>
+        </div>
+        <select id="humanMode" hidden aria-hidden="true" disabled>
           <option value="hpa">HPA regional candidates</option>
           <option value="anatomy">Anatomy · DKT region colors</option>
           <option value="allen">Allen RNA · 20 autism-associated genes</option>
@@ -116,8 +131,7 @@
             aria-label="Human MTG nuclei in source t-SNE coordinates. Select a dot, or use the nucleus ID search, to inspect its annotation."
           ></canvas>
           <p class="human-small">
-            Each dot is a source nucleus. t-SNE shows RNA-profile similarity, not a physical brain
-            location.
+            Each dot is one nucleus; select a dot to inspect its annotation.
           </p>
         </div>
         <div id="humanIshViewer" hidden>
@@ -287,7 +301,7 @@
             <img src="assets/mouse-ccf/sagittal-preview.png" alt="" />
           </div>
           <div class="atlas-card-copy">
-            <h2>Allen mouse atlas</h2>
+            <h2>Allen CCF Mouse Brain</h2>
             <p>Mouse anatomy, ABC RNA and cell types, and Allen ISH experiments.</p>
             <div class="atlas-card-bottom"><span>10 µm source · Mouse reference</span></div>
           </div>
@@ -402,7 +416,8 @@
           >Slice position <output id="mouseSliceReadout"></output></label
         ><input id="mouseSlicePosition" type="range" min="0" max="1" value="0" disabled />
         <p id="mouseSliceCoordinate" aria-live="polite"></p>
-        <div class="mouse-intensity-legend">
+        <p class="mouse-intensity-title">Anatomical image intensity</p>
+        <div class="mouse-intensity-legend" aria-label="Anatomical image intensity, low to high">
           <span>Low</span>
           <div></div>
           <span>High</span>
@@ -460,7 +475,7 @@
         Drag to rotate <span>·</span> +/− to zoom <span>·</span> Click a region to select
       </div>
       <button id="sourcesButton">Methods &amp; sources</button
-      ><small class="creator-credit">Made by Ritvik S, Errol S &amp; Ronav K</small>
+      ><small class="creator-credit">Ritvik Srivastava, Errol Sandholm &amp; Ronav Kataria</small>
     </footer>
     <dialog id="about">
       <button id="closeAbout" aria-label="Close">×</button>
@@ -482,8 +497,9 @@
         <a href="methods.html#limitations">Limitations</a>
       </p>
     </dialog>
+    <script type="module" src="site-ui.js?v=1"></script>
     <script type="module" src="phone-notice.js?v=1"></script>
-    <script type="module" src="app.js?v=source-colors-1"></script>
+    <script type="module" src="app.js?v=presentation-1"></script>
     <script type="module" src="atlas-ui.js?v=anatomy-colors-1"></script>
   </body>
 </html>

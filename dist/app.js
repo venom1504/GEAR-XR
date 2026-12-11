@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=review-2';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { VRButton } from './assets/VRButton.js';
-import { ExpressionPanel } from './expression-ui.js?v=review-2';
+import { ExpressionPanel } from './expression-ui.js?v=presentation-1';
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#080f14');
@@ -390,8 +390,6 @@ function updateMeta() {
   overview.replaceChildren();
   const heading = document.createElement('h2');
   heading.textContent = currentGene + ' · ' + type;
-  const text = document.createElement('p');
-  text.textContent = description;
   const model = document.createElement('p');
   model.textContent =
     (m.predicted ? 'AlphaFold prediction' : 'Experimental structure') +
@@ -399,7 +397,7 @@ function updateMeta() {
     m.residues.toLocaleString() +
     ' Cα positions' +
     (m.fragment ? ' · partial structure' : '');
-  overview.append(heading, text, model);
+  overview.append(heading, model);
   $('geneMeta').innerHTML =
     mode === 'brain'
       ? `<strong>${currentGene}</strong> · ${m.predicted ? 'predicted protein' : 'experimental protein'}${m.fragment ? ' · fragment' : ''}`
@@ -429,8 +427,7 @@ function updateMeta() {
   a.textContent = 'Download original structure';
   p.append(a);
   if (mode === 'protein') {
-    $('sceneCaption').textContent =
-      `Protein encoded by ${currentGene} · opened from ${pretty(selected)}`;
+    $('sceneCaption').textContent = `${currentGene} · reference protein structure`;
     $('regionTitle').textContent = currentGene;
     $('regionDescription').textContent = description;
   } else $('explore').innerHTML = 'Explore ' + currentGene + ' ';
@@ -468,6 +465,7 @@ function drawProtein(data) {
       const av = new THREE.Vector3(a[0], a[1], a[2]),
         bv = new THREE.Vector3(b[0], b[1], b[2]);
       if (av.distanceTo(bv) > 6 || (hideLow && (a[3] < 50 || b[3] < 50))) continue;
+      if (!data.predicted || (a[3] >= 50 && b[3] >= 50)) continue;
       for (const v of [a, b]) {
         const p = new THREE.Vector3(v[0], v[1], v[2]).sub(center).multiplyScalar(scale);
         positions.push(p.x, p.y, p.z);
@@ -480,17 +478,18 @@ function drawProtein(data) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    molecule.add(
-      new THREE.LineSegments(
-        geometry,
-        new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92 }),
-      ),
-    );
+    if (positions.length)
+      molecule.add(
+        new THREE.LineSegments(
+          geometry,
+          new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.92 }),
+        ),
+      );
     // Smooth backbone tubes for reliable stretches; chain breaks and uncertain regions remain visibly distinct.
     let segment = [],
       segScores = [];
     const flush = () => {
-      if (segment.length >= 3) {
+      if (segment.length >= 2) {
         const curve = new THREE.CatmullRomCurve3(segment);
         const g = new THREE.TubeGeometry(
           curve,
@@ -524,7 +523,7 @@ function drawProtein(data) {
     for (let i = 0; i < chain.length; i++) {
       const p = chain[i],
         v = new THREE.Vector3(p[0], p[1], p[2]).sub(center).multiplyScalar(scale);
-      if (data.predicted && p[3] < 70) {
+      if (data.predicted && p[3] < 50) {
         flush();
         continue;
       }
@@ -609,8 +608,9 @@ async function loadProtein() {
     $('loading').textContent = e.message;
   }
 }
-function enterProtein() {
-  if (busy || !currentGene || !expressionPanel?.records.length) return;
+function enterProtein(requestedGene = currentGene) {
+  if (busy || !manifest.some((m) => m.gene === requestedGene)) return;
+  currentGene = requestedGene;
   if (!selected) {
     const entry = parcels.find(
       (x) => x.userData.name === 'postcentral' && x.userData.hemisphere === 'right',
@@ -644,8 +644,7 @@ function enterProtein() {
     $('detailEyebrow').textContent = 'Protein structure';
     $('detailTag').textContent = 'MOLECULE';
     $('sceneLabel').textContent = 'Protein structure · Cα backbone';
-    $('sceneCaption').textContent =
-      `Protein encoded by ${currentGene} · opened from ${pretty(selected)}`;
+    $('sceneCaption').textContent = `${currentGene} · reference protein structure`;
     $('contextText').textContent =
       'Independent protein structure; regional RNA evidence remains available under Details.';
     $('step1').classList.remove('current');
@@ -658,6 +657,22 @@ function enterProtein() {
     expressionPanel?.setLocked(false);
     controls.enabled = !renderer.xr.isPresenting;
     $('reset').disabled = false;
+    const select = $('geneSelect');
+    select.replaceChildren(
+      ...manifest.map((m) => {
+        const option = document.createElement('option');
+        option.value = m.gene;
+        option.textContent = m.gene;
+        return option;
+      }),
+    );
+    select.disabled = false;
+    select.value = currentGene;
+    select.onchange = () => {
+      currentGene = select.value;
+      updateMeta();
+      loadProtein();
+    };
     loadProtein();
   };
   if (renderer.xr.isPresenting || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -679,6 +694,7 @@ function enterProtein() {
   });
 }
 function returnBrain() {
+  $('geneSelect').onchange = () => expressionPanel?.selectGene($('geneSelect').value);
   proteinToken++;
   mode = 'brain';
   $('brainView').disabled = false;
@@ -773,7 +789,7 @@ $('brainNav').onclick = () => {
   if (manifest.length) returnBrain();
 };
 $('proteinNav').onclick = () => {
-  if (manifest.length && mode === 'brain') enterProtein();
+  if (manifest.length && mode === 'brain') enterProtein('NRXN1');
 };
 $('reset').onclick = () => {
   if (mode === 'brain') {
@@ -954,6 +970,13 @@ for (let i = 0; i < 2; i++) {
     new THREE.LineBasicMaterial({ color: '#9de8dd' }),
   );
   line.scale.z = 6;
+  line.visible = false;
+  renderer.xr.addEventListener('sessionstart', () => {
+    line.visible = true;
+  });
+  renderer.xr.addEventListener('sessionend', () => {
+    line.visible = false;
+  });
   controller.add(line);
   controller.addEventListener('squeezestart', () => {
     const g = mode === 'brain' ? brain : molecule;

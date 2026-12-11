@@ -56,6 +56,10 @@ export class HumanDataModes {
     this.opacity = 1;
     this.selected = null;
     $('humanMode').onchange = () => this.setMode($('humanMode').value);
+    document.querySelectorAll('#humanModeButtons button').forEach((button) => {
+      button.disabled = false;
+      button.onclick = () => this.setMode(button.dataset.humanMode);
+    });
     $('humanStudyFullscreen').onclick = () => $('fullscreen').click();
     this.resizeObserver = new ResizeObserver(() => {
       if (this.mode === 'cells' && this.data.cells) this.drawCells();
@@ -86,6 +90,11 @@ export class HumanDataModes {
     const token = ++this.token;
     this.mode = mode;
     $('humanMode').value = mode;
+    document
+      .querySelectorAll('#humanModeButtons button')
+      .forEach((button) =>
+        button.setAttribute('aria-pressed', String(button.dataset.humanMode === mode)),
+      );
     document.body.dataset.humanMode = mode;
     const url = new URL(location.href);
     if (mode === 'hpa') url.searchParams.delete('humanMode');
@@ -708,7 +717,7 @@ export class HumanDataModes {
       `${e.gene} · ${e.tissue} · ${e.age} · ${e.condition} donor · section ${im.section_number}`;
     $('humanDataPanel').innerHTML =
       `<h2>${esc(e.gene)} · ${esc(e.tissue)}</h2><p>${esc(e.age)} · ${esc(e.condition)} donor</p><p>Donor ${esc(e.donor)} · experiment ${e.id}</p><p>${e.images.length} source sections · ${rows.length} matching experiments</p>
-      <h3>${view === 'stain' ? 'Original colorimetric ISH' : 'Allen detection mask'}</h3><p>${view === 'stain' ? 'The pale pink/purple stain is in Allen’s source image. Original colors are preserved; no grayscale, contrast or brightness filter is applied.' : 'Blue-to-red colors indicate the algorithm’s expression-detection probability, from low to high.'}</p>
+      <h3>${view === 'stain' ? 'Original colorimetric ISH' : 'Allen detection mask'}</h3><p>${view === 'stain' ? 'Original Allen tissue stain showing RNA detected by the gene-specific probe.' : 'Blue-to-red colors indicate the algorithm’s expression-detection probability, from low to high.'}</p>
       <p class="human-small">Individual tissue sections, not a registered 3D volume. Stain and detection masks are not calibrated for quantitative autism-versus-control comparisons.</p>
       <p>${link(e.source_url, 'Open Allen experiment')} · ${link(url, 'Open detailed source image')}</p><p>${link(d.source_url, 'ISH methods')} · ${link('assets/human-ish/experiments.json', 'Download experiment metadata')}</p>`;
   }

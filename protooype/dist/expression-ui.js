@@ -181,7 +181,7 @@ export class ExpressionPanel {
       this.renderEvidence();
     }
     el('explore').disabled = !records.length;
-    el('proteinNav').disabled = !records.length;
+    el('proteinNav').disabled = false;
     this.setLocked(this.locked);
   }
   renderEvidence() {

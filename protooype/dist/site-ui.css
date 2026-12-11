@@ -1,0 +1,57 @@
+.project-about-link {
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.project-about-link:hover {
+  text-decoration: underline;
+}
+body.protein #brainView {
+  display: none;
+}
+.mouse-intensity-title {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 14px 0 5px;
+}
+.human-mode-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0;
+}
+.human-mode-buttons button {
+  padding: 9px 6px;
+  border: 1px solid #555;
+  border-radius: 0;
+  background: #000;
+  color: #bbb;
+  font:
+    12px Arial,
+    sans-serif;
+  text-align: left;
+}
+.human-mode-buttons button[aria-pressed='true'] {
+  background: #292929;
+  border-color: #ddd;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .project-about-link {
+    margin-left: auto;
+    font-size: 12px;
+  }
+}
+
+body.protein #geneEvidence,
+body.protein #regionalGenes,
+body.protein #sourceStudy,
+body.protein .atlasnote {
+  display: none !important;
+}
+
+body.protein .left > .eyebrow,
+body.protein .contextnote {
+  display: none;
+}

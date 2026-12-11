@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="atlas.css?v=home-nav-1" />
     <link rel="stylesheet" href="research-ui.css?v=mri-home-1" />
     <link rel="stylesheet" href="phone-notice.css?v=1" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="stylesheet" href="site-ui.css?v=1" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -46,6 +48,7 @@
           <option value="mouse">Allen CCF Mouse Brain</option>
         </select>
       </div>
+      <a class="project-about-link" href="about.html">About</a>
       <div class="live"><i></i> Research demo</div>
     </header>
     <aside class="left">
@@ -132,10 +135,6 @@
           <p id="belowCutoffText"></p>
         </details>
       </div>
-      <label id="proteinConfidenceControl" hidden
-        ><input type="checkbox" id="showLowConfidence" /> Show very low-confidence residues
-        (&lt;50)</label
-      >
       <label for="geneSelect" id="geneSelectLabel">Select protein</label
       ><select id="geneSelect"></select>
       <label id="proteinConfidenceControl" hidden
@@ -364,7 +363,8 @@
           >Slice position <output id="mouseSliceReadout"></output></label
         ><input id="mouseSlicePosition" type="range" min="0" max="1" value="0" disabled />
         <p id="mouseSliceCoordinate" aria-live="polite"></p>
-        <div class="mouse-intensity-legend">
+        <p class="mouse-intensity-title">Anatomical image intensity</p>
+        <div class="mouse-intensity-legend" aria-label="Anatomical image intensity, low to high">
           <span>Low</span>
           <div></div>
           <span>High</span>
@@ -422,7 +422,7 @@
         Drag to rotate <span>·</span> +/− to zoom <span>·</span> Click a region to select
       </div>
       <button id="sourcesButton">Methods &amp; sources</button
-      ><small class="creator-credit">Made by Ritvik S, Errol S &amp; Ronav K</small>
+      ><small class="creator-credit">Ritvik Srivastava, Errol Sandholm &amp; Ronav Kataria</small>
     </footer>
     <dialog id="about">
       <button id="closeAbout" aria-label="Close">×</button>
@@ -444,8 +444,9 @@
         <a href="methods.html#limitations">Limitations</a>
       </p>
     </dialog>
+    <script type="module" src="site-ui.js?v=1"></script>
     <script type="module" src="phone-notice.js?v=1"></script>
-    <script type="module" src="app.js?v=review-2"></script>
+    <script type="module" src="app.js?v=presentation-1"></script>
     <script type="module" src="atlas-ui.js?v=review-2"></script>
   </body>
 </html>

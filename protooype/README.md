@@ -36,7 +36,7 @@ existing design.
 Source identities, selection rules, hashes and reproducible preparation scripts are
 included under `research/`, `scripts/` and the human data assets. See `HUMAN_ALLEN.md`
 and the served `methods.html#human-data`. New human datasets load only when selected.
-The old About page and demonstration assets remain excluded.
+The former About landing page and demonstration assets remain excluded. A standalone About page now lists the team, UCSC project context, contact email and citation guidance.
 
 Future prototype changes belong here, separate from root `dist/`. Include
 `[skip render]` in prototype-only commits and deploy only `prototype-xr`.
