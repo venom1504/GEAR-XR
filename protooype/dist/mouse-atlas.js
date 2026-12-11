@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=black-1';
+import { createMouseCells } from './mouse-cells.js?v=full-prototype-1';
 import { applyBrainOpacity } from './brain-display.js?v=2';
 import { createMouseExpression } from './mouse-expression.js?v=black-1';
 import { OrbitControls } from './assets/OrbitControls.js';

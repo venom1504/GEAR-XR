@@ -1,0 +1,20 @@
+{
+  "description": "NRXN1 RNA in a human dorsolateral prefrontal cortex tissue section, measured by colorimetric in situ hybridization. Homepage illustration only; this image is separate from the HPA regional ranking dataset.",
+  "attribution": "Allen Institute for Brain Science, Allen Human Brain Atlas, Human Brain ISH Autism Study",
+  "gene": "NRXN1",
+  "assay": "colorimetric in situ hybridization (RNA)",
+  "species": "Homo sapiens",
+  "tissue": "Dorsolateral prefrontal cortex",
+  "donor_age": "9 yrs",
+  "donor_condition": "disease categories - autism",
+  "experiment_id": 100034871,
+  "section_image_id": 100738690,
+  "section_number": 170,
+  "source_url": "https://human.brain-map.org/ish/experiment/show/100034871",
+  "metadata_url": "https://api.brain-map.org/api/v2/data/SectionDataSet/100034871.json?include=genes,products,specimen(donor(age),structure),section_images",
+  "download_url": "https://api.brain-map.org/api/v2/image_download/100738690?downsample=4&quality=90",
+  "terms_url": "https://alleninstitute.org/legal/terms-of-use",
+  "transformations": "Official image service downsample=4, quality=90; no recoloring, retouching or generated content.",
+  "sha256": "8ecca55194f842152fd80769dde0200a37bed21c5d8da153b40272696a1b1d10",
+  "retrieved_date": "2026-12-10"
+}

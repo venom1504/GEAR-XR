@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=review-2';
+import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { VRButton } from './assets/VRButton.js';
+import { HumanDataModes } from './human-data-modes.js?v=presentation-1';
 import { ExpressionPanel } from './expression-ui.js?v=presentation-1';
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#080f14');
-scene.fog = new THREE.FogExp2('#080f14', 0.025);
+scene.background = new THREE.Color('#000000');
+scene.fog = new THREE.FogExp2('#000000', 0.025);
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.01, 100);
 camera.position.set(2.8, 1.3, 3.3);
 let renderer;
@@ -44,11 +45,11 @@ renderer.domElement.addEventListener(
   },
   { capture: true, passive: true },
 );
-scene.add(new THREE.HemisphereLight(0xc6eeff, 0x30413a, 2.0));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x353535, 2.0));
 const key = new THREE.DirectionalLight(0xffffff, 3.1);
 key.position.set(3, 5, 4);
 scene.add(key);
-const rim = new THREE.DirectionalLight(0x67c6ce, 2);
+const rim = new THREE.DirectionalLight(0xffffff, 2);
 rim.position.set(-3, 2, -3);
 scene.add(rim);
 const brain = new THREE.Group(),
@@ -74,7 +75,8 @@ const ring = new THREE.Mesh(
 ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.16;
 scene.add(ring);
-const cortexColor = '#a4b6c0';
+grid.visible = ring.visible = false;
+const cortexColor = '#d0d0d0';
 const palette = [
   '#739fa5',
   '#a9bac6',
@@ -86,6 +88,7 @@ const palette = [
   '#85b9ae',
 ];
 let expressionPanel = null;
+let humanModes = null;
 let currentLowPercent = 0;
 let currentProteinData;
 let parcels = [],
@@ -285,7 +288,10 @@ function restoreCortexView() {
   $('sceneCaption').textContent = 'BigBrain cortical surface · DKT anatomical regions';
 }
 $('brainView').onchange = () => {
-  if (mode === 'brain') restoreCortexView();
+  if (mode === 'brain') {
+    restoreCortexView();
+    humanModes?.refreshSurface();
+  }
 };
 controls.addEventListener('start', () => {
   if (!busy) tween = null;
@@ -322,7 +328,7 @@ function listRegions() {
     .forEach((p) => {
       const b = document.createElement('button');
       b.className = selected === p ? 'selected' : '';
-      b.innerHTML = `<span class="swatch" style="background:${selected === p ? '#85cebd' : p.userData.color}"></span><span>${pretty(p)}</span><small>${p.userData.hemisphere === 'left' ? 'LH' : 'RH'}</small>`;
+      b.innerHTML = `<span class="swatch" style="background:${p.userData.displayColor || (selected === p ? '#85cebd' : p.userData.color)}"></span><span>${pretty(p)}</span><small>${p.userData.hemisphere === 'left' ? 'LH' : 'RH'}</small>`;
       b.onclick = () => chooseRegion(p, true, true);
       $('regionList').append(b);
     });
@@ -333,7 +339,8 @@ function chooseRegion(p, zoom = true, fromList = false) {
   controls.autoRotate = false;
   $('rotate').setAttribute('aria-pressed', 'false');
   for (const m of parcels) {
-    m.material.color.set(m === p ? '#85cebd' : cortexColor);
+    m.userData.displayColor = m === p ? '#85cebd' : cortexColor;
+    m.material.color.set(m.userData.displayColor);
     m.material.emissive.set(m === p ? '#1c5349' : '#000000');
     m.material.emissiveIntensity = m === p ? 0.18 : 0;
   }
@@ -375,6 +382,7 @@ function chooseRegion(p, zoom = true, fromList = false) {
     }
   }
   $('hover').hidden = true;
+  humanModes?.setRegion(p);
   updateVRLabel();
 }
 function updateMeta() {
@@ -642,7 +650,7 @@ function enterProtein(requestedGene = currentGene) {
     $('intro').textContent =
       'Inspect the selected protein structure. Colors on predicted models show local confidence.';
     $('detailEyebrow').textContent = 'Protein structure';
-    $('detailTag').textContent = 'MOLECULE';
+    $('detailTag').textContent = 'Protein';
     $('sceneLabel').textContent = 'Protein structure · Cα backbone';
     $('sceneCaption').textContent = `${currentGene} · reference protein structure`;
     $('contextText').textContent =
@@ -704,17 +712,17 @@ function returnBrain() {
   controls.enabled = !renderer.xr.isPresenting;
   tween = null;
   brain.visible = true;
-  grid.visible = ring.visible = true;
+  grid.visible = ring.visible = false;
   molecule.visible = cell.visible = false;
   document.querySelector('.right').scrollTop = 0;
   document.body.classList.remove('protein');
   $('brainNav').classList.add('active');
   $('proteinNav').classList.remove('active');
-  $('headline').innerHTML = 'Human cortical<br>gene expression';
-  $('intro').textContent = 'Compare regional RNA measurements for 20 autism-associated genes.';
+  $('headline').innerHTML = 'Human cortex';
+  $('intro').textContent = 'Regional RNA measurements for 20 autism-associated genes.';
   $('back').hidden = true;
   $('detailEyebrow').textContent = 'Regional candidates';
-  $('detailTag').textContent = 'HUMAN RNA';
+  $('detailTag').textContent = 'Human RNA';
   showBrainOrientation();
   $('sceneCaption').textContent = 'BigBrain cortical surface · DKT anatomical regions';
   $('step1').classList.add('current');
@@ -731,6 +739,7 @@ function returnBrain() {
   listRegions();
   updateMeta();
   setHint('Drag to rotate · +/− to zoom · click a region to select');
+  humanModes?.setMode('hpa');
   updateVRLabel();
 }
 function pointerHits(e) {
@@ -788,13 +797,17 @@ $('zoomOut').onclick = () => zoomHuman(1.25);
 $('brainNav').onclick = () => {
   if (manifest.length) returnBrain();
 };
-$('proteinNav').onclick = () => {
-  if (manifest.length && mode === 'brain') enterProtein('NRXN1');
+$('proteinNav').onclick = async () => {
+  if (manifest.length && mode === 'brain') {
+    if (humanModes && humanModes.mode !== 'hpa') await humanModes.setMode('hpa');
+    enterProtein('NRXN1');
+  }
 };
 $('reset').onclick = () => {
   if (mode === 'brain') {
     $('brainView').value = 'right';
     restoreCortexView();
+    humanModes?.refreshSurface();
   } else animateTo(defaultCamera(), new THREE.Vector3(0, 1.35, 0));
 };
 $('rotate').onclick = () => {
@@ -1140,6 +1153,42 @@ async function init() {
     showBrainOrientation();
     $('loading').hidden = true;
     camera.position.copy(defaultCamera());
+    humanModes = new HumanDataModes({
+      pretty,
+      native: () => {
+        if (selected) chooseRegion(selected, false);
+      },
+      restoreView: () => {
+        if (mode === 'brain') restoreCortexView();
+      },
+      selectRegion: (name, hemisphere) => {
+        const p = parcels.find(
+          (p) => p.userData.name === name && p.userData.hemisphere === hemisphere,
+        );
+        if (p) chooseRegion(p, false);
+      },
+      caption: (text) => {
+        $('sceneCaption').textContent = text;
+      },
+      paint: (colorFor, opacity = 1) => {
+        for (const p of parcels) {
+          const color = colorFor ? colorFor(p) : p === selected ? '#85cebd' : cortexColor;
+          p.userData.displayColor = color;
+          p.material.color.set(color);
+          p.material.emissive.set(p === selected ? color : '#000000');
+          p.material.emissiveIntensity = p === selected ? 0.08 : 0;
+          p.material.transparent = opacity < 1;
+          p.material.opacity = opacity;
+          p.material.depthWrite = opacity === 1;
+        }
+        listRegions();
+      },
+    });
+    humanModes.selected = selected;
+    $('humanMode').disabled = false;
+    const requestedHumanMode = new URLSearchParams(location.search).get('humanMode');
+    if (['anatomy', 'allen', 'cells', 'ish'].includes(requestedHumanMode))
+      humanModes.setMode(requestedHumanMode);
     window.neuroatlas = {
       getState: () => ({
         mode,
@@ -1168,7 +1217,7 @@ async function init() {
 }
 init();
 renderer.setAnimationLoop(() => {
-  if (document.body.dataset.atlas !== 'human') return;
+  if (document.body.dataset.atlas !== 'human' || humanModes?.studyView) return;
   if (tween && !renderer.xr.isPresenting) {
     const t = Math.min((performance.now() - tween.start) / tween.duration, 1),
       s = t * t * (3 - 2 * t);

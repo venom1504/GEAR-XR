@@ -1,0 +1,289 @@
+/* Human data modes use the prototype's flat black interface. */
+[hidden] {
+  display: none !important;
+}
+#humanDatasetControls {
+  margin: 0 0 16px;
+  border-bottom: 1px solid #303030;
+  padding-bottom: 14px;
+}
+#humanDatasetControls label {
+  display: block;
+  color: #bbb;
+  font-size: 12px;
+  margin: 12px 0 6px;
+}
+#humanDatasetControls select,
+#humanDatasetControls input[type='search'] {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #444;
+  background: #000;
+  color: #eee;
+  border-radius: 0;
+  font:
+    12px Arial,
+    sans-serif;
+}
+#humanDataControls input[type='range'] {
+  accent-color: #ccc;
+  width: 100%;
+}
+#humanDataControls button,
+#humanDataPanel button {
+  padding: 9px 12px;
+  border: 1px solid #555;
+  border-radius: 0;
+  margin: 8px 0;
+  color: #eee;
+  background: #151515;
+  font-size: 12px;
+}
+#humanDataControls output {
+  display: block;
+  color: #ccc;
+  font-size: 12px;
+  margin-top: 4px;
+}
+#humanModeNote,
+.human-small {
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.55;
+}
+body[data-atlas='human']:not(.protein) > .left {
+  overflow: auto;
+  padding-right: 6px;
+}
+body[data-atlas='human']:not(.protein) .regionlist {
+  flex: 0 0 auto;
+  max-height: 230px;
+  min-height: 120px;
+}
+body[data-human-mode='cells'] .left .searchwrap,
+body[data-human-mode='cells'] #regionList,
+body[data-human-mode='ish'] .left .searchwrap,
+body[data-human-mode='ish'] #regionList {
+  display: none;
+}
+body.protein #humanDatasetControls {
+  display: none;
+}
+#humanDataPanel {
+  font:
+    13px/1.6 Arial,
+    sans-serif;
+}
+#humanDataPanel h2 {
+  font:
+    500 20px/1.3 Arial,
+    sans-serif;
+  margin: 0 0 14px;
+}
+#humanDataPanel h3 {
+  font:
+    600 15px/1.4 Arial,
+    sans-serif;
+  margin: 18px 0 8px;
+}
+#humanDataPanel p {
+  margin: 10px 0;
+}
+#humanDataPanel a {
+  color: #ddd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#humanDataPanel details {
+  border-top: 1px solid #333;
+  padding: 10px 0;
+}
+#humanDataPanel summary {
+  cursor: pointer;
+}
+#humanDataPanel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+#humanDataPanel td,
+#humanDataPanel th {
+  text-align: left;
+  padding: 7px 3px;
+  border-bottom: 1px solid #333;
+  overflow-wrap: anywhere;
+}
+.human-measure {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.human-rna-scale {
+  height: 12px;
+  margin-top: 20px;
+}
+.human-scale-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 5px 0;
+  font-size: 12px;
+}
+#humanStudyView {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 12px;
+  background: #000;
+  z-index: 2;
+}
+.human-study-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.human-study-heading h2 {
+  font:
+    500 19px/1.3 Arial,
+    sans-serif;
+  margin: 0;
+}
+.human-study-heading button,
+.human-image-tools button {
+  border: 1px solid #555;
+  border-radius: 0;
+  padding: 8px;
+  font-size: 12px;
+  background: #000;
+  color: #ddd;
+}
+#humanCellViewer,
+#humanIshViewer {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+#humanCellCount {
+  font-size: 12px;
+  color: #bbb;
+}
+#humanCellCanvas {
+  width: 100%;
+  flex: 1;
+  min-height: 200px;
+  cursor: crosshair;
+}
+#humanIshImageFrame {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+  text-align: center;
+  display: block;
+}
+#humanIshImage {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  margin: auto;
+  filter: none !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal;
+  image-rendering: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+#humanIshImageStatus {
+  color: #bbb;
+  font-size: 13px;
+}
+#humanIshCaption {
+  font-size: 12px;
+  color: #bbb;
+  line-height: 1.5;
+}
+.human-image-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.human-cell-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  max-height: 150px;
+  overflow: auto;
+}
+.human-cell-legend span {
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.human-cell-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+body[data-human-mode='cells'] #viewport,
+body[data-human-mode='ish'] #viewport {
+  visibility: hidden;
+}
+body[data-human-mode='cells'] .scene-caption-bar,
+body[data-human-mode='ish'] .scene-caption-bar,
+body[data-human-mode='cells'] #viewtools,
+body[data-human-mode='ish'] #viewtools {
+  display: none;
+}
+body[data-human-mode='allen'] #selectionLegend,
+body[data-human-mode='anatomy'] #selectionLegend {
+  display: none;
+}
+@media (max-width: 760px) {
+  body[data-atlas='human']:not(.protein) > .left {
+    overflow: visible;
+  }
+  #humanStudyView {
+    padding: 8px;
+  }
+  .human-study-heading h2 {
+    font-size: 16px;
+  }
+  #humanCellCanvas {
+    min-height: 150px;
+  }
+  #humanCellViewer .human-small {
+    font-size: 10px;
+  }
+  body[data-atlas='human'][data-human-mode='cells'] > main,
+  body[data-atlas='human'][data-human-mode='ish'] > main {
+    height: 480px;
+  }
+  #humanDataPanel h2 {
+    font-size: 19px;
+  }
+}
+
+body[data-human-mode='cells'] .left .atlasnote,
+body[data-human-mode='ish'] .left .atlasnote {
+  display: none;
+}
+
+#humanIshZoomValue,
+#humanIshSourceViewer {
+  color: #ccc;
+  font-size: 12px;
+}
+#humanIshSourceViewer {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
