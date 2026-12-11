@@ -48,9 +48,13 @@ spacing. Original stain and Allen detection-mask views are separate. Detection-m
 colors represent detection probability, not calibrated cross-donor RNA concentrations.
 No case/control effect is estimated, and no images are registered to BigBrain.
 
-One middle source section per experiment is cached for both image views (70 images,
-about 2.8 MB). Remaining sections load directly from Allen's API on demand. Loading
-and failures are shown truthfully; images are not generated, recolored or retouched.
+The viewer loads detailed original-color images directly from Allen with
+`downsample=3&quality=100` (about 16 times the pixels of the earlier preview).
+No grayscale, brightness or contrast filters are applied. Fit, drag-to-pan, zoom
+and a 1:1 image-pixel button change only the viewport, preserving the aspect ratio.
+A direct Allen viewer link opens the source's full scan. Loading and errors remain
+visible until the detailed image is ready. The 70 original low-resolution previews
+are retained as archived source assets with their recorded hashes.
 
 ## Sources and reproduction
 

@@ -186,11 +186,18 @@ body.protein #humanDatasetControls {
 }
 #humanIshImage {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
-  max-height: 100%;
+  max-width: none;
+  max-height: none;
   object-fit: contain;
   margin: auto;
+  filter: none !important;
+  opacity: 1 !important;
+  mix-blend-mode: normal;
+  image-rendering: auto;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 #humanIshImageStatus {
   color: #bbb;
@@ -203,6 +210,8 @@ body.protein #humanDatasetControls {
 }
 .human-image-tools {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -267,4 +276,14 @@ body[data-human-mode='anatomy'] #selectionLegend {
 body[data-human-mode='cells'] .left .atlasnote,
 body[data-human-mode='ish'] .left .atlasnote {
   display: none;
+}
+
+#humanIshZoomValue,
+#humanIshSourceViewer {
+  color: #ccc;
+  font-size: 12px;
+}
+#humanIshSourceViewer {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

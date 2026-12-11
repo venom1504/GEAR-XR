@@ -11,6 +11,8 @@ import {
   filterHumanCells,
   filterHumanIsh,
   csv,
+  sourceIshImageUrl,
+  fitIshImage,
 } from '../dist/human-data-utils.js';
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const rna = read('../dist/assets/human-allen/expression.json');
@@ -192,4 +194,38 @@ test('CSV exports preserve source identifiers, quotes and missing ages', () => {
     ]),
     '"id","age"\n"a""b",""\n',
   );
+});
+
+test('tissue viewer preserves exact source identity and original stain view at higher detail', () => {
+  const stain = new URL(sourceIshImageUrl(100738689, 'stain'));
+  assert.equal(stain.origin, 'https://api.brain-map.org');
+  assert.equal(stain.pathname, '/api/v2/image_download/100738689');
+  assert.deepEqual(
+    [...stain.searchParams],
+    [
+      ['downsample', '3'],
+      ['quality', '100'],
+    ],
+  );
+  assert.equal(stain.searchParams.has('view'), false);
+  const mask = new URL(sourceIshImageUrl(100738689, 'mask'));
+  assert.equal(mask.searchParams.get('view'), 'expression');
+  assert.throws(() => sourceIshImageUrl('invalid'));
+  assert.throws(() => sourceIshImageUrl(100738689, 'grayscale'));
+});
+test('fit and 1:1 tissue zoom keep the whole section and correct aspect ratio', () => {
+  for (const [w, h] of [
+    [3000, 2000],
+    [2000, 5000],
+  ]) {
+    const fit = fitIshImage(w, h, 600, 300);
+    assert.ok(fit.width <= 600 && fit.height <= 300);
+    assert.ok(Math.abs(fit.width / fit.height - w / h) < 1e-10);
+    const zoom = fitIshImage(w, h, 600, 300, 2);
+    assert.equal(zoom.width, fit.width * 2);
+    assert.equal(zoom.height, fit.height * 2);
+    const pixels = fitIshImage(w, h, 600, 300, 1 / fit.fitScale);
+    assert.ok(Math.abs(pixels.width - w) < 1e-8 && Math.abs(pixels.height - h) < 1e-8);
+  }
+  assert.equal(fitIshImage(0, 0, 600, 300), null);
 });

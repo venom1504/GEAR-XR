@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="style.css?v=black-1" />
     <link rel="stylesheet" href="atlas.css?v=home-nav-1" />
     <link rel="stylesheet" href="research-ui.css?v=human-data-1" />
-    <link rel="stylesheet" href="human-data.css?v=1" />
+    <link rel="stylesheet" href="human-data.css?v=source-colors-1" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -113,6 +113,9 @@
             <button id="humanIshZoomOut" aria-label="Zoom out tissue image">−</button
             ><button id="humanIshZoomIn" aria-label="Zoom in tissue image">+</button
             ><button id="humanIshReset">Fit image</button>
+            <button id="humanIshPixels">1:1 image pixels</button>
+            <output id="humanIshZoomValue" aria-live="polite">1.00× fit</output>
+            <a id="humanIshSourceViewer" target="_blank" rel="noreferrer">Allen source viewer</a>
           </div>
           <div id="humanIshImageFrame">
             <p id="humanIshImageStatus" role="status"></p>
@@ -468,7 +471,7 @@
         <a href="methods.html#limitations">Limitations</a>
       </p>
     </dialog>
-    <script type="module" src="app.js?v=human-data-1"></script>
+    <script type="module" src="app.js?v=source-colors-1"></script>
     <script type="module" src="atlas-ui.js?v=anatomy-colors-1"></script>
   </body>
 </html>

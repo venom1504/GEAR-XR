@@ -432,9 +432,12 @@
                 quantitative autism-versus-control effect.
               </p>
               <p>
-                One middle section per experiment is cached locally for both views. Other sections
-                load directly from the Allen image service, with a loading or error message. Images
-                are downsampled by Allen; they are not recolored or retouched.
+                Detailed images load directly from Allen at downsample=3 and JPEG quality=100; this
+                preserves the source colors while delivering sixteen times as many pixels as the
+                earlier downsample=5 preview. Images are never recolored, converted to grayscale,
+                contrast-adjusted or retouched. Fit, zoom, panning and 1:1 image-pixel display only
+                change how the image is viewed. The Allen source viewer provides access to the full
+                scan. Low-resolution cached previews remain archived with their original checksums.
               </p>
               <p>
                 <a

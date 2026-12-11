@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { immersiveVRAvailable, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { VRButton } from './assets/VRButton.js';
-import { HumanDataModes } from './human-data-modes.js?v=1';
+import { HumanDataModes } from './human-data-modes.js?v=source-colors-1';
 import { ExpressionPanel } from './expression-ui.js?v=sharp-1';
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();

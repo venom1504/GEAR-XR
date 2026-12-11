@@ -1,0 +1,26 @@
+{
+  "checked_date": "2026-12-10",
+  "checked_image_id": 100738690,
+  "source_url": "https://api.brain-map.org/api/v2/image_download/100738690?downsample=5&quality=90",
+  "cached_file": "dist/assets/human-ish/100738690-stain.jpg",
+  "sha256": "2a7570374d837b1efa4be640166c09a83586866999830af617ba19dc8c6b8f83",
+  "fresh_source_equals_cached_bytes": true,
+  "display_change": "Detailed viewer now requests downsample=3&quality=100 from Allen with no range, contrast, grayscale or brightness conversion. Stain and expression mask remain distinct source views.",
+  "browser_checks": {
+    "image_and_all_ancestors_filter": "none",
+    "image_and_all_ancestors_opacity": "1",
+    "detailed_source_dimensions": [
+      3017,
+      2584
+    ],
+    "one_to_one_css_dimensions": [
+      3017,
+      2584
+    ],
+    "drag_to_pan_observed_scroll": [
+      200,
+      100
+    ],
+    "console_errors": []
+  }
+}

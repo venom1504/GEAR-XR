@@ -94,3 +94,25 @@ export function csv(rows) {
       .join('\n') + '\n'
   );
 }
+
+// Request the Allen image service's original-color image, never a recolored rendering.
+export function sourceIshImageUrl(imageId, view = 'stain') {
+  if (!Number.isSafeInteger(Number(imageId)) || Number(imageId) <= 0)
+    throw Error('Invalid Allen section image ID');
+  if (!['stain', 'mask'].includes(view)) throw Error('Unknown Allen image view');
+  const url = new URL(`https://api.brain-map.org/api/v2/image_download/${imageId}`);
+  url.searchParams.set('downsample', '3');
+  url.searchParams.set('quality', '100');
+  if (view === 'mask') url.searchParams.set('view', 'expression');
+  return url.href;
+}
+export function fitIshImage(imageWidth, imageHeight, frameWidth, frameHeight, zoom = 1) {
+  if (
+    ![imageWidth, imageHeight, frameWidth, frameHeight, zoom].every(
+      (v) => Number.isFinite(v) && v > 0,
+    )
+  )
+    return null;
+  const fitScale = Math.min(frameWidth / imageWidth, frameHeight / imageHeight);
+  return { width: imageWidth * fitScale * zoom, height: imageHeight * fitScale * zoom, fitScale };
+}

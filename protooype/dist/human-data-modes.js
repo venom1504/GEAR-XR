@@ -6,6 +6,8 @@ import {
   filterHumanCells,
   filterHumanIsh,
   csv,
+  sourceIshImageUrl,
+  fitIshImage,
 } from './human-data-utils.js';
 const $ = (id) => document.getElementById(id);
 const esc = (x) =>
@@ -57,8 +59,10 @@ export class HumanDataModes {
     $('humanStudyFullscreen').onclick = () => $('fullscreen').click();
     this.resizeObserver = new ResizeObserver(() => {
       if (this.mode === 'cells' && this.data.cells) this.drawCells();
+      if (this.mode === 'ish') this.layoutIshImage();
     });
     this.resizeObserver.observe($('humanCellCanvas'));
+    this.resizeObserver.observe($('humanIshImageFrame'));
   }
   get studyView() {
     return this.mode === 'cells' || this.mode === 'ish';
@@ -537,8 +541,8 @@ export class HumanDataModes {
     options(
       this.field('humanIshView', 'Image'),
       [
-        ['stain', 'ISH tissue stain'],
-        ['mask', 'Allen detection mask'],
+        ['stain', 'Original ISH stain · source colors'],
+        ['mask', 'Allen detection mask · source analysis'],
       ],
       'stain',
     );
@@ -571,15 +575,62 @@ export class HumanDataModes {
     };
     $('humanIshZoomIn').onclick = () => this.zoomIsh(1.25);
     $('humanIshZoomOut').onclick = () => this.zoomIsh(0.8);
+    $('humanIshPixels').onclick = () => {
+      const image = $('humanIshImage'),
+        frame = $('humanIshImageFrame');
+      const fit = fitIshImage(
+        image.naturalWidth,
+        image.naturalHeight,
+        frame.clientWidth,
+        frame.clientHeight,
+      );
+      if (fit) {
+        this.ishZoom = 1 / fit.fitScale;
+        this.layoutIshImage();
+      }
+    };
+    const frame = $('humanIshImageFrame');
+    frame.onpointerdown = (e) => {
+      if (e.button !== 0 || this.ishZoom <= 1) return;
+      this.ishPan = { x: e.clientX, y: e.clientY, left: frame.scrollLeft, top: frame.scrollTop };
+      frame.setPointerCapture(e.pointerId);
+    };
+    frame.onpointermove = (e) => {
+      if (!this.ishPan) return;
+      frame.scrollLeft = this.ishPan.left - (e.clientX - this.ishPan.x);
+      frame.scrollTop = this.ishPan.top - (e.clientY - this.ishPan.y);
+    };
+    frame.onpointerup = frame.onpointercancel = () => {
+      this.ishPan = null;
+    };
     $('humanIshReset').onclick = () => {
       this.ishZoom = 1;
       this.zoomIsh(1);
     };
   }
+  layoutIshImage() {
+    const image = $('humanIshImage'),
+      frame = $('humanIshImageFrame');
+    const fit = fitIshImage(
+      image.naturalWidth,
+      image.naturalHeight,
+      frame.clientWidth,
+      frame.clientHeight,
+      this.ishZoom || 1,
+    );
+    if (!fit) return;
+    image.style.width = `${fit.width}px`;
+    image.style.height = `${fit.height}px`;
+    frame.style.cursor = this.ishZoom > 1 ? 'grab' : 'default';
+    $('humanIshZoomValue').textContent = `${(this.ishZoom || 1).toFixed(2)}× fit`;
+  }
   zoomIsh(factor) {
-    this.ishZoom = Math.max(1, Math.min(4, this.ishZoom * factor));
-    $('humanIshImage').style.width = `${this.ishZoom * 100}%`;
-    $('humanIshImage').style.maxHeight = this.ishZoom === 1 ? '100%' : 'none';
+    this.ishZoom = Math.max(1, Math.min(16, this.ishZoom * factor));
+    this.layoutIshImage();
+    if (this.ishZoom === 1) {
+      $('humanIshImageFrame').scrollLeft = 0;
+      $('humanIshImageFrame').scrollTop = 0;
+    }
   }
   renderIsh() {
     const d = this.data.ish,
@@ -620,19 +671,21 @@ export class HumanDataModes {
     section.value = String(this.ishIndex);
     $('humanIshSectionValue').textContent =
       `Section ${im.section_number} · ${this.ishIndex + 1} / ${e.images.length}`;
-    const url = im['local_' + view] ? `assets/human-ish/${im['local_' + view]}` : im[view + '_url'];
+    const url = sourceIshImageUrl(im.id, view);
+    $('humanIshSourceViewer').href = e.source_url;
     image.hidden = false;
     image.alt = `${e.gene} ${view === 'stain' ? 'RNA in situ hybridization tissue stain' : 'Allen expression-detection mask'}, ${e.tissue}, ${e.donor}, ${e.age}, ${e.condition}, section ${im.section_number}`;
     const status = $('humanIshImageStatus');
     if (image.dataset.source !== url) {
       image.dataset.source = url;
       image.hidden = true;
-      status.textContent = 'Loading section image…';
+      status.textContent = 'Loading detailed Allen source image…';
       const imageToken = (this.imageToken = (this.imageToken || 0) + 1);
       image.onload = () => {
         if (this.mode !== 'ish' || this.imageToken !== imageToken) return;
         image.hidden = false;
-        status.textContent = '';
+        status.textContent = `${image.naturalWidth.toLocaleString()} × ${image.naturalHeight.toLocaleString()} source pixels · ${view === 'stain' ? 'original stain colors' : 'Allen detection-mask colors'}`;
+        this.layoutIshImage();
       };
       image.onerror = () => {
         if (this.mode !== 'ish' || this.imageToken !== imageToken) return;
@@ -643,19 +696,20 @@ export class HumanDataModes {
       image.src = url;
     } else if (image.complete && image.naturalWidth > 0) {
       image.hidden = false;
-      status.textContent = '';
+      status.textContent = `${image.naturalWidth.toLocaleString()} × ${image.naturalHeight.toLocaleString()} source pixels · ${view === 'stain' ? 'original stain colors' : 'Allen detection-mask colors'}`;
+      this.layoutIshImage();
     } else {
       image.hidden = true;
       status.textContent = image.complete
         ? 'Section image unavailable. Try another section or open the Allen source.'
-        : 'Loading section image…';
+        : 'Loading detailed Allen source image…';
     }
     $('humanIshCaption').textContent =
       `${e.gene} · ${e.tissue} · ${e.age} · ${e.condition} donor · section ${im.section_number}`;
     $('humanDataPanel').innerHTML =
       `<h2>${esc(e.gene)} · ${esc(e.tissue)}</h2><p>${esc(e.age)} · ${esc(e.condition)} donor</p><p>Donor ${esc(e.donor)} · experiment ${e.id}</p><p>${e.images.length} source sections · ${rows.length} matching experiments</p>
-      <h3>${view === 'stain' ? 'Colorimetric ISH' : 'Allen detection mask'}</h3><p>${view === 'stain' ? 'Tissue stain shows the location of RNA detected by the gene-specific probe.' : 'Blue-to-red colors indicate the algorithm’s expression-detection probability, from low to high.'}</p>
+      <h3>${view === 'stain' ? 'Original colorimetric ISH' : 'Allen detection mask'}</h3><p>${view === 'stain' ? 'The pale pink/purple stain is in Allen’s source image. Original colors are preserved; no grayscale, contrast or brightness filter is applied.' : 'Blue-to-red colors indicate the algorithm’s expression-detection probability, from low to high.'}</p>
       <p class="human-small">Individual tissue sections, not a registered 3D volume. Stain and detection masks are not calibrated for quantitative autism-versus-control comparisons.</p>
-      <p>${link(e.source_url, 'Open Allen experiment')} · ${link(im[view + '_url'], 'Open original section image')}</p><p>${link(d.source_url, 'ISH methods')} · ${link('assets/human-ish/experiments.json', 'Download experiment metadata')}</p>`;
+      <p>${link(e.source_url, 'Open Allen experiment')} · ${link(url, 'Open detailed source image')}</p><p>${link(d.source_url, 'ISH methods')} · ${link('assets/human-ish/experiments.json', 'Download experiment metadata')}</p>`;
   }
 }
