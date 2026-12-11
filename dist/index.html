@@ -11,11 +11,23 @@
     <link rel="stylesheet" href="style.css?v=review-2" />
     <link rel="stylesheet" href="atlas.css?v=home-nav-1" />
     <link rel="stylesheet" href="research-ui.css?v=mri-home-1" />
+    <link rel="stylesheet" href="phone-notice.css?v=1" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
   </head>
   <body data-atlas="home">
+    <dialog
+      id="phoneNotice"
+      aria-labelledby="phoneNoticeTitle"
+      aria-describedby="phoneNoticeDescription"
+    >
+      <h2 id="phoneNoticeTitle">Best viewed on a laptop</h2>
+      <p id="phoneNoticeDescription">
+        GEAR-XR works best on a laptop or desktop. You can still explore it on your phone.
+      </p>
+      <button id="continueOnPhone" autofocus>Continue on phone</button>
+    </dialog>
     <div id="viewport"></div>
     <header>
       <a class="brand" href="#atlases" aria-label="GEAR-XR atlas home"
@@ -432,6 +444,7 @@
         <a href="methods.html#limitations">Limitations</a>
       </p>
     </dialog>
+    <script type="module" src="phone-notice.js?v=1"></script>
     <script type="module" src="app.js?v=review-2"></script>
     <script type="module" src="atlas-ui.js?v=review-2"></script>
   </body>
