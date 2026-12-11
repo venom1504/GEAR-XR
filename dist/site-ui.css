@@ -1,11 +1,22 @@
 .project-about-link {
-  color: var(--text);
-  font-size: 13px;
+  margin-left: 0;
+  padding: 8px 0;
+  color: #c9c9c9;
+  font:
+    10px/1.4 Arial,
+    Helvetica,
+    sans-serif;
   white-space: nowrap;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
 }
 .project-about-link:hover {
-  text-decoration: underline;
+  color: #fff;
+}
+.project-about-link:focus-visible {
+  outline: 2px solid #cacaca;
+  outline-offset: 4px;
 }
 body.protein #brainView {
   display: none;
@@ -39,8 +50,8 @@ body.protein #brainView {
 }
 @media (max-width: 760px) {
   .project-about-link {
-    margin-left: auto;
-    font-size: 12px;
+    margin-left: 0;
+    font-size: 9px;
   }
 }
 

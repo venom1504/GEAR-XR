@@ -8,113 +8,205 @@
     <style>
       :root {
         color-scheme: dark;
-        font:
-          16px/1.65 Arial,
-          Helvetica,
-          sans-serif;
+        font-family: Arial, Helvetica, sans-serif;
         background: #000;
-        color: #eee;
+        color: #e6e6e6;
+      }
+      * {
+        box-sizing: border-box;
       }
       body {
-        max-width: 800px;
-        margin: auto;
-        padding: 32px 24px 64px;
-      }
-      nav {
-        display: flex;
-        justify-content: space-between;
-        border-bottom: 1px solid #444;
-        padding-bottom: 18px;
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.55;
       }
       a {
-        color: #ddd;
+        color: #cacaca;
         text-underline-offset: 3px;
       }
+      a:focus-visible {
+        outline: 2px solid #cacaca;
+        outline-offset: 4px;
+      }
+      .layout {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 48px;
+        padding: 36px 28px 64px;
+      }
+      nav {
+        position: sticky;
+        top: 28px;
+        align-self: start;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        font-size: 14px;
+      }
+      nav a {
+        text-decoration: none;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      .home {
+        margin-bottom: 18px;
+        color: #e6e6e6;
+      }
+      main {
+        min-width: 0;
+      }
       h1 {
-        font-size: 32px;
+        font-size: 30px;
+        line-height: 1.2;
         font-weight: 500;
-        margin: 34px 0 12px;
+        margin: 0 0 10px;
       }
       h2 {
         font-size: 21px;
+        line-height: 1.3;
         font-weight: 500;
-        margin: 30px 0 10px;
+        margin: 0 0 12px;
       }
+
       p {
-        margin: 10px 0 18px;
+        margin: 8px 0 14px;
       }
-      ul {
+      .lead {
+        color: #bfbfbf;
+        margin-bottom: 26px;
+      }
+      section {
+        padding: 26px 0;
+        border-top: 1px solid #404040;
+        scroll-margin-top: 20px;
+      }
+
+      ul,
+      ol {
         padding-left: 20px;
+        margin: 8px 0 14px;
       }
-      .citation {
-        border-left: 2px solid #777;
-        padding: 12px 18px;
-        background: #111;
+      li {
+        margin: 8px 0;
+      }
+
+      .formula {
+        padding: 12px 14px;
+        border-left: 2px solid #b1b1b1;
+        background: #000;
       }
       footer {
-        border-top: 1px solid #444;
-        margin-top: 36px;
-        padding-top: 16px;
+        color: #b6b6b6;
         font-size: 13px;
-        color: #aaa;
+        border-top: 1px solid #404040;
+        padding-top: 20px;
+      }
+      @media (max-width: 760px) {
+        .layout {
+          display: block;
+          padding: 22px 18px 40px;
+        }
+        nav {
+          position: static;
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 10px 18px;
+          padding-bottom: 20px;
+          margin-bottom: 22px;
+          border-bottom: 1px solid #404040;
+        }
+        .home {
+          width: 100%;
+          margin-bottom: 3px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+        section {
+          padding: 22px 0;
+        }
       }
     </style>
   </head>
   <body>
-    <nav>
-      <a href="index.html#atlases">GEAR-XR · Atlas home</a
-      ><a href="methods.html">Methods and sources</a>
-    </nav>
-    <main>
-      <h1>About GEAR-XR</h1>
-      <p>
-        GEAR-XR is a student project at the University of California, Santa Cruz. We are building a
-        browser-based 3D atlas for exploring brain anatomy alongside published gene-expression
-        measurements and cell-type annotations.
-      </p>
-      <h2>People</h2>
-      <ul>
-        <li>Ritvik Srivastava</li>
-        <li>Errol Sandholm</li>
-        <li>Ronav Kataria</li>
-      </ul>
-      <h2>Our goal</h2>
-      <p>
-        We want to make spatial neuroscience data easier to inspect, understand and discuss. The
-        project began with autism-associated human genes and now also includes Allen mouse-brain
-        datasets.
-      </p>
-      <p>
-        The viewer is a research demonstration. Dataset methods, anatomical mappings and scientific
-        limitations are documented with the measurements.
-      </p>
-      <h2>Contact and code</h2>
-      <p>
-        For questions, feedback or collaboration inquiries, email
-        <a href="mailto:rsriva13@ucsc.edu">rsriva13@ucsc.edu</a>.
-      </p>
-      <p>
-        The <a href="https://github.com/venom1504/GEAR-XR">project repository</a>
-        contains the viewer code and data-preparation records.
-        <a href="https://github.com/venom1504/GEAR-XR/issues">Report a problem on GitHub</a>.
-      </p>
-      <h2>How to cite</h2>
-      <p class="citation">
-        Srivastava, R., Sandholm, E., and Kataria, R. (2026).
-        <em>GEAR-XR: an interactive human and mouse brain atlas</em> [Software].
-        https://neuroatlas-xr.onrender.com/. Include your access date and the version or commit
-        used.
-      </p>
-      <p>
-        Please also cite the original datasets used in your analysis. Their papers, source records
-        and licenses are listed in <a href="methods.html#references">Methods and references</a>.
-      </p>
-      <h2>Project links</h2>
-      <p>
-        <a href="https://neuroatlas-xr.onrender.com/">Public website</a> ·
-        <a href="https://github.com/venom1504/GEAR-XR/commits/main/">Version history</a>
-      </p>
-    </main>
-    <footer>University of California, Santa Cruz student project.</footer>
+    <div class="layout">
+      <nav aria-label="About navigation">
+        <a class="home" href="index.html#atlases">← Back to atlas</a>
+        <a href="#overview">Project overview</a>
+        <a href="#people">People</a>
+        <a href="#goal">Our goal</a>
+        <a href="#contact">Contact and code</a>
+        <a href="#citation">How to cite</a>
+        <a href="methods.html">Methods and sources</a>
+      </nav>
+      <main>
+        <h1>About GEAR-XR</h1>
+        <p class="lead">A University of California, Santa Cruz student project.</p>
+        <section id="overview">
+          <h2>Project overview</h2>
+          <p>
+            We are building a browser-based 3D atlas for exploring brain anatomy alongside published
+            gene-expression measurements and cell-type annotations.
+          </p>
+        </section>
+        <section id="people">
+          <h2>People</h2>
+          <ul>
+            <li>Ritvik Srivastava</li>
+            <li>Errol Sandholm</li>
+            <li>Ronav Kataria</li>
+          </ul>
+        </section>
+        <section id="goal">
+          <h2>Our goal</h2>
+          <p>
+            We want to make spatial neuroscience data easier to inspect, understand and discuss. The
+            project began with autism-associated human genes and now also includes Allen mouse-brain
+            datasets.
+          </p>
+          <p>
+            The viewer is a research demonstration. Dataset methods, anatomical mappings and
+            scientific limitations are documented with the measurements.
+          </p>
+        </section>
+        <section id="contact">
+          <h2>Contact and code</h2>
+          <p>
+            For questions, feedback or collaboration inquiries, email
+            <a href="mailto:rsriva13@ucsc.edu">rsriva13@ucsc.edu</a>.
+          </p>
+          <p>
+            The <a href="https://github.com/venom1504/GEAR-XR">project repository</a>
+            contains the viewer code and data-preparation records.
+            <a href="https://github.com/venom1504/GEAR-XR/issues">Report a problem on GitHub</a>.
+          </p>
+        </section>
+        <section id="citation">
+          <h2>How to cite</h2>
+          <p class="formula">
+            Srivastava, R., Sandholm, E., and Kataria, R. (2026).
+            <em>GEAR-XR: an interactive human and mouse brain atlas</em> [Software].
+            https://neuroatlas-xr.onrender.com/. Include your access date and the version or commit
+            used.
+          </p>
+          <p>
+            Please also cite the original datasets used in your analysis. Their papers, source
+            records and licenses are listed in
+            <a href="methods.html#references">Methods and references</a>.
+          </p>
+        </section>
+        <section id="links">
+          <h2>Project links</h2>
+          <p>
+            <a href="https://neuroatlas-xr.onrender.com/">Public website</a> ·
+            <a href="https://github.com/venom1504/GEAR-XR/commits/main/">Version history</a>
+          </p>
+        </section>
+        <footer>University of California, Santa Cruz student project.</footer>
+      </main>
+    </div>
   </body>
 </html>
