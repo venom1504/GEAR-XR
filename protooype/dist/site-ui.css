@@ -1,5 +1,5 @@
 .project-about-link {
-  margin-left: auto;
+  margin-left: 0;
   padding: 8px 0;
   color: #c9c9c9;
   font:
@@ -50,7 +50,7 @@ body.protein #brainView {
 }
 @media (max-width: 760px) {
   .project-about-link {
-    margin-left: auto;
+    margin-left: 0;
     font-size: 9px;
   }
 }
