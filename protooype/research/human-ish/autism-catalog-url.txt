@@ -1,0 +1,1 @@
+https://api.brain-map.org/api/v2/data/query.json?criteria=model%3A%3ASectionDataSet%2Crma%3A%3Acriteria%2C%5Bfailed%24eqfalse%5D%2Cproducts%5Bid%24eq26%5D%2Crma%3A%3Ainclude%2Cgenes%2Crma%3A%3Aoptions%5Bnum_rows%24eqall%5D

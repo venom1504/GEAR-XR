@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-10",
+  "target": "prototype only",
+  "automated_checks": {
+    "root_tests_passed": 29,
+    "prototype_tests_passed": 38,
+    "format_check": "passed",
+    "git_diff_check": "passed"
+  },
+  "browser_checks": [
+    {
+      "mode": "Allen regional RNA",
+      "observed": "TBR1, right postcentral: 2.35 log2 signal, 27 samples, 2 donors; 40/64 mapped parcels. SHANK3 donor H0351.2001: 6.93 log2, 17 samples, 1 donor."
+    },
+    {
+      "mode": "missing data",
+      "observed": "Right caudal anterior cingulate reports No measurement, 0 tissue samples, 0 donors; no fallback."
+    },
+    {
+      "mode": "human cell types",
+      "observed": "15,603 nuclei and 75 source types. GABAergic and donor H16.03.004 intersection: 49 nuclei. Source ID F1S4_160106_001_B01 resolves to Inh L4-6 SST B3GAT2, donor H200.1030, source t-SNE coordinates 13.4804,5.41552."
+    },
+    {
+      "mode": "human ISH",
+      "observed": "NRXN1 experiment 100034871: autism donor UMB797, age 9, section 170. CNTNAP2 autism age 2 filter: experiment 100030600, donor B6399. NRXN1 control age 2 reports no matching specimens; returning to all clears status."
+    },
+    {
+      "mode": "external source loading",
+      "observed": "Uncached Allen image 100738705 detection mask loaded successfully over HTTPS after section Home selection."
+    },
+    {
+      "mode": "compatibility",
+      "observed": "Protein structure opens after new modes and returns to HPA. Mouse retains Anatomy, ABC gene expression, ABC cell types and Allen ISH modes. Rapid cells-to-anatomy change remains on Anatomy, no console errors."
+    },
+    {
+      "mode": "responsive layout",
+      "observed": "390x844 viewport: document width 390, no horizontal overflow; controls, cell plot and evidence stack vertically."
+    }
+  ]
+}

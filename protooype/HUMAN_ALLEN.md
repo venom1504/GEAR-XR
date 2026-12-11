@@ -1,22 +1,74 @@
-# Human labels, adult RNA and transparent anatomy
+# Human data modes in the prototype
 
-Prototype only. The public production assets are unchanged.
+This is a prototype-only addition. Root `dist/`, the production website, and mouse
+features are unchanged. The initial human view remains the existing HPA ranking
+and protein viewer. The new selector adds four complementary modes.
 
-The human cortex keeps its existing BigBrain/DKT geometry. Parcels use FreeSurfer anatomical label colors. An opacity slider starts at 78%, using smooth material transparency with depth testing. Set 100% for solid colors. The same opacity control was added to the mouse brain. Neither control changes geometry.
+## Anatomy and adult regional RNA
 
-The new evidence selector defaults to Allen Human Brain Atlas adult microarray measurements: all 20 library genes, 62 separate probes and 3,702 source samples from six adult donors. Donor age and sample counts are visible. Select one gene, one donor and one probe; each is kept separate. KMT5B is recovered via legacy symbol SUV420H1 and checked by NCBI Gene ID 51111. The initial probe is the lowest ID, not a quality-ranked recommendation; probe detection/reliability filtering has not been applied.
+BigBrain/DKT geometry is retained. Anatomy mode uses the FreeSurfer label colors;
+an opacity control runs from 15% to 100%, initially 100%. No geometry is changed.
 
-Surface color can show anatomical labels or a selected-probe regional RNA mean. Forty of 64 DKT parcels have conservative same-name AHBA source-area mappings, including source subdivisions and respecting hemisphere. This is an **approximate name-based crosswalk**, not a spatial registration or an Allen human voxel annotation. Twenty-four parcels remain unmapped. Donors with no source samples remain unavailable, never zero or mirrored. Source sample IDs, areas and values are inspectable in the panel. No tissue samples are averaged by subdivision first; the mean weights every available tissue sample equally within one donor and probe. The log2 signal mean is not nTPM or protein abundance. No developmental or ASD/control inference is made.
+The Allen Human Brain Atlas snapshot contains all 20 project genes, 62 probes and
+3,702 tissue samples from six donors aged 24–57. Each probe remains separate. The
+lowest probe ID is the default, not a quality recommendation. Detection/reliability
+filtering is not applied. KMT5B is recovered via historical SUV420H1 and verified
+using Entrez ID 51111.
 
-The human mesh contains cortex only; this feature does not create missing subcortical structures or localized protein positions. HPA regional candidate rankings remain available in their own dataset view and are not mixed into Allen signals. Molecular view is reached from HPA, not from Allen regional summaries. Updated VR source labels avoid showing HPA claims while in Allen mode; headset interaction still needs physical validation.
+Forty of 64 DKT parcels have conservative same-name matches, respecting hemisphere
+and retaining source subdivisions. The other 24 parcels are unmapped. Values are
+mean log2 normalized microarray signals within each donor, then an equal-weight
+mean across available donors. Empty regions remain missing, not zero; hemispheres
+are never mirrored. This is an approximate anatomical-name crosswalk, not a spatial
+registration, voxel map, protein map or pediatric/autism-control dataset. CSV
+exports contain the selected region's exact source wells, values, areas and donors.
 
-## Verified primary sources
+## Human cell types
 
-- https://human.brain-map.org/static/download
-- https://brain-map.org/support/documentation/human-brain-atlas-microarray-data
-- https://raw.githubusercontent.com/freesurfer/freesurfer/dev/distribution/FreeSurferColorLUT.txt
-- https://www.ncbi.nlm.nih.gov/gene/51111
+All 15,603 `obs` records in Allen's `Human_MTG_SMART_seq_08082025.h5ad` package
+are included, covering 75 types and eight adult reference donors. The original
+publication reports 15,928 nuclei; this viewer reports the actual linked package
+count and does not infer why the release counts differ. Unknown age remains missing.
 
-Original responses, URLs and SHA-256 hashes are in research/human-allen. The browser data, complete crosswalk and user-facing methods are under dist/assets/human-allen. The script verifies the two response sample arrays are identical before combining probes. It never treats the returned donor-MRI coordinates as MNI coordinates or projects them onto BigBrain.
+Source t-SNE coordinates are explicitly joined to metadata by nucleus ID. The graph
+shows transcriptomic similarity rather than anatomical positions. No cells are
+scattered into BigBrain. Filters select donor, cell class and type; the palette can
+show class, subclass or type. A nucleus can be inspected by click or ID search and
+visible records exported. The UI palette is categorical display styling, not a
+source anatomical segmentation. The extraction uses HTTP range reads to retrieve
+less than 5 MB of metadata without the 1.9 GB expression matrix.
 
-Rebuild: `python3 scripts/prepare_human_allen.py` (uses archived source responses; missing response files can be recovered from saved official URLs). Verify: `node --test tests/*.test.mjs`.
+## Human autism-study ISH sections
+
+The complete saved Allen Product 26 catalog identifies 35 NRXN1/CNTNAP2 experiments,
+including autism and control donors aged 2–14. All 321 non-failed source sections are
+listed. Age/group filters select actual specimens, not a developmental time series.
+The slider selects real source section numbers and does not assume uniform physical
+spacing. Original stain and Allen detection-mask views are separate. Detection-mask
+colors represent detection probability, not calibrated cross-donor RNA concentrations.
+No case/control effect is estimated, and no images are registered to BigBrain.
+
+One middle source section per experiment is cached for both image views (70 images,
+about 2.8 MB). Remaining sections load directly from Allen's API on demand. Loading
+and failures are shown truthfully; images are not generated, recolored or retouched.
+
+## Sources and reproduction
+
+- [Allen microarray documentation](https://brain-map.org/support/documentation/human-brain-atlas-microarray-data)
+- [Hawrylycz et al., 2012](https://doi.org/10.1038/nature11405)
+- [Allen MTG taxonomy and h5ad source](https://brain-map.org/our-research/cell-type-taxonomies/human-mtg-smart-seq-taxonomy)
+- [Hodge et al., 2019](https://doi.org/10.1038/s41586-019-1506-7)
+- [Allen human ISH documentation](https://brain-map.org/support/documentation/human-brain-atlas-in-situ-hybridization-ish-data)
+- [Allen terms](https://alleninstitute.org/legal/terms-of-use)
+
+`research/human-allen` contains the original query responses, URLs and hashes.
+`research/human-cells/manifest.json` pins the h5ad ETag, retrieved source blocks and
+output hash. `research/human-ish` preserves the complete catalog, expanded experiment
+records, exact queries and cached-image checksums.
+
+From `protooype/`, run `python3 scripts/prepare_human_allen.py`,
+`python3 scripts/prepare_human_ish.py`, or `python3 scripts/prepare_human_cells.py`.
+The cell extractor requires numpy/h5py and network access. The ISH builder caches
+source images using the saved verified experiment response. Run `npm test` to
+verify source identities, count reconciliation, missing values, donor weighting,
+filter intersections and image hashes.

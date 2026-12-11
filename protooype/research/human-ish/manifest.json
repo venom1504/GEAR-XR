@@ -1,0 +1,428 @@
+{
+  "query_url": "https://api.brain-map.org/api/v2/data/query.json?criteria=model%3A%3ASectionDataSet%2Crma%3A%3Acriteria%2C%5Bid%24in100035270%2C100034871%2C100030595%2C100035369%2C100034636%2C100030585%2C100030589%2C100035271%2C100033393%2C100035364%2C100035371%2C100030587%2C100034763%2C100035358%2C100034639%2C100030594%2C100035388%2C100033310%2C100034869%2C100030599%2C100034598%2C100035379%2C100033323%2C100030600%2C100035265%2C100035390%2C100035368%2C100030590%2C100035263%2C100034352%2C100035372%2C100034937%2C100034870%2C100035266%2C100035367%5D%2Crma%3A%3Ainclude%2Cgenes%2Cproducts%2Cspecimen%28donor%28age%29%2Cstructure%29%2Csection_images%2Crma%3A%3Aoptions%5Bnum_rows%24eqall%5D",
+  "source_sha256": "907daedbcdcc2710c15a535d0c9bd818ab2619d1669bbbb807bae10dd36c0d3c",
+  "experiment_count": 35,
+  "section_count": 321,
+  "cached_files": [
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749168?downsample=5&quality=90",
+      "file": "100749168-stain.jpg",
+      "bytes": 52500,
+      "sha256": "e5c517a0ffffeb3f1f4fb8970f572e726c4134745a78989bdf26069ca3a7634e"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749168?downsample=5&quality=90&view=expression",
+      "file": "100749168-mask.jpg",
+      "bytes": 11873,
+      "sha256": "303ec30ca03d8a56195d9138a026feae071059bfdc94b059b912a235f992c319"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749178?downsample=5&quality=90",
+      "file": "100749178-stain.jpg",
+      "bytes": 57749,
+      "sha256": "ab1d4f07f7de53cde94db103c9f7afaea4db6bab7435ab6ba2bc6344c59253c3"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749178?downsample=5&quality=90&view=expression",
+      "file": "100749178-mask.jpg",
+      "bytes": 16637,
+      "sha256": "5d5d4b19e21b47cfac767506d071c044a0c55c20aa621ce2370a755b215bdf00"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749192?downsample=5&quality=90",
+      "file": "100749192-stain.jpg",
+      "bytes": 34161,
+      "sha256": "dd97fbd6efdc3ac992b43c161c90813072f4faceaa1099cf18be3f8918ef7a46"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749192?downsample=5&quality=90&view=expression",
+      "file": "100749192-mask.jpg",
+      "bytes": 4613,
+      "sha256": "21dc0af3d5ef713a3dce5dd9f2e005037334f4a8716cb57502ab5dc4050542b3"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749252?downsample=5&quality=90",
+      "file": "100749252-stain.jpg",
+      "bytes": 31769,
+      "sha256": "adf8a2fc708e4e3a18decea53c5a046a309e7a233c5ce1f039491ef25899e8fd"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749252?downsample=5&quality=90&view=expression",
+      "file": "100749252-mask.jpg",
+      "bytes": 7398,
+      "sha256": "95ad4cef187b7a998e80ed92068ac4799e6554e6fd6ea35677fa20da35be01f3"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100662314?downsample=5&quality=90",
+      "file": "100662314-stain.jpg",
+      "bytes": 129517,
+      "sha256": "ac8f391e26071a22ecc54c006267407a68b6058c5a81d94334be13632594f563"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100662314?downsample=5&quality=90&view=expression",
+      "file": "100662314-mask.jpg",
+      "bytes": 16623,
+      "sha256": "fe0c0953ae0d737c20606038765b28127663577fa7d7a0f07724bae76bad8b2c"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100663668?downsample=5&quality=90",
+      "file": "100663668-stain.jpg",
+      "bytes": 117713,
+      "sha256": "52a5778d9656c284d8ead42a18a35eb387465624cf46afd890ee55b3c1d5d81a"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100663668?downsample=5&quality=90&view=expression",
+      "file": "100663668-mask.jpg",
+      "bytes": 26542,
+      "sha256": "c76e5a3f74ac12c30f3c0a06ea18b013401ece2e0329253648a5ed56fd82d0ad"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749262?downsample=5&quality=90",
+      "file": "100749262-stain.jpg",
+      "bytes": 56357,
+      "sha256": "eefb963fcd68e261ca21817baf8bdd6d5c6966d69b04f7a3e92f180e7ebf4fdd"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749262?downsample=5&quality=90&view=expression",
+      "file": "100749262-mask.jpg",
+      "bytes": 10346,
+      "sha256": "91c114bc6b6f4b037a97c7d134908c0a77b86b4fede3097cc6fd7313f302862a"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100662378?downsample=5&quality=90",
+      "file": "100662378-stain.jpg",
+      "bytes": 102675,
+      "sha256": "01998052840e5b82897e45d3ad9c74eb1fca2de5fb2071e758951f8d9d5ef0f2"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100662378?downsample=5&quality=90&view=expression",
+      "file": "100662378-mask.jpg",
+      "bytes": 19311,
+      "sha256": "416e9b4e605fedc22eb6fbd52543798e17491d52510e8408c7df6a59b632f2a5"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749406?downsample=5&quality=90",
+      "file": "100749406-stain.jpg",
+      "bytes": 188734,
+      "sha256": "0645f1dc4ae4ed548557d399f37f9c38535ce1af49d4a4b2ca1f3b72884e7bf2"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749406?downsample=5&quality=90&view=expression",
+      "file": "100749406-mask.jpg",
+      "bytes": 19435,
+      "sha256": "0ad988ad81014273026258c6d1e952d76d10f585fc684ee9970e666bd6d0d684"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749416?downsample=5&quality=90",
+      "file": "100749416-stain.jpg",
+      "bytes": 29314,
+      "sha256": "dc6cd782cb8253cbeca19119830a450ee7a4f27b7a3347cd47ee6a4e0b356530"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749416?downsample=5&quality=90&view=expression",
+      "file": "100749416-mask.jpg",
+      "bytes": 3807,
+      "sha256": "2077c763743a23a9021569c85796910b9e73c095bd5bda116bdecdbe3f9dcdf8"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100852260?downsample=5&quality=90",
+      "file": "100852260-stain.jpg",
+      "bytes": 79488,
+      "sha256": "be0adec8426fb68eeda01221c3be9110b5f8a61e01f19c00eb23d7f3a3719224"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100852260?downsample=5&quality=90&view=expression",
+      "file": "100852260-mask.jpg",
+      "bytes": 7466,
+      "sha256": "c589a13a1a5a7d6263a2c84ed7e8822190b0fd3a8382db88ca266c174e8cacbb"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100728663?downsample=5&quality=90",
+      "file": "100728663-stain.jpg",
+      "bytes": 69988,
+      "sha256": "d6209c605f96794fcac50cf0eab7c0ccaa9cdbac70381606f68d99b776a5927f"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100728663?downsample=5&quality=90&view=expression",
+      "file": "100728663-mask.jpg",
+      "bytes": 26573,
+      "sha256": "e229bcb01d8cc01c9a51800af370b0df7582c0bf4e5408feafeead694375f3e6"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100748240?downsample=5&quality=90",
+      "file": "100748240-stain.jpg",
+      "bytes": 58059,
+      "sha256": "40a92466e75162928c874319715ed07d357d8c979481860b890c79c1f7f0cc41"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100748240?downsample=5&quality=90&view=expression",
+      "file": "100748240-mask.jpg",
+      "bytes": 6256,
+      "sha256": "4beb1cb18d106ba94c772ef18cabb56524d22c8187aafd693fd45edf3c028d75"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750618?downsample=5&quality=90",
+      "file": "100750618-stain.jpg",
+      "bytes": 50353,
+      "sha256": "01c622d72cd1e4615db937cb3a26ee12a1cdcc4d48f30ffcd0bd7f1c62e79024"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750618?downsample=5&quality=90&view=expression",
+      "file": "100750618-mask.jpg",
+      "bytes": 4567,
+      "sha256": "c36b9e74fb2b47354c7de935c52b736089b0d84725b527c6ed53138b409aba66"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750942?downsample=5&quality=90",
+      "file": "100750942-stain.jpg",
+      "bytes": 25996,
+      "sha256": "30e8c1c8c42dd736057f04b1ece36957abb98d1007ba72251ff4938d67a09995"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750942?downsample=5&quality=90&view=expression",
+      "file": "100750942-mask.jpg",
+      "bytes": 3128,
+      "sha256": "e8bdec8e3854d4cd39660fde3a1465ff232bd6a97163523a57c84957a6aa9563"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100738700?downsample=5&quality=90",
+      "file": "100738700-stain.jpg",
+      "bytes": 86789,
+      "sha256": "63a295e1a8388194d30a447e42f4bb1f5235ef877fae4f17b19e99e665da11a2"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100738700?downsample=5&quality=90&view=expression",
+      "file": "100738700-mask.jpg",
+      "bytes": 9626,
+      "sha256": "73bca6052e2a0658c8336da20f4dd5a9e174e7d89a24a5e07ab0dd05ebff1616"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750802?downsample=5&quality=90",
+      "file": "100750802-stain.jpg",
+      "bytes": 32416,
+      "sha256": "108a4fd230128e8cdbe127d78f174cbc729273061f7eff082daec8cffd69c1e5"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750802?downsample=5&quality=90&view=expression",
+      "file": "100750802-mask.jpg",
+      "bytes": 3888,
+      "sha256": "7c3ca76c808731f21c52624f2b1d82b00440f2a19049b431275066856b3798e4"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100851347?downsample=5&quality=90",
+      "file": "100851347-stain.jpg",
+      "bytes": 64868,
+      "sha256": "52731c5cf2e17202aec950fa4121e7d2a44ba7ff8f2af2208af1bed4170b63c1"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100851347?downsample=5&quality=90&view=expression",
+      "file": "100851347-mask.jpg",
+      "bytes": 7344,
+      "sha256": "92326647b619ef02bbeda69bd360b9f7fc3f144ee1c142ed32813b6cf729fcf2"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100738690?downsample=5&quality=90",
+      "file": "100738690-stain.jpg",
+      "bytes": 135121,
+      "sha256": "2a7570374d837b1efa4be640166c09a83586866999830af617ba19dc8c6b8f83"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100738690?downsample=5&quality=90&view=expression",
+      "file": "100738690-mask.jpg",
+      "bytes": 15695,
+      "sha256": "c34047094ab74999b36ad2216627316c68e01fbc1d3ce10452113dfb23502ff8"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100738712?downsample=5&quality=90",
+      "file": "100738712-stain.jpg",
+      "bytes": 96239,
+      "sha256": "055709fa2b22f2c776184870a444a704dcf475ba90109ed9d0f8940492e87a70"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100738712?downsample=5&quality=90&view=expression",
+      "file": "100738712-mask.jpg",
+      "bytes": 11718,
+      "sha256": "7b3dc458f73a324728a24199db9bda967b83e7ab3bebe6bcf21cac34ba851331"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749188?downsample=5&quality=90",
+      "file": "100749188-stain.jpg",
+      "bytes": 72607,
+      "sha256": "32937260185f995fba111fb01e1e676b8a2015480bfb3fd6a2cbbde93dc3d5bc"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749188?downsample=5&quality=90&view=expression",
+      "file": "100749188-mask.jpg",
+      "bytes": 11547,
+      "sha256": "c33aabeb3aa83cbfb4f1f22033167331d17209a2a6688c05d4d1e57d67e5f819"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749136?downsample=5&quality=90",
+      "file": "100749136-stain.jpg",
+      "bytes": 51370,
+      "sha256": "ddddee7e9b88ab882e7e422e9b302be7ec747c55a7b01fbfe29d1457eb8616bc"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749136?downsample=5&quality=90&view=expression",
+      "file": "100749136-mask.jpg",
+      "bytes": 6696,
+      "sha256": "d6c7e3cc95d71a2c2e2c55f4330d3ea58a263588118b94dcaff0628b165cafc1"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749158?downsample=5&quality=90",
+      "file": "100749158-stain.jpg",
+      "bytes": 20274,
+      "sha256": "fa6e26b4aec76893d0a790a468e2aaacff9c5bb24e295d5caf3b93955d1d10c2"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749158?downsample=5&quality=90&view=expression",
+      "file": "100749158-mask.jpg",
+      "bytes": 2424,
+      "sha256": "53b0ee62ea1302c258d53c9cf2e8369773af54466cb1901de6ea59ab2c344823"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749226?downsample=5&quality=90",
+      "file": "100749226-stain.jpg",
+      "bytes": 95226,
+      "sha256": "3d0b3eff632d5a9620307f1407d08b43e23ad2a6de7be12267bd67426f153a29"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749226?downsample=5&quality=90&view=expression",
+      "file": "100749226-mask.jpg",
+      "bytes": 16245,
+      "sha256": "0fd46388b4c5a4f97665ec7d8990cb40528aad7ddb12eef4af1c9eff2fdafdfe"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749238?downsample=5&quality=90",
+      "file": "100749238-stain.jpg",
+      "bytes": 41717,
+      "sha256": "594a47afd8182062f32af9bed5650ed50b8d32ac80fa29b1c4ec224012ec8563"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100749238?downsample=5&quality=90&view=expression",
+      "file": "100749238-mask.jpg",
+      "bytes": 10283,
+      "sha256": "d7d9573361ee14b7dcdd0e3996ecb21ae66cba3993747885e0ed82c21db4c0c2"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750649?downsample=5&quality=90",
+      "file": "100750649-stain.jpg",
+      "bytes": 148550,
+      "sha256": "70bd76a47b566dc6086fa400768acc616faf285024b149b274fe09c11f3c3827"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750649?downsample=5&quality=90&view=expression",
+      "file": "100750649-mask.jpg",
+      "bytes": 10751,
+      "sha256": "e173b1dd7a448e6b90961faffe14d808bdab570cb706453ea5481a47e5a2f88c"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750719?downsample=5&quality=90",
+      "file": "100750719-stain.jpg",
+      "bytes": 56063,
+      "sha256": "2fe6da1a3cafb9176e833df71d02e2db5c09d661a794bf2f4b335c5ce1b24ab0"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750719?downsample=5&quality=90&view=expression",
+      "file": "100750719-mask.jpg",
+      "bytes": 4343,
+      "sha256": "441582f4ffd7fb7bb49b7f771fab06700411c69cfe5b2ab98a55fd471f6c9ec0"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750800?downsample=5&quality=90",
+      "file": "100750800-stain.jpg",
+      "bytes": 55360,
+      "sha256": "791fdd993af78a0be72319bdb62f1f85266162997bf87a881377435fe91049e5"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750800?downsample=5&quality=90&view=expression",
+      "file": "100750800-mask.jpg",
+      "bytes": 5945,
+      "sha256": "d0a4c7fc705a5df9df94d7bdf1ea0051e0c6889a3efd90752bb17a50ff106d49"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750810?downsample=5&quality=90",
+      "file": "100750810-stain.jpg",
+      "bytes": 66071,
+      "sha256": "dc68031dd48c9aa5a0f16d504dd4306744f9dfd3726e88d04e1c5d1ed90e1baa"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750810?downsample=5&quality=90&view=expression",
+      "file": "100750810-mask.jpg",
+      "bytes": 5587,
+      "sha256": "ed707785ac28992e370fe9a352835fc5c81e4e64e85d1df6a94a25f94c4e4593"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100751163?downsample=5&quality=90",
+      "file": "100751163-stain.jpg",
+      "bytes": 55201,
+      "sha256": "bce45d7eddb34ff276cd087bcb3a99e788f27c5e19e4e6f543b3989461569844"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100751163?downsample=5&quality=90&view=expression",
+      "file": "100751163-mask.jpg",
+      "bytes": 5255,
+      "sha256": "5ade4617001844bca5baa485e4a1dccbf683b4282c85d148e08d80b19a0ac2c1"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750871?downsample=5&quality=90",
+      "file": "100750871-stain.jpg",
+      "bytes": 37077,
+      "sha256": "8907971d393f25c46d077e6cb744a0df77032946333fdd7da0cd465e309f1582"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750871?downsample=5&quality=90&view=expression",
+      "file": "100750871-mask.jpg",
+      "bytes": 4897,
+      "sha256": "ed858fc1e82384cc97585dca65c4195550d511260928adc367bc1ee86f1e4f1b"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750856?downsample=5&quality=90",
+      "file": "100750856-stain.jpg",
+      "bytes": 20197,
+      "sha256": "d1b190d505eb6905db1ce2b4ce6ffa0c3c34255070c7ee2d7baf750e464e1305"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750856?downsample=5&quality=90&view=expression",
+      "file": "100750856-mask.jpg",
+      "bytes": 2360,
+      "sha256": "5921d963bea10459d9d54eefdd8537bb31aa82f438e6dccd3841a6f3ca9e3faf"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750976?downsample=5&quality=90",
+      "file": "100750976-stain.jpg",
+      "bytes": 48209,
+      "sha256": "1644901ce71ff0a1797f918303eef4b0c2f1c0b3aba772ec0ff5ee51baf8c90b"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100750976?downsample=5&quality=90&view=expression",
+      "file": "100750976-mask.jpg",
+      "bytes": 5496,
+      "sha256": "6ca59f82cfcfcbf0f7e735464efc248f862fd5596196bd06e1d772b88de35cf1"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100751129?downsample=5&quality=90",
+      "file": "100751129-stain.jpg",
+      "bytes": 83357,
+      "sha256": "651c008ac5a9805f73d8845936757373b35762bd65c46b0d921649e3cf8710ed"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100751129?downsample=5&quality=90&view=expression",
+      "file": "100751129-mask.jpg",
+      "bytes": 7621,
+      "sha256": "f744f3edfc7ea215a9c7ff4c1cfe3de8737116912fe71140814b70c2343723e4"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100751156?downsample=5&quality=90",
+      "file": "100751156-stain.jpg",
+      "bytes": 31958,
+      "sha256": "3c88a2d16ad2cb58c2a8243adcb1398f95b557d6722149edc9074cfb5b1808c4"
+    },
+    {
+      "url": "https://api.brain-map.org/api/v2/image_download/100751156?downsample=5&quality=90&view=expression",
+      "file": "100751156-mask.jpg",
+      "bytes": 4622,
+      "sha256": "50930b02c301258dff201a6e4bba5289affbe2e321518d382ec940681ef675a8"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ and flat gene rows. It retains a black background, neutral controls and whitish
 human reference anatomy. Mouse Anatomy mode retains the Allen region palette;
 ABC mode uses white reference anatomy around the colored cells. Cell-type colors,
 RNA scales and protein confidence colors are
-preserved. Data, geometry, source measurements and selection controls are unchanged.
+preserved. The original HPA data, geometry and mouse data modes are retained.
 This design is published only to the prototype; the public website retains its
 existing design.
 
@@ -19,9 +19,24 @@ existing design.
 - `tests/`: the matching public website tests.
 - `research/` and older method documents: preserved historical work, outside the served website.
 
-Prototype-only human microarray controls, the old About page and demonstration
-assets are not part of this served copy. Earlier versions remain in Git history;
-a local backup also preserves the previous prototype and original theme draft.
+## Human dataset modes (December 10, 2026)
+
+- **HPA regional candidates** retains the existing ranking and protein view as the default.
+- **Anatomy** uses DKT parcel colors and a cortex-opacity control.
+- **Allen regional RNA** offers all 20 project genes, 62 individual probes and six
+  adult reference donors. Samples are summarized within donor, then donor means receive
+  equal weights. Forty of 64 surface parcels have conservative anatomical-name matches.
+- **Human cell types** displays all 15,603 nucleus records and 75 labels in the linked
+  Allen MTG AIT package, using source t-SNE coordinates. These are similarity coordinates,
+  not anatomical positions in the cortex.
+- **Human autism-study sections** browses NRXN1/CNTNAP2 experiments from donors aged
+  2–14: 35 experiments and 321 real tissue sections, with age/group filters and separate
+  stain/detection-mask views.
+
+Source identities, selection rules, hashes and reproducible preparation scripts are
+included under `research/`, `scripts/` and the human data assets. See `HUMAN_ALLEN.md`
+and the served `methods.html#human-data`. New human datasets load only when selected.
+The old About page and demonstration assets remain excluded.
 
 Future prototype changes belong here, separate from root `dist/`. Include
 `[skip render]` in prototype-only commits and deploy only `prototype-xr`.

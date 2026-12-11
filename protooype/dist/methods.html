@@ -344,6 +344,109 @@
             ><a href="assets/expression-evidence.csv" download>RNA measurements (CSV)</a>
           </div>
         </section>
+        <section id="human-data">
+          <h2>Additional human data modes · prototype</h2>
+          <p>
+            These datasets answer different questions. They keep their original units and source
+            identities.
+          </p>
+          <details open>
+            <summary>Allen regional RNA · 20 genes</summary>
+            <div class="detail-body">
+              <p>
+                Allen Human Brain Atlas normalized microarrays: 3,702 tissue samples from six adult
+                reference donors, ages 24–57, with 62 probes across the 20 project genes. KMT5B is
+                stored under the historical symbol SUV420H1 (Entrez 51111).
+              </p>
+              <p>
+                Select one probe at a time; the first probe in numerical ID order is the default,
+                without a claim that it is the best probe. Values are Allen's log₂ normalized
+                signal. Average samples within a donor, then average donor means with equal weights.
+              </p>
+              <p>
+                Twenty same-named DKT regions in each hemisphere have conservative matches (40/64
+                parcels); the remaining parcels are gray. Source-area boundaries and DKT parcels
+                differ. No samples are transformed into BigBrain coordinates, and there is no
+                interpolation into unsampled tissue. The legend spans mapped regional means for the
+                selected probe and donor filter. Values from different assays are not pooled.
+              </p>
+              <p>
+                <a
+                  href="https://brain-map.org/support/documentation/human-brain-atlas-microarray-data"
+                  >Allen microarray documentation</a
+                >
+                ·
+                <a href="https://doi.org/10.1038/nature11405">Hawrylycz et al. (2012), Nature</a> ·
+                <a href="assets/human-allen/expression.json">Source values and metadata</a> ·
+                <a href="assets/human-allen/mapping.json">Anatomical crosswalk</a>.
+              </p>
+            </div>
+          </details>
+          <details>
+            <summary>Human cell types · middle temporal gyrus</summary>
+            <div class="detail-body">
+              <p>
+                The linked Allen AIT15.3 package (Human_MTG_SMART_seq_08082025.h5ad) contains 15,603
+                nucleus records from eight donors and 75 types: 45 inhibitory, 24 excitatory and six
+                non-neuronal types. Every released record is included, with no further quality
+                filtering or sampling. Source ages are kept in days; an unknown age remains unknown.
+                These are control reference profiles, not autism case/control data.
+              </p>
+              <p>
+                The original study describes 15,928 nuclei; the linked 2025 package has 15,603. We
+                report the actual package count and do not infer why these release counts differ.
+              </p>
+              <p>
+                Dots use source t-SNE coordinates joined by nucleus ID. Their positions represent
+                transcriptomic similarity, not anatomical locations. No cells are scattered into the
+                cortical model. Class, subclass and type colors use a categorical display palette. A
+                CSV export retains the IDs and annotations of the visible nuclei.
+              </p>
+              <p>
+                <a
+                  href="https://brain-map.org/our-research/cell-type-taxonomies/human-mtg-smart-seq-taxonomy"
+                  >Allen taxonomy and original download</a
+                >
+                ·
+                <a href="https://doi.org/10.1038/s41586-019-1506-7">Hodge et al. (2019), Nature</a>
+                ·
+                <a href="assets/human-cells/cells.json">Included nuclei and source coordinates</a>.
+              </p>
+            </div>
+          </details>
+          <details>
+            <summary>Human autism study · ISH sections, ages 2–14</summary>
+            <div class="detail-body">
+              <p>
+                All 35 NRXN1 and CNTNAP2 experiments identified in Allen Human Brain ISH Autism
+                Study (Product 26), retaining 321 non-failed section images. The gene intersection
+                with the project's 20-gene set is NRXN1 and CNTNAP2. Donor group, age, specimen,
+                experiment ID and section number come directly from Allen metadata.
+              </p>
+              <p>
+                Age and group filters select different source specimens; they are not a longitudinal
+                developmental series. Each slider step selects an actual section in the experiment,
+                without inferring physical spacing or constructing a 3D volume. Sections are not
+                registered to BigBrain. Original stain and algorithmic detection-mask views remain
+                distinct; the mask colors show detection probability, not an nTPM scale or a
+                quantitative autism-versus-control effect.
+              </p>
+              <p>
+                One middle section per experiment is cached locally for both views. Other sections
+                load directly from the Allen image service, with a loading or error message. Images
+                are downsampled by Allen; they are not recolored or retouched.
+              </p>
+              <p>
+                <a
+                  href="https://brain-map.org/support/documentation/human-brain-atlas-in-situ-hybridization-ish-data"
+                  >Allen ISH documentation</a
+                >
+                · <a href="assets/human-ish/experiments.json">Experiments and section IDs</a> ·
+                <a href="https://alleninstitute.org/legal/terms-of-use">Allen terms of use</a>.
+              </p>
+            </div>
+          </details>
+        </section>
         <section id="mouse">
           <h2>Allen mouse atlas</h2>
           <p>CCF reference anatomy with registered cells from one adult mouse, Zhuang-ABCA-2.</p>

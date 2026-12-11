@@ -1,0 +1,123 @@
+{
+  "source_url": "https://allen-cell-type-taxonomies.s3.us-west-2.amazonaws.com/Human_MTG_SMART_seq_08082025.h5ad",
+  "documentation_url": "https://brain-map.org/our-research/cell-type-taxonomies/human-mtg-smart-seq-taxonomy",
+  "etag": "\"bf08be00c46202b62e773a6b3cc0611e-114\"",
+  "source_bytes": 1949384685,
+  "source_last_modified": "Wed, 13 Aug 2025 17:56:17 GMT",
+  "extracted_at": "2026-12-11T00:15:33.258437+00:00",
+  "included_records": 15603,
+  "filter": "none; every obs record with its exact ID-joined source t-SNE point",
+  "included_fields": [
+    "id",
+    "tsne_1",
+    "tsne_2",
+    "type_index",
+    "donor_index",
+    "age_days",
+    "hemisphere"
+  ],
+  "source_paths": [
+    "obs",
+    "obsm/X_default_standard",
+    "uns/title"
+  ],
+  "source_bytes_read": 4800493,
+  "range_blocks": {
+    "0": {
+      "offset": 0,
+      "bytes": 262144,
+      "sha256": "d3b96ba6d3d4eca938e3093fd69af769a5a639aebed689f08b76ab16f21f2aa6"
+    },
+    "6845": {
+      "offset": 1794375680,
+      "bytes": 262144,
+      "sha256": "f05750c03e5620d4945860c4e83d8ba291c3466e890617ab60883a29aafe0446"
+    },
+    "6669": {
+      "offset": 1748238336,
+      "bytes": 262144,
+      "sha256": "f9e0b61224423b286f6d20b364e15f6171538a783ce678ff3c8383f9aa744763"
+    },
+    "6685": {
+      "offset": 1752432640,
+      "bytes": 262144,
+      "sha256": "34cab6ad105e9337d4113d9bc20ea701987a02c420d452872f19fa1c1be12c7a"
+    },
+    "6684": {
+      "offset": 1752170496,
+      "bytes": 262144,
+      "sha256": "b0c071c0d31819931486ee200db46d7b9036686a88ee8ed2177d34d1a568364a"
+    },
+    "6673": {
+      "offset": 1749286912,
+      "bytes": 262144,
+      "sha256": "2ffbfb4459467dc5542cc5993f97629c34d0fac8a0ec996e3ea4aef1c0ecca38"
+    },
+    "6670": {
+      "offset": 1748500480,
+      "bytes": 262144,
+      "sha256": "4c54cab7fb838f16a1b4302c2ef1669a64e8b12698e3e98a43c3621702a5b99b"
+    },
+    "6672": {
+      "offset": 1749024768,
+      "bytes": 262144,
+      "sha256": "ef1c731996ab857f3db52befe7578ba943b27d9390f7d2bda09b74aef24f3e47"
+    },
+    "6671": {
+      "offset": 1748762624,
+      "bytes": 262144,
+      "sha256": "1fd5d946cbe6045774ce1f57384017de39f0880a720ff0fa78611054eb42b148"
+    },
+    "6679": {
+      "offset": 1750859776,
+      "bytes": 262144,
+      "sha256": "81f92f850f588412b5f3c025e239d2f3ad800b973c0b6d24407e084873340412"
+    },
+    "6678": {
+      "offset": 1750597632,
+      "bytes": 262144,
+      "sha256": "a46c88b248bc29296a290fbad622c46cb9284092e735dd1c5544cf6afa2667ca"
+    },
+    "6674": {
+      "offset": 1749549056,
+      "bytes": 262144,
+      "sha256": "b372ab0cf62fe9d5102a685e675ed7b39c9f4d69eb6f074fe09fb8725fbb2dec"
+    },
+    "6723": {
+      "offset": 1762394112,
+      "bytes": 262144,
+      "sha256": "e14e200e4337398dd1e09e28c683d6502ced3fca158fe85459a2ddb957aacedb"
+    },
+    "6730": {
+      "offset": 1764229120,
+      "bytes": 262144,
+      "sha256": "3bfe3246ca2e6ed6636f17bf512b38f4af4938506ddea568d99817a86c599f52"
+    },
+    "6726": {
+      "offset": 1763180544,
+      "bytes": 262144,
+      "sha256": "cd7f02fa2f5d4ba0df97110bd8589a44744c20d0a3be6ea4ff47a477fd49d2ae"
+    },
+    "6727": {
+      "offset": 1763442688,
+      "bytes": 262144,
+      "sha256": "a41bac616ef50d71b91f6f9e8b127f9945c56d192cd8267dec7467c426a74d7e"
+    },
+    "6729": {
+      "offset": 1763966976,
+      "bytes": 262144,
+      "sha256": "5d922536646057629addd6eb8a41d5bbf0fe33e8ab0b4c7b9e0346552a5f1cda"
+    },
+    "6728": {
+      "offset": 1763704832,
+      "bytes": 262144,
+      "sha256": "180dca76c770f3dccd387fbcacb0ac10bb916888a487960c943d68e4dd3b83e9"
+    },
+    "7436": {
+      "offset": 1949302784,
+      "bytes": 81901,
+      "sha256": "e48784f24558a7ce9d3dc413d323bd94ee7b7a4571b96b82f153a27a722785e7"
+    }
+  },
+  "output_sha256": "0fb6cc20f53d73ba46f9dd109b5b80352cb9c07419eb38974a7d1ede0a6f0ab3"
+}
