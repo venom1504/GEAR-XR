@@ -53,6 +53,7 @@ export function createMouseCells({
     sectionStats,
     legendEntries = [],
     cellExpression,
+    clippingPlane = null,
     colorKind = 'category';
   const byValue = new Map(regions.map((r) => [r.value, r]));
   const abcActive = () => mode === 'cells' || mode === 'genes';
@@ -314,6 +315,7 @@ export function createMouseCells({
       material.onBeforeCompile = (shader) => {
         shader.fragmentShader = roundCellFragment(shader.fragmentShader);
       };
+      material.clippingPlanes = clippingPlane ? [clippingPlane] : [];
       material.customProgramCacheKey = () => 'round-depth-cells-v1';
       pointCloud = new THREE.Points(geometry, material);
       pointCloud.renderOrder = 2;
@@ -548,7 +550,7 @@ export function createMouseCells({
     const entries = aggregateTypes(data, level, regionSet, points, section),
       total = entries.reduce((n, e) => n + e.count, 0),
       filtered = type ? entries.find((e) => e.name === type)?.count || 0 : total;
-    summary.textContent = `${selected && scope.checked ? selected.name : 'All covered regions'}: ${count(filtered)} source cells${type ? ' · ' + type : ''}. ${count(shown.length)} cell centers displayed; ${count(total)} source cells across all types in this scope.`;
+    summary.textContent = `${selected && scope.checked ? selected.name : 'All covered regions'}: ${count(filtered)} source cells${type ? ' · ' + type : ''}. ${count(shown.length)} cell centers ${clippingPlane ? 'match filters (cutaway hides some)' : 'displayed'}; ${count(total)} source cells across all types in this scope.`;
     sectionHelp.textContent =
       section === null
         ? `${data.sections.length} registered coronal sections. Bands and gaps follow source sampling and registration; no cells are filled between sections. Dots mark centers, not cell shapes.`
@@ -669,10 +671,32 @@ export function createMouseCells({
       scope.disabled = !region;
       if (data) refresh();
     },
-    pick(ray) {
+    setClippingPlane(plane) {
+      clippingPlane = plane;
+      summary.textContent = plane
+        ? summary.textContent.replace(
+            'cell centers displayed;',
+            'cell centers match filters (cutaway hides some);',
+          )
+        : summary.textContent.replace(
+            'cell centers match filters (cutaway hides some);',
+            'cell centers displayed;',
+          );
+      if (!pointCloud) return;
+      const material = pointCloud.material;
+      if ((material.clippingPlanes?.length || 0) !== (plane ? 1 : 0)) material.needsUpdate = true;
+      material.clippingPlanes = plane ? [plane] : [];
+    },
+    pick(ray, { maxDistance = Infinity, clippingPlane = null } = {}) {
       if (!abcActive() || !pointCloud) return false;
       ray.params.Points.threshold = 0.008;
-      const hit = ray.intersectObject(pointCloud, false)[0];
+      const hit = ray
+        .intersectObject(pointCloud, false)
+        .find(
+          (h) =>
+            h.distance <= maxDistance + 0.008 &&
+            (!clippingPlane || clippingPlane.distanceToPoint(h.point) >= -1e-6),
+        );
       if (!hit) return false;
       showCell(pointAt(points, hit.index), hit.index);
       return true;

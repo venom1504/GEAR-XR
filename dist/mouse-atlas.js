@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=full-prototype-1';
+import { createMouseCells } from './mouse-cells.js?v=no-grid-1';
+import { createCutaway } from './mouse-cutaway.js?v=no-grid-1';
+import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
 import { createMouseExpression } from './mouse-expression.js?v=black-1';
 import { OrbitControls } from './assets/OrbitControls.js';
@@ -10,6 +12,7 @@ import { planes, voxelOffset, slicePixelToVoxel, regionValues } from './mouse-an
 const $ = (id) => document.getElementById(id),
   ASSETS = 'assets/mouse-ccf/';
 let expression,
+  cutaway,
   cells,
   selectionMask,
   selectionScene,
@@ -104,6 +107,7 @@ function reset() {
   if (!mesh) return;
   isolated = false;
   updateGeometry();
+  if (cutaway) drawSlice();
   fit(mesh.geometry.boundingBox);
 }
 function updateGeometry() {
@@ -192,6 +196,33 @@ function showRegionInfo(message) {
     ),
   );
   panel.append(el('p', 'Allen CCFv3 2020 anatomical annotation', 'mouse-region-provenance'));
+  const layers = corticalLayers(selected, regions);
+  if (layers.length) {
+    const label = el('label', 'Cortical layer (Allen annotation)'),
+      select = el('select');
+    select.id = 'mouseCorticalLayer';
+    label.htmlFor = select.id;
+    const prompt = el('option', 'Choose an annotated layer');
+    prompt.value = '';
+    select.append(prompt);
+    for (const layer of layers) {
+      const option = el('option', layer.name);
+      option.value = String(layer.value);
+      option.selected = layer.value === selected.value;
+      select.append(option);
+    }
+    select.onchange = () => {
+      if (select.value) selectRegion(byValue.get(Number(select.value)));
+    };
+    panel.append(
+      label,
+      select,
+      el(
+        'p',
+        'Choose a layer, then use Isolate region to see its complete boundary. Only layers present in this annotation are listed.',
+      ),
+    );
+  }
 }
 function selectRegion(region, voxel = null) {
   selected = region;
@@ -318,6 +349,8 @@ function drawSlice() {
     coordinate = affine[view.axis][view.axis] * index + affine[view.axis][3];
   $('mouseSliceCoordinate').textContent =
     `${view.coordinate} coordinate: ${coordinate.toFixed(2)} mm · source NIfTI frame`;
+  cutaway?.update(canvas);
+  requestRender();
   ['Top', 'Left', 'Right', 'Bottom'].forEach(
     (side, i) => ($('mouseSlice' + side).textContent = view.labels[i]),
   );
@@ -599,8 +632,25 @@ async function load() {
       (-(event.clientY - rect.top) / rect.height) * 2 + 1,
     );
     ray.setFromCamera(pointer, camera);
-    if (cells?.pick(ray)) return;
-    const hit = ray.intersectObject(mesh, false)[0];
+    const cutHit = cutaway?.hit(ray);
+    const hit = mesh.visible
+      ? ray
+          .intersectObject(mesh, false)
+          .find((h) => !cutaway?.plane || cutaway.plane.distanceToPoint(h.point) >= -1e-6)
+      : null;
+    const firstSurface = cutHit && (!hit || cutHit.distance <= hit.distance + 1e-5) ? cutHit : hit;
+    if (
+      cells?.pick(ray, {
+        maxDistance: cutaway?.enabled ? (cutHit?.distance ?? Infinity) : Infinity,
+        clippingPlane: cutaway?.plane,
+      })
+    )
+      return;
+    if (firstSurface === cutHit && cutHit) {
+      const value = labels[voxelOffset(cutHit.voxel, metadata.preview_dimensions)];
+      selectRegion(byValue.get(value), cutHit.voxel);
+      return;
+    }
     if (!hit) return;
     const value = faceValues[hit.faceIndex];
     selectRegion(byValue.get(value), nearestVoxel(hit.point, value));
@@ -619,6 +669,7 @@ async function load() {
       isolated = !isolated;
       updateGeometry();
       if (!isolated) fit(mesh.geometry.boundingBox);
+      drawSlice();
     }
   };
   $('mouseRotate').onclick = () => {
@@ -664,6 +715,18 @@ async function load() {
       requestRender();
     },
   });
+  cutaway = createCutaway({
+    metadata,
+    labels,
+    scene,
+    renderer,
+    mesh,
+    selectionMask,
+    cells,
+    includeLabel: (value) => !isolated || selectedValues.has(value),
+    onChange: drawSlice,
+  });
+  drawSlice();
   const qualityLabel = el('label', 'Display quality', 'mouse-render-quality'),
     quality = document.createElement('select');
   quality.id = 'mouseRenderQuality';

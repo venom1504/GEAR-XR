@@ -1,0 +1,36 @@
+.mouse-cutaway-controls {
+  border-top: 1px solid #444;
+  padding-top: 8px;
+  margin-top: 8px;
+}
+.mouse-cutaway-controls > div:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mouse-cutaway-controls label {
+  display: block;
+  margin: 0 0 4px;
+}
+.mouse-cutaway-controls input,
+.mouse-cutaway-controls select {
+  width: 100%;
+  box-sizing: border-box;
+}
+.mouse-cutaway-controls p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+}
+.mouse-cutaway-controls button {
+  border: 1px solid #777;
+  border-radius: 0;
+  background: #151515;
+  color: #eee;
+  padding: 7px 10px;
+  font: inherit;
+}
+#mouseCorticalLayer {
+  width: 100%;
+}
