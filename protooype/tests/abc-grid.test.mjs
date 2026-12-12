@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sectionGrid, histogram } from '../dist/abc-grid-utils.js';
+function fixture() {
+  return {
+    points: {
+      positions: new Float64Array([
+        1, 0.01, 0.01, 1, 0.02, 0.02, 1, 0.01, 0.21, 1, 0.02, 0.22, 1, 0.01, 0.41, 2, 0.01, 0.01,
+      ]),
+      sections: new Uint16Array([0, 0, 0, 0, 0, 1]),
+    },
+    values: new Float32Array([0, 2, 4, 6, 8, 100]),
+    indices: [0, 1, 2, 3, 4, 5],
+    section: 0,
+    step: 0.2,
+    minCells: 2,
+  };
+}
+const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+test('section-only density uses full projected area; low-count square is missing', () => {
+  const r = sectionGrid(fixture());
+  assert.equal(r.cells, 5);
+  assert.equal(r.eligible, 2);
+  close(r.bins[0].area, 0.04);
+  close(r.bins[0].density, 25);
+  close(r.bins[1].density, 50);
+  assert.equal(r.bins[2].value, null);
+  assert.equal(r.bins[2].z, null);
+  close(r.mean, 37.5);
+  close(r.sd, Math.sqrt(312.5));
+  close(r.bins[0].z, -Math.SQRT1_2);
+  close(r.bins[1].z, Math.SQRT1_2);
+});
+test('mean includes zeros and fraction uses strict threshold', () => {
+  const f = fixture(),
+    m = sectionGrid({ ...f, metric: 'mean' }),
+    r = sectionGrid({ ...f, metric: 'fraction', threshold: 4 });
+  assert.equal(m.bins[0].mean, 1);
+  assert.equal(m.bins[1].mean, 5);
+  assert.equal(r.bins[0].fraction, 0);
+  assert.equal(r.bins[1].fraction, 0.5);
+});
+test('filters define the reference; constant and singleton scores are unavailable', () => {
+  let r = sectionGrid({ ...fixture(), indices: [0, 1], metric: 'mean' });
+  assert.equal(r.eligible, 1);
+  assert.equal(r.sd, null);
+  assert.equal(r.bins[0].z, null);
+  r = sectionGrid({ ...fixture(), values: new Float32Array([1, 1, 1, 1, 1, 1]), metric: 'mean' });
+  assert.equal(r.sd, 0);
+  assert.ok(r.bins.every((b) => b.z === null));
+});
+test('nonfinite RNA is missing, zero is observed, negative coordinates use floor', () => {
+  const f = fixture();
+  f.values[1] = NaN;
+  f.points.positions[2] = -0.01;
+  const r = sectionGrid({ ...f, minCells: 1 });
+  assert.equal(r.cells, 4);
+  assert.equal(r.bins[0].col, -1);
+  assert.equal(r.bins[0].value, 0);
+});
+test('Z-scores center on zero with sample variance one', () => {
+  const r = sectionGrid({ ...fixture(), minCells: 1 });
+  const z = r.bins.map((b) => b.z);
+  close(
+    z.reduce((a, b) => a + b),
+    0,
+  );
+  close(z.reduce((a, b) => a + b * b, 0) / (z.length - 1), 1);
+});
+test('grid size changes denominator and aggregation, never section pooling', () => {
+  const r = sectionGrid({ ...fixture(), step: 1 });
+  assert.equal(r.bins.length, 1);
+  assert.equal(r.bins[0].n, 5);
+  assert.equal(r.bins[0].density, 4);
+  assert.equal(r.bins[0].z, null);
+});
+test('invalid settings reject instead of fabricating values', () => {
+  for (const change of [
+    { step: 0 },
+    { minCells: 0 },
+    { minCells: 1.2 },
+    { threshold: -1 },
+    { threshold: NaN },
+    { metric: 'molecules' },
+  ])
+    assert.throws(() => sectionGrid({ ...fixture(), ...change }));
+});
+test('histogram includes zeros and upper endpoint, excludes nonfinite values', () => {
+  const h = histogram([0, 0, 1, 2, NaN, Infinity], 2);
+  assert.deepEqual(h.bins, [2, 2]);
+  assert.equal(
+    h.bins.reduce((a, b) => a + b),
+    4,
+  );
+  assert.deepEqual(histogram([]).bins, []);
+  assert.deepEqual(histogram([3, 3]).bins, [2]);
+});
+
+test('real ABC Met grid conserves measured cells and threshold counts without filling gaps', async () => {
+  const { readFile } = await import('node:fs/promises'),
+    { gunzipSync } = await import('node:zlib'),
+    { decodeCellPoints } = await import('../dist/mouse-cells-utils.js');
+  const base = new URL('../dist/assets/', import.meta.url),
+    meta = JSON.parse(await readFile(new URL('mouse-cells/metadata.json', base), 'utf8'));
+  const unpack = async (path) => {
+    const b = gunzipSync(await readFile(new URL(path, base)));
+    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  };
+  const points = decodeCellPoints(await unpack('mouse-cells/cells.bin.gz'), meta),
+    values = new Float32Array(await unpack('mouse-cell-expression/Met.f32.gz'));
+  const counts = new Uint32Array(meta.sections.length);
+  for (const s of points.sections) counts[s]++;
+  const section = counts.indexOf(Math.max(...counts)),
+    indices = [];
+  let positives = 0;
+  for (let i = 0; i < points.length; i++)
+    if (points.sections[i] === section) {
+      indices.push(i);
+      positives += values[i] > 0 ? 1 : 0;
+    }
+  const r = sectionGrid({ points, values, indices, section, minCells: 10 });
+  assert.equal(r.cells, counts[section]);
+  assert.equal(
+    r.bins.reduce((s, b) => s + b.n, 0),
+    indices.length,
+  );
+  assert.equal(
+    r.bins.reduce((s, b) => s + b.positive, 0),
+    positives,
+  );
+  for (const b of r.bins) {
+    close(b.density * b.area, b.positive);
+    assert.equal(b.value === null, b.n < 10);
+  }
+  assert.ok(r.eligible > 20);
+  assert.ok(r.sd > 0);
+  console.log(
+    `Real Met: ${meta.sections[section]}, ${r.cells} cells, ${positives} above zero, ${r.eligible} eligible squares.`,
+  );
+});
