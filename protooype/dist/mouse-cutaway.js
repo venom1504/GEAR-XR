@@ -30,7 +30,7 @@ export function createCutaway({
   fields.hidden = true;
   const note = el(
     'p',
-    'Move the cut, then click the exposed face to identify a deeper region. Face colors show anatomy; ABC dots show RNA or cell type. Cutaway changes visibility, not source counts or grid statistics. Cortical layers are under the selected region.',
+    'Move the cut, then click the exposed face to identify a deeper region. Face colors show anatomy; ABC dots show RNA or cell type. Cutaway changes visibility, not source measurements or counts. Cortical layers are under the selected region.',
   );
   function field(text, id, input) {
     const label = el('label', text);

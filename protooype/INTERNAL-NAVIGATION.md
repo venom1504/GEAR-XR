@@ -1,0 +1,5 @@
+# Internal-region navigation
+
+The mouse viewer also offers **Explore inside brain**. It clips the existing annotation-derived surfaces and ABC point cloud at the same coronal/horizontal/sagittal position as the 2D slice. A textured face uses the original template slice and the existing label/cell overlay, without inventing cell measurements between sections. The cut-face click looks up the exact annotation voxel; removed surfaces and cells cannot intercept the click. Other side reverses the retained half. Close cutaway removes clipping; it does not reset region/type/recorded-section filters.
+
+A cortical-layer selector appears only where the official annotation contains available layer siblings for that area. Layer 1, 2/3, 4, 5, 6a and 6b are not assumed to exist in every region. These are source anatomical annotations, not a new layer inference from RNA. Selecting a layer updates the existing region selection and ABC region filter; Isolate region exposes its complete annotation-derived surface. Anatomical slicing depth and cortical-layer identity are separate controls. The human atlas is unchanged.

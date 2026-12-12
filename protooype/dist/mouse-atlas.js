@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=inside-1';
-import { createCutaway } from './mouse-cutaway.js';
+import { createMouseCells } from './mouse-cells.js?v=no-grid-1';
+import { createCutaway } from './mouse-cutaway.js?v=no-grid-1';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
 import { createMouseExpression } from './mouse-expression.js?v=black-1';
