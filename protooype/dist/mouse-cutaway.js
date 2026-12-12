@@ -48,17 +48,9 @@ export function createCutaway({
     w.append(label, input);
     fields.append(w);
   }
-  const plane = el('select');
-  for (const [v, t] of [
-    ['coronal', 'Coronal (front–back)'],
-    ['horizontal', 'Horizontal (top–bottom)'],
-    ['sagittal', 'Sagittal (left–right)'],
-  ]) {
-    const o = el('option', t);
-    o.value = v;
-    plane.append(o);
-  }
-  field('Cut plane', 'mouseCutPlane', plane);
+  const planeLabel = el('p', 'Coronal cut (front–back)');
+  planeLabel.id = 'mouseCutPlane';
+  fields.append(planeLabel);
   const position = el('input');
   position.type = 'range';
   position.min = 0;
@@ -122,10 +114,6 @@ export function createCutaway({
     onChange();
     if (enabled) onFaceCut(clip.normal.toArray());
   };
-  plane.onchange = () => {
-    sourcePlane.value = plane.value;
-    sourcePlane.dispatchEvent(new Event('change'));
-  };
   position.oninput = () => {
     sourcePosition.value = String(cutIndex(Number(position.value), Number(position.max), keepHigh));
     sourcePosition.dispatchEvent(new Event('input'));
@@ -143,8 +131,6 @@ export function createCutaway({
     const planeChanged = lastPlane !== name;
     const names = {
       coronal: ['back (posterior)', 'front (anterior)'],
-      horizontal: ['bottom (inferior)', 'top (superior)'],
-      sagittal: ['left', 'right'],
     };
     if (planeChanged) {
       keepHigh = false;
@@ -160,7 +146,6 @@ export function createCutaway({
       }
     }
     side.value = keepHigh ? 'low' : 'high';
-    plane.value = name;
     position.max = sourcePosition.max;
     position.value = String(cutDepth(index, Number(position.max), keepHigh));
     const shape = metadata.preview_dimensions,

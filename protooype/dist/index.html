@@ -395,10 +395,8 @@
           ><input id="mouseShowLabels" type="checkbox" checked /> Show colored labels on
           slices</label
         ><label for="mousePlane">Slice plane</label
-        ><select id="mousePlane">
+        ><select id="mousePlane" disabled>
           <option value="coronal">Coronal</option>
-          <option value="horizontal">Horizontal</option>
-          <option value="sagittal">Sagittal</option>
         </select>
         <div class="mouse-slice-frame">
           <canvas
@@ -423,9 +421,10 @@
           <span>High</span>
         </div>
         <p class="mouse-slice-note">
-          Colors identify Allen anatomical regions. White outlines mark the selected region. In ABC
-          mode, dots show registered cell centers within ±50 µm of the slice. The grayscale image
-          shows template intensity, not gene expression.
+          Coronal sections come from the Allen CCF reference template volume. Colors identify
+          anatomical regions. White outlines mark the selected region. In ABC mode, dots show
+          registered cell centers within ±50 µm of the slice. The grayscale image shows template
+          intensity, not gene expression.
         </p>
         <div class="brain-opacity-control">
           <label for="mouseBrainOpacity"
@@ -501,6 +500,6 @@
     <script type="module" src="site-ui.js?v=full-prototype-1"></script>
     <script type="module" src="phone-notice.js?v=full-prototype-1"></script>
     <script type="module" src="app.js?v=full-prototype-1"></script>
-    <script type="module" src="atlas-ui.js?v=cut-fix-1"></script>
+    <script type="module" src="atlas-ui.js?v=coronal-only-1"></script>
   </body>
 </html>

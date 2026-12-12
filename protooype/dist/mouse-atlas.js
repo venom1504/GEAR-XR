@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
 import { createMouseCells } from './mouse-cells.js?v=no-grid-1';
-import { createCutaway } from './mouse-cutaway.js?v=cut-fix-1';
+import { createCutaway } from './mouse-cutaway.js?v=coronal-only-1';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
 import { createMouseExpression } from './mouse-expression.js?v=black-1';
@@ -357,7 +357,8 @@ function drawSlice() {
 }
 function setPlane() {
   if (!metadata) return;
-  const plane = $('mousePlane').value,
+  $('mousePlane').value = 'coronal';
+  const plane = 'coronal',
     count = metadata.preview_dimensions[planes[plane].axis];
   $('mouseSlicePosition').max = count - 1;
   $('mouseSlicePosition').value = selectedSlices[plane] ?? Math.floor(count / 2);
