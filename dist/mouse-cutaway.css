@@ -34,3 +34,9 @@
 #mouseCorticalLayer {
   width: 100%;
 }
+.mouse-cut-depth-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #bbb;
+}

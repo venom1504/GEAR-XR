@@ -59,3 +59,45 @@ export function corticalLayers(region, regions) {
       /,\s*layer\s+[\d/]+[ab]?$/i.test(r.name),
   );
 }
+
+// GPU texture storage has fixed dimensions. Reallocate on plane-size changes,
+// but reuse the texture for scrolling through equally sized slices.
+export function createSliceTexture(canvas, makeTexture) {
+  let texture = null,
+    width = 0,
+    height = 0;
+  return {
+    resize(w, h) {
+      if (texture && width === w && height === h) return texture;
+      texture?.dispose();
+      canvas.width = w;
+      canvas.height = h;
+      width = w;
+      height = h;
+      texture = makeTexture(canvas);
+      return texture;
+    },
+  };
+}
+// Cut-depth always increases toward the retained tissue, regardless of axis or side.
+export function cutDepth(index, max, keepHigh) {
+  return keepHigh ? index : max - index;
+}
+export function cutIndex(depth, max, keepHigh) {
+  return keepHigh ? depth : max - depth;
+}
+export function maskCutPixels(image, labels, shape, plane, index, includeLabel) {
+  const view = planes[plane],
+    p = [0, 0, 0];
+  p[view.axis] = index;
+  let count = 0;
+  for (let y = 0; y < image.height; y++)
+    for (let x = 0; x < image.width; x++) {
+      p[view.u] = x;
+      p[view.v] = image.height - 1 - y;
+      const label = labels[voxelOffset(p, shape)];
+      if (label && includeLabel(label)) count++;
+      else image.data[(y * image.width + x) * 4 + 3] = 0;
+    }
+  return count;
+}

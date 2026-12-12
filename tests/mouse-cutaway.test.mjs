@@ -90,3 +90,78 @@ test('layer choices are actual available siblings and do not invent missing laye
     [],
   );
 });
+
+test('switching differently sized planes reallocates GPU texture storage and releases old images', async () => {
+  const { createSliceTexture } = await import('../dist/mouse-cutaway-utils.js');
+  const { CanvasTexture } = await import('../dist/assets/three.core.js');
+  const canvas = { width: 0, height: 0 },
+    state = createSliceTexture(canvas, (c) => new CanvasTexture(c));
+  let released = 0;
+  const coronal = state.resize(228, 160);
+  coronal.addEventListener('dispose', () => released++);
+  assert.equal(state.resize(228, 160), coronal);
+  const sagittal = state.resize(264, 160);
+  assert.notEqual(sagittal, coronal);
+  assert.equal(released, 1);
+  assert.deepEqual([sagittal.image.width, sagittal.image.height], [264, 160]);
+  sagittal.addEventListener('dispose', () => released++);
+  const horizontal = state.resize(228, 264);
+  assert.equal(released, 2);
+  assert.notEqual(horizontal, sagittal);
+  assert.equal(state.resize(228, 264), horizontal);
+  horizontal.addEventListener('dispose', () => released++);
+  state.resize(228, 160);
+  assert.equal(released, 3);
+});
+test('increasing cut depth removes more tissue consistently on either side of all planes', async () => {
+  const { cutDepth, cutIndex } = await import('../dist/mouse-cutaway-utils.js');
+  for (const [plane, view] of Object.entries(planes))
+    for (const high of [false, true]) {
+      const max = metadata.preview_dimensions[view.axis] - 1;
+      let prior = Infinity;
+      for (const depth of [0, Math.floor(max / 4), Math.floor(max / 2), max]) {
+        const index = cutIndex(depth, max, high);
+        assert.equal(cutDepth(index, max, high), depth);
+        const remaining = high ? max - index : index;
+        assert.ok(remaining <= prior, plane);
+        prior = remaining;
+      }
+    }
+});
+test('empty end slices have no opaque cut pixels; real pixels retain original colors', async () => {
+  const { maskCutPixels } = await import('../dist/mouse-cutaway-utils.js');
+  const bytes = gunzipSync(fs.readFileSync(new URL('annotation-u16.bin.gz', base))),
+    labels = new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
+  for (const plane of ['coronal', 'horizontal', 'sagittal']) {
+    const view = planes[plane],
+      shape = metadata.preview_dimensions,
+      width = shape[view.u],
+      height = shape[view.v];
+    const make = () => ({
+      width,
+      height,
+      data: new Uint8ClampedArray(width * height * 4).fill(255),
+    });
+    let im = make();
+    const n = maskCutPixels(im, labels, shape, plane, shape[view.axis] - 1, () => true);
+    assert.equal(im.data.filter((_, i) => i % 4 === 3).filter((a) => a > 0).length, n);
+    if (plane === 'sagittal') assert.equal(n, 0);
+    im = make();
+    const count = maskCutPixels(
+      im,
+      labels,
+      shape,
+      plane,
+      Math.floor(shape[view.axis] / 2),
+      () => true,
+    );
+    assert.ok(count > 0);
+    for (let i = 0; i < im.data.length; i += 4)
+      assert.deepEqual([...im.data.slice(i, i + 3)], [255, 255, 255]);
+    const none = make();
+    assert.equal(
+      maskCutPixels(none, labels, shape, plane, Math.floor(shape[view.axis] / 2), () => false),
+      0,
+    );
+  }
+});

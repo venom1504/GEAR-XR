@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { planes, voxelOffset } from './mouse-annotation-utils.js';
-import { cutGeometry, cutVoxel } from './mouse-cutaway-utils.js';
+import {
+  cutGeometry,
+  cutVoxel,
+  createSliceTexture,
+  cutDepth,
+  cutIndex,
+  maskCutPixels,
+} from './mouse-cutaway-utils.js?v=cut-fix-1';
 const el = (tag, text) => {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
@@ -16,6 +23,7 @@ export function createCutaway({
   cells,
   includeLabel,
   onChange,
+  onFaceCut,
 }) {
   const sourcePlane = document.getElementById('mousePlane'),
     sourcePosition = document.getElementById('mouseSlicePosition');
@@ -55,20 +63,30 @@ export function createCutaway({
   position.type = 'range';
   position.min = 0;
   position.step = 1;
-  field('Cut position', 'mouseCutPosition', position);
-  const flip = el('button', 'Other side');
-  flip.type = 'button';
-  flip.id = 'mouseCutFlip';
-  fields.append(flip);
+  field('Cut depth', 'mouseCutPosition', position);
+  const depthEnds = el('div');
+  depthEnds.className = 'mouse-cut-depth-ends';
+  depthEnds.append(el('span', 'Less removed'), el('span', 'More removed'));
+  position.after(depthEnds);
+  const side = el('select');
+  field('Remove from', 'mouseCutSide', side);
+  const faceButton = el('button', 'Face cut');
+  faceButton.type = 'button';
+  faceButton.id = 'mouseFaceCut';
+  fields.append(faceButton);
   const readout = el('p');
   readout.setAttribute('role', 'status');
   fields.append(readout, note);
   host.append(toggle, fields);
   document.getElementById('mouseCellControls').append(host);
-  const textureCanvas = el('canvas'),
-    texture = new THREE.CanvasTexture(textureCanvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = texture.magFilter = THREE.NearestFilter;
+  const textureCanvas = el('canvas');
+  const textures = createSliceTexture(textureCanvas, (canvas) => {
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = texture.magFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    return texture;
+  });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
@@ -76,7 +94,7 @@ export function createCutaway({
   const face = new THREE.Mesh(
     geometry,
     new THREE.MeshBasicMaterial({
-      map: texture,
+      map: textures.resize(1, 1),
       side: THREE.DoubleSide,
       transparent: true,
       alphaTest: 0.01,
@@ -102,30 +120,49 @@ export function createCutaway({
     toggle.textContent = enabled ? 'Close cutaway' : 'Explore inside brain';
     toggle.setAttribute('aria-pressed', String(enabled));
     onChange();
+    if (enabled) onFaceCut(clip.normal.toArray());
   };
   plane.onchange = () => {
     sourcePlane.value = plane.value;
     sourcePlane.dispatchEvent(new Event('change'));
   };
   position.oninput = () => {
-    sourcePosition.value = position.value;
+    sourcePosition.value = String(cutIndex(Number(position.value), Number(position.max), keepHigh));
     sourcePosition.dispatchEvent(new Event('input'));
   };
-  flip.onclick = () => {
-    keepHigh = !keepHigh;
+  side.onchange = () => {
+    keepHigh = side.value === 'low';
     onChange();
+    onFaceCut(clip.normal.toArray());
   };
+  faceButton.onclick = () => onFaceCut(clip.normal.toArray());
   function update(canvas) {
     const name = sourcePlane.value,
       index = Number(sourcePosition.value),
       view = planes[name];
-    if (lastPlane !== name) {
-      keepHigh = name === 'coronal';
+    const planeChanged = lastPlane !== name;
+    const names = {
+      coronal: ['back (posterior)', 'front (anterior)'],
+      horizontal: ['bottom (inferior)', 'top (superior)'],
+      sagittal: ['left', 'right'],
+    };
+    if (planeChanged) {
+      keepHigh = false;
       lastPlane = name;
+      side.replaceChildren();
+      for (const [value, label] of [
+        ['low', names[name][0]],
+        ['high', names[name][1]],
+      ]) {
+        const option = el('option', label);
+        option.value = value;
+        side.append(option);
+      }
     }
+    side.value = keepHigh ? 'low' : 'high';
     plane.value = name;
     position.max = sourcePosition.max;
-    position.value = String(index);
+    position.value = String(cutDepth(index, Number(position.max), keepHigh));
     const shape = metadata.preview_dimensions,
       spec = cutGeometry(metadata, name, index, keepHigh);
     clip.normal.fromArray(spec.normal);
@@ -140,28 +177,20 @@ export function createCutaway({
     attr.needsUpdate = true;
     geometry.computeBoundingSphere();
     geometry.computeBoundingBox();
-    textureCanvas.width = canvas.width;
-    textureCanvas.height = canvas.height;
+    const texture = textures.resize(canvas.width, canvas.height);
+    if (face.material.map !== texture) {
+      face.material.map = texture;
+      face.material.needsUpdate = true;
+    }
     const ctx = textureCanvas.getContext('2d');
     ctx.drawImage(canvas, 0, 0);
-    const image = ctx.getImageData(0, 0, canvas.width, canvas.height),
-      p = [0, 0, 0];
-    p[view.axis] = index;
-    for (let y = 0; y < canvas.height; y++)
-      for (let x = 0; x < canvas.width; x++) {
-        p[view.u] = x;
-        p[view.v] = canvas.height - 1 - y;
-        if (!labels[voxelOffset(p, shape)] || !includeLabel(labels[voxelOffset(p, shape)]))
-          image.data[(y * canvas.width + x) * 4 + 3] = 0;
-      }
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const labeledPixels = maskCutPixels(image, labels, shape, name, index, includeLabel);
+    face.visible = labeledPixels > 0;
     ctx.putImageData(image, 0, 0);
     texture.needsUpdate = true;
-    const names = {
-      coronal: ['posterior', 'anterior'],
-      horizontal: ['inferior', 'superior'],
-      sagittal: ['left', 'right'],
-    };
-    readout.textContent = `${name} slice ${index + 1}/${shape[view.axis]} · keeping ${names[name][keepHigh ? 1 : 0]} side. This cuts through anatomy; it is not a cortical-layer number.`;
+    readout.textContent = `${name} slice ${index + 1}/${shape[view.axis]} · removing from ${names[name][keepHigh ? 0 : 1]}, keeping ${names[name][keepHigh ? 1 : 0]}.${labeledPixels ? '' : ' No labeled tissue intersects this cut.'}`;
+    if (planeChanged) onFaceCut(clip.normal.toArray());
   }
   return {
     update,
@@ -172,7 +201,7 @@ export function createCutaway({
       return enabled ? clip : null;
     },
     hit(ray) {
-      if (!enabled) return null;
+      if (!enabled || !face.visible) return null;
       const h = ray.intersectObject(face, false)[0];
       if (!h) return null;
       const voxel = cutVoxel(
