@@ -45,11 +45,11 @@ renderer.domElement.addEventListener(
   },
   { capture: true, passive: true },
 );
-scene.add(new THREE.HemisphereLight(0xffffff, 0x353535, 2.0));
+scene.add(new THREE.HemisphereLight(0xc6eeff, 0x30413a, 2.0));
 const key = new THREE.DirectionalLight(0xffffff, 3.1);
 key.position.set(3, 5, 4);
 scene.add(key);
-const rim = new THREE.DirectionalLight(0xffffff, 2);
+const rim = new THREE.DirectionalLight(0x67c6ce, 2);
 rim.position.set(-3, 2, -3);
 scene.add(rim);
 const brain = new THREE.Group(),
@@ -76,7 +76,7 @@ ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.16;
 scene.add(ring);
 grid.visible = ring.visible = false;
-const cortexColor = '#bac6ca';
+const cortexColor = '#a4b6c0';
 const palette = [
   '#739fa5',
   '#a9bac6',
@@ -339,9 +339,9 @@ function chooseRegion(p, zoom = true, fromList = false) {
   controls.autoRotate = false;
   $('rotate').setAttribute('aria-pressed', 'false');
   for (const m of parcels) {
-    m.userData.displayColor = m === p ? '#e5eaec' : cortexColor;
+    m.userData.displayColor = m === p ? '#85cebd' : cortexColor;
     m.material.color.set(m.userData.displayColor);
-    m.material.emissive.set(m === p ? '#242a2d' : '#000000');
+    m.material.emissive.set(m === p ? '#1c5349' : '#000000');
     m.material.emissiveIntensity = m === p ? 0.18 : 0;
   }
   $('regionTitle').textContent = pretty(p);
@@ -1172,7 +1172,7 @@ async function init() {
       },
       paint: (colorFor, opacity = 1) => {
         for (const p of parcels) {
-          const color = colorFor ? colorFor(p) : p === selected ? '#e5eaec' : cortexColor;
+          const color = colorFor ? colorFor(p) : p === selected ? '#85cebd' : cortexColor;
           p.userData.displayColor = color;
           p.material.color.set(color);
           p.material.emissive.set(p === selected ? color : '#000000');

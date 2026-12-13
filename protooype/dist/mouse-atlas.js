@@ -124,7 +124,7 @@ function updateGeometry() {
       highlight = !selected || selectedValues.has(part.value);
     const color = new THREE.Color(
       cells?.active
-        ? '#bac6ca'
+        ? '#dedede'
         : expression?.colorForRegion(byValue.get(part.value)) || byValue.get(part.value).color,
     );
     if (!expression?.active && selected && !highlight) color.multiplyScalar(0.6);
@@ -557,11 +557,11 @@ async function load() {
   geometry.computeBoundingBox();
   scene = new THREE.Scene();
   scene.background = new THREE.Color('#000000');
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x353535, 2));
+  scene.add(new THREE.HemisphereLight(0xdbf5ef, 0x223c45, 2));
   const key = new THREE.DirectionalLight(0xffffff, 2.1);
   key.position.set(3, 5, 4);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.2);
+  const rim = new THREE.DirectionalLight(0x87c8d6, 1.2);
   rim.position.set(-3, 1, -2);
   scene.add(rim);
   mesh = new THREE.Mesh(
