@@ -175,3 +175,71 @@ test('gene reference spans sampled sections without pooling overlapping section 
   assert.equal(differentGene.mean, 10);
   assert.equal(differentGene.sd, 0);
 });
+
+test('3D cube density uses AP, DV and ML, with cubic millimeters as denominator', () => {
+  const points = {
+    positions: new Float64Array([
+      0.05, 0.05, 0.05, 0.15, 0.05, 0.05, 0.25, 0.05, 0.05, 0.05, 0.25, 0.05,
+    ]),
+    sections: [0, 1, 1, 0],
+  };
+  const values = new Float32Array([1, 0, 2, 3]);
+  const r = sectionGrid({
+    points,
+    values,
+    indices: [0, 1, 2, 3],
+    section: null,
+    gridMode: 'volume',
+    apBin: 0,
+    step: 0.2,
+    minCells: 1,
+    metric: 'density',
+  });
+  assert.equal(r.cells, 3);
+  assert.equal(r.bins.length, 2);
+  const a = r.bins.find((b) => b.row === 0);
+  assert.equal(a.n, 2);
+  assert.equal(a.positive, 1);
+  close(a.volume, 0.008);
+  close(a.density, 125);
+  assert.equal(a.sourceSections.size, 2);
+  const all = sectionGrid({
+    points,
+    values,
+    indices: [0, 1, 2, 3],
+    section: null,
+    gridMode: 'volume',
+    step: 0.2,
+    minCells: 1,
+    metric: 'density',
+  });
+  assert.equal(all.cells, 4);
+  assert.equal(all.bins.length, 3);
+  assert.equal(
+    all.bins.reduce((n, b) => n + b.n, 0),
+    4,
+  );
+});
+test('volume gene reference spans observed cubes without filling unobserved space', async () => {
+  const { geneGridReference, applyGridReference } = await import('../dist/abc-grid-utils.js');
+  const options = {
+    points: { positions: new Float64Array([0.05, 0.05, 0.05, 0.25, 0.05, 0.05]), sections: [0, 1] },
+    values: [1, 0],
+    indices: [0, 1],
+    gridMode: 'volume',
+    minCells: 1,
+    step: 0.2,
+    metric: 'density',
+  };
+  const ref = geneGridReference(options);
+  assert.equal(ref.count, 2);
+  assert.equal(ref.sections, 2);
+  const a = applyGridReference(sectionGrid({ ...options, apBin: 0 }), ref);
+  const b = applyGridReference(sectionGrid({ ...options, apBin: 1 }), ref);
+  assert.equal(a.mean, b.mean);
+  assert.equal(a.sd, b.sd);
+  close(a.bins[0].z, Math.SQRT1_2);
+  close(b.bins[0].z, -Math.SQRT1_2);
+  const missing = sectionGrid({ ...options, apBin: 2 });
+  assert.equal(missing.bins.length, 0);
+});

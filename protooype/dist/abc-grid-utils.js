@@ -10,6 +10,8 @@ export function sectionGrid({
   threshold = 0,
   metric = 'mean',
   logDensity = true,
+  gridMode = 'section',
+  apBin = null,
 }) {
   if (
     ![0.1, 0.2, 0.5, 1].includes(step) ||
@@ -17,23 +19,34 @@ export function sectionGrid({
     minCells < 1 ||
     !Number.isFinite(threshold) ||
     threshold < 0 ||
-    !['density', 'fraction', 'mean'].includes(metric)
+    !['density', 'fraction', 'mean'].includes(metric) ||
+    !['section', 'volume'].includes(gridMode) ||
+    (apBin !== null && !Number.isInteger(apBin))
   )
     throw Error('Invalid grid settings');
   const bins = new Map();
   let cells = 0;
   if (values)
     for (const i of indices) {
-      if ((section !== null && points.sections[i] !== section) || !Number.isFinite(values[i]))
+      const layer =
+        gridMode === 'volume' ? Math.floor(points.positions[i * 3] / step) : points.sections[i];
+      const selectedLayer = gridMode === 'volume' ? apBin : section;
+      if (
+        !Number.isFinite(layer) ||
+        (selectedLayer !== null && layer !== selectedLayer) ||
+        !Number.isFinite(values[i])
+      )
         continue;
       const x = points.positions[i * 3 + 2],
         y = points.positions[i * 3 + 1];
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       const col = Math.floor(x / step),
         row = Math.floor(y / step),
-        key = section === null ? `${points.sections[i]},${col},${row}` : `${col},${row}`;
+        key = `${layer},${col},${row}`;
       const b = bins.get(key) || {
         section: points.sections[i],
+        layer,
+        sourceSections: new Set(),
         col,
         row,
         n: 0,
@@ -41,6 +54,7 @@ export function sectionGrid({
         sum: 0,
       };
       b.n++;
+      b.sourceSections.add(points.sections[i]);
       b.positive += values[i] > threshold ? 1 : 0;
       b.sum += values[i];
       cells++;
@@ -51,7 +65,8 @@ export function sectionGrid({
     b.area = step * step;
     b.mean = b.sum / b.n;
     b.fraction = b.positive / b.n;
-    b.density = b.positive / b.area;
+    b.volume = gridMode === 'volume' ? step ** 3 : null;
+    b.density = b.positive / (b.volume ?? b.area);
     b.value = b.n >= minCells ? b[metric] : null;
     b.z = null;
   }
@@ -80,19 +95,26 @@ export function sectionGrid({
     minCells,
     threshold,
     section,
-    referenceTransform: metric === 'density' && logDensity ? 'ln(1 + cells/projected mm²)' : 'none',
+    gridMode,
+    apBin,
+    referenceTransform:
+      metric === 'density' && logDensity
+        ? `ln(1 + sampled cells/${gridMode === 'volume' ? 'CCF mm³' : 'projected mm²'})`
+        : 'none',
   };
 }
 
 // Each section/square remains a distinct observation; never collapse matching
 // ML/DV squares across slices into one bin.
 export function geneGridReference(options) {
-  const r = sectionGrid({ ...options, section: null });
+  const r = sectionGrid({ ...options, section: null, apBin: null });
   return {
     mean: r.mean,
     sd: r.sd,
     count: r.eligible,
-    sections: new Set(r.bins.filter((b) => b.value !== null).map((b) => b.section)).size,
+    max: r.bins.reduce((m, b) => (b.value === null ? m : Math.max(m, b.value)), 0),
+    sections: new Set(r.bins.filter((b) => b.value !== null).flatMap((b) => [...b.sourceSections]))
+      .size,
     transform: r.referenceTransform,
   };
 }
@@ -100,6 +122,7 @@ export function applyGridReference(result, reference) {
   result.mean = reference.mean;
   result.sd = reference.sd;
   result.referenceCount = reference.count;
+  result.referenceMax = reference.max;
   result.referenceSections = reference.sections;
   for (const b of result.bins)
     b.z =

@@ -55,3 +55,19 @@ test('square region names use observed-cell source labels and current section/fi
   const filtered = gridRegionCounts(points, [1], 0, 0.2);
   assert.deepEqual([...filtered.get('0,0')], [[20, 1]]);
 });
+
+test('cube region lookup intersects the same physical AP slab across source sections', () => {
+  const points = {
+    positions: new Float64Array([0.05, 0.05, 0.05, 0.15, 0.05, 0.05, 0.25, 0.05, 0.05]),
+    sections: [0, 1, 1],
+    regions: [10, 20, 30],
+  };
+  const r = gridRegionCounts(points, [0, 1, 2], 0, 0.2, 0);
+  assert.deepEqual(
+    [...r.get('0,0')],
+    [
+      [10, 1],
+      [20, 1],
+    ],
+  );
+});

@@ -1,9 +1,5 @@
-import {
-  sectionGrid,
-  geneGridReference,
-  applyGridReference,
-} from './abc-grid-utils.js?v=context-2';
-import { sectionAnatomy, gridRegionCounts } from './abc-grid-anatomy.js';
+import { sectionGrid, geneGridReference, applyGridReference } from './abc-grid-utils.js?v=volume-5';
+import { sectionAnatomy, gridRegionCounts } from './abc-grid-anatomy.js?v=volume-5';
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
   if (text !== undefined) e.textContent = text;
@@ -29,6 +25,7 @@ export function createGridAnalysis({
   genes,
   onGene,
   onSection,
+  onAP,
 }) {
   const host = el('section', undefined, 'abc-grid-workspace');
   host.hidden = true;
@@ -56,7 +53,7 @@ export function createGridAnalysis({
   }
   const gene = select('Gene', 'abcGridGene', []);
   const section = select(
-    'Coronal position · AP (CCF mm)',
+    'Coronal location · AP (CCF mm)',
     'abcGridSection',
     metadata.sections.map((s, i) => [
       String(i),
@@ -70,15 +67,30 @@ export function createGridAnalysis({
   sectionSlider.step = '1';
   sectionSlider.setAttribute('aria-label', 'Recorded coronal section');
   section.parentElement.append(sectionSlider);
+  const geometry = select('Grid dimensions', 'abcGridGeometry', [
+    ['volume', '3D CCF cubes · mm³'],
+    ['section', '2D section squares · mm²'],
+  ]);
+  const slabWrap = el('div'),
+    slabLabel = el('label', '3D slab depth · AP (CCF mm)'),
+    slabSlider = el('input');
+  slabSlider.type = 'range';
+  slabSlider.id = 'abcGridSlab';
+  slabSlider.step = '1';
+  slabLabel.htmlFor = slabSlider.id;
+  slabWrap.append(slabLabel, slabSlider);
+  controls.append(slabWrap);
   const metric = select('Measurement', 'abcGridMetric', Object.entries(labels));
+  metric.value = 'density';
   const scale = select('Color scale', 'abcGridScale', [
     ['z', 'Gene-specific Z-score'],
     ['raw', 'Measured grid value'],
   ]);
-  const size = select('Square side length', 'abcGridSize', [
-    ['0.2', '200 µm'],
-    ['0.1', '100 µm'],
-    ['0.5', '500 µm'],
+  scale.value = 'raw';
+  const size = select('Grid spacing', 'abcGridSize', [
+    ['0.2', '0.2 mm (200 µm)'],
+    ['0.1', '0.1 mm (100 µm)'],
+    ['0.5', '0.5 mm (500 µm)'],
     ['1', '1 mm'],
   ]);
   function number(label, id, value, min, step) {
@@ -108,7 +120,7 @@ export function createGridAnalysis({
     'abc-grid-small',
   );
   threshold.parentElement.append(thresholdHelp);
-  const minimum = number('Minimum measured cells per square', 'abcGridMinimum', '10', '1', '1');
+  const minimum = number('Minimum measured cells per grid bin', 'abcGridMinimum', '10', '1', '1');
   const outlines = el('input');
   outlines.type = 'checkbox';
   outlines.checked = true;
@@ -121,7 +133,7 @@ export function createGridAnalysis({
   const filterText = el('p', undefined, 'abc-grid-small');
   const referenceNote = el(
     'p',
-    'Reference: this gene’s eligible squares across all sampled sections, using the current region and cell-type filters. Moving between sections keeps the reference fixed. Changing the gene, filters or grid settings recalculates it.',
+    'Reference: this gene’s eligible observed cubes (3D) or section-squares (2D) across all sampled sections, using the current region and cell-type filters. Moving between sections keeps the reference fixed. Changing the gene, filters or grid settings recalculates it.',
     'abc-grid-small',
   );
   const source = el('a', 'Allen dataset and sampling');
@@ -166,15 +178,15 @@ export function createGridAnalysis({
     el('summary', 'Definitions and limits'),
     el(
       'p',
-      'Mean RNA averages the supplied log2-normalized values, including zeros; it is not a molecule count. Fraction divides cells strictly above the chosen RNA threshold by measured cells in a square. Density divides that above-threshold count by full projected square area; tissue-edge squares are not area corrected, and density also depends on how many cells were sampled.',
+      'Mean RNA averages the supplied log2-normalized values, including zeros; it is not a molecule count. Fraction divides cells strictly above the chosen RNA threshold by measured cells in a square. 2D density divides that above-threshold count by full projected square area; 3D density divides it by full CCF cube volume; tissue-edge squares are not area corrected, and density also depends on how many cells were sampled.',
     ),
     el(
       'p',
-      'Z = (reference value − mean) / sample SD, using equally weighted eligible section-squares across all sampled sections and SD with n−1 denominator. A square at the same ML/DV coordinates in two sections is two observations. Sections with more eligible squares contribute more observations. The baseline is gene-specific and is not a healthy-control population. For mean RNA and fraction, the reference uses those values directly. For density, it uses ln(1 + density) to reduce the influence of highly dense squares. Raw density remains available and is exported separately. Z-scores are descriptive, not significance tests.',
+      'Z = (reference value − mean) / sample SD, using equally weighted eligible section-squares across all sampled sections and SD with n−1 denominator. In 2D, a square at the same ML/DV coordinates in two sections is two observations. In 3D, every cell belongs to one AP/DV/ML cube; source sections can contribute to the same cube. The reference uses all eligible observed cubes. Sections with more eligible squares contribute more observations. The baseline is gene-specific and is not a healthy-control population. For mean RNA and fraction, the reference uses those values directly. For either area or volume density, it uses ln(1 + density) to reduce the influence of highly dense squares. Raw density remains available and is exported separately. Z-scores are descriptive, not significance tests.',
     ),
     el(
       'p',
-      'Unobserved and low-count squares stay missing. No interpolation or mirroring. The reference is a 2D CCF projection. The paper reports 10 µm (0.01 mm) tissue thickness, sampled at 200 µm intervals for this animal. Thickness is not section spacing. Multiplying warped CCF area by native thickness does not verify native sampled volume; cells/mm³ also needs the native-area/registration-volume mapping. This prototype therefore reports projected mm², not inferred native mm³.',
+      'Unobserved and low-count squares stay missing. No interpolation or mirroring. The 2D reference is a CCF projection; the 3D reference is a CCF cube grid. The paper reports 10 µm (0.01 mm) tissue thickness, sampled at 200 µm intervals for this animal. Thickness is not section spacing. Multiplying warped CCF area by native thickness does not verify native sampled volume; cells/mm³ also needs the native-area/registration-volume mapping. The 2D mode reports projected mm². The 3D mode counts recorded cell centers inside CCF cubes and divides by cube volume. It reports sampled cells/CCF mm³, not native tissue density or a sampling-corrected cell census. Unobserved cubes are missing, not zero; no gaps are interpolated.',
     ),
     el(
       'p',
@@ -209,7 +221,8 @@ export function createGridAnalysis({
     referenceIndex = null,
     geneReference = null,
     geneReferenceKey = null,
-    gridSection = null;
+    gridSection = null,
+    volumeAP = null;
   const byValue = new Map(regions.map((r) => [r.value, r]));
   const button = el('button', 'Expression grid');
   button.type = 'button';
@@ -228,6 +241,7 @@ export function createGridAnalysis({
     if (!Number.isInteger(index) || index < 0 || index >= metadata.sections.length) return;
     const changed = gridSection !== index;
     gridSection = index;
+    volumeAP = sectionStats[index].sumAP / sectionStats[index].count;
     if (changed && syncSlice) onSection(index);
     render();
   }
@@ -244,10 +258,16 @@ export function createGridAnalysis({
     chooseSection(index);
     back.focus();
   };
+  slabSlider.oninput = () => {
+    volumeAP = (Number(slabSlider.value) + 0.5) * Number(size.value);
+    onAP?.(volumeAP);
+    render();
+  };
   gene.onchange = () => onGene(gene.value);
   section.onchange = () => chooseSection(Number(section.value));
   sectionSlider.oninput = () => chooseSection(Number(sectionSlider.value));
-  for (const s of [metric, scale, size, threshold, minimum, outlines]) s.onchange = () => render();
+  for (const s of [geometry, metric, scale, size, threshold, minimum, outlines])
+    s.onchange = () => render();
   function paint(v, min, max, z) {
     if (v === null) return '#393939';
     const t = Math.max(0, Math.min(1, (v - min) / (max - min || 1)));
@@ -279,6 +299,7 @@ export function createGridAnalysis({
     setup();
     status.textContent = message;
     caption.textContent = '';
+    coverageNote.textContent = '';
     baseline.textContent = '';
     coverage.textContent = '';
     picked.textContent = '';
@@ -304,12 +325,34 @@ export function createGridAnalysis({
       return clear('Select one recorded section. Sections are never pooled.');
     section.value = sectionSlider.value = String(gridSection);
     const stat = sectionStats[gridSection],
-      ap = stat.sumAP / stat.count;
+      volumeMode = geometry.value === 'volume',
+      selectedAP = volumeAP ?? stat.sumAP / stat.count,
+      apBin = volumeMode ? Math.floor(selectedAP / Number(size.value)) : null,
+      ap = volumeMode ? (apBin + 0.5) * Number(size.value) : selectedAP,
+      densityUnit = volumeMode ? 'sampled cells/CCF mm³' : 'cells/projected mm²',
+      binName = volumeMode ? 'cubes' : 'squares';
+    section.parentElement.querySelector('label').textContent = volumeMode
+      ? 'Jump to source section (AP mm)'
+      : 'Coronal section (AP mm)';
+    slabWrap.hidden = !volumeMode;
+    sectionSlider.hidden = volumeMode;
+    slabSlider.min = String(
+      Math.floor(Math.min(...sectionStats.map((s) => s.minAP)) / Number(size.value)),
+    );
+    slabSlider.max = String(
+      Math.floor(Math.max(...sectionStats.map((s) => s.maxAP)) / Number(size.value)),
+    );
+    slabSlider.value = String(apBin ?? 0);
+    metric.querySelector('option[value="density"]').textContent = volumeMode
+      ? 'Density · sampled cells/CCF mm³'
+      : labels.density;
     result = sectionGrid({
       points,
       values: context.values,
       indices: context.referenceIndices,
       section: gridSection,
+      gridMode: geometry.value,
+      apBin,
       step: Number(size.value),
       minCells: min,
       threshold: th,
@@ -318,6 +361,7 @@ export function createGridAnalysis({
     const referenceKey = [
       context.gene,
       context.referenceKey,
+      geometry.value,
       metric.value,
       size.value,
       minimum.value,
@@ -328,6 +372,7 @@ export function createGridAnalysis({
         points,
         values: context.values,
         indices: context.referenceIndices,
+        gridMode: geometry.value,
         step: Number(size.value),
         minCells: min,
         threshold: th,
@@ -336,36 +381,43 @@ export function createGridAnalysis({
       geneReferenceKey = referenceKey;
     }
     applyGridReference(result, geneReference);
-    regionCounts = gridRegionCounts(points, context.referenceIndices, gridSection, result.step);
-    if (referenceIndex !== gridSection) {
+    regionCounts = gridRegionCounts(
+      points,
+      context.referenceIndices,
+      gridSection,
+      result.step,
+      apBin,
+    );
+    if (referenceIndex !== `${geometry.value}|${ap}`) {
       reference = sectionAnatomy({
         template,
         ...anatomy,
         frame: metadata.coordinate_frame.ras_affine_from_ccf_mm,
         ap,
       });
-      referenceIndex = gridSection;
+      referenceIndex = `${geometry.value}|${ap}`;
     }
     const z = scale.value === 'z',
-      field = z ? 'z' : 'value',
-      data = result.bins.map((b) => b[field]).filter(Number.isFinite);
+      field = z ? 'z' : 'value';
     const low = z ? -3 : 0,
-      high = z ? 3 : Math.max(...data, metric.value === 'fraction' ? 1 : 0.001);
+      high = z ? 3 : Math.max(result.referenceMax || 0, metric.value === 'fraction' ? 1 : 0.001);
     legend.hidden = false;
     colorbar.style.background = z
       ? 'linear-gradient(to right,rgb(69,117,180),rgb(238,238,238),rgb(210,55,45))'
       : 'linear-gradient(to right,rgb(20,35,50),rgb(38,145,153),rgb(255,221,125))';
     legendTitle.textContent = z
-      ? 'SDs from this gene’s sampled-section mean' +
+      ? 'SDs from this gene’s sampled-grid mean' +
         (metric.value === 'density' ? ' · ln(1 + density)' : '')
-      : labels[metric.value];
+      : metric.value === 'density'
+        ? densityUnit
+        : labels[metric.value];
     ticks.replaceChildren(
       ...(z ? ['−3', '0', '+3'] : [fmt(low), fmt((low + high) / 2), fmt(high)]).map((t) =>
         el('span', t),
       ),
     );
     title.textContent = `${context.gene} · expression grid`;
-    status.textContent = `Coronal · AP ${fmt(ap)} mm (CCF origin) · ${fmt(result.cells)} measured cells · ${result.eligible} eligible squares`;
+    status.textContent = `${volumeMode ? '3D cube slab · AP ' + fmt(apBin * result.step) + '–' + fmt((apBin + 1) * result.step) : 'Coronal section · AP ' + fmt(ap)} mm (CCF origin) · ${fmt(result.cells)} measured cells · ${result.eligible} eligible ${binName}`;
     filterText.textContent = `${context.region} · ${context.cellType}. Change region/type filters in the 3D view; the same filters apply here.`;
     threshold.parentElement.hidden = metric.value === 'mean';
     const um = fmt(result.step * 1000);
@@ -374,10 +426,16 @@ export function createGridAnalysis({
         ? `average ${context.gene} log-normalized RNA`
         : metric.value === 'fraction'
           ? `fraction of cells with ${context.gene} RNA > ${fmt(th)}`
-          : `cells with ${context.gene} RNA > ${fmt(th)} per projected mm²`;
-    caption.textContent = `Each square is ${um} × ${um} µm of one coronal section. ${z ? `Red means higher ${object} than this gene’s average across sampled sections; blue means lower. White is near average. Gray means insufficient observations. Colors stop at ±3 SD; exact scores remain in the CSV.` : `Brighter squares have higher ${object}. Gray means insufficient observations.`}`;
-    baseline.textContent = `Reference: ${result.referenceCount} eligible squares across ${result.referenceSections} sampled sections, ≥${min} measured cells each; ${context.gene}, current region/type filters. Mean ${fmt(result.mean)}; sample SD ${fmt(result.sd)} · ${result.referenceTransform === 'none' ? labels[metric.value] : result.referenceTransform}.${z && !(result.sd > 0) ? ' Z-score unavailable: at least two squares and nonzero variation are required.' : ''}`;
-    coverage.textContent = `Recorded source: ${metadata.sections[gridSection]}. Registered cells span AP ${fmt(stat.minAP)}–${fmt(stat.maxAP)} mm. Only source-covered tissue is colored; unobserved anatomy remains gray. No hemisphere is mirrored or filled.`;
+          : `cells with ${context.gene} RNA > ${fmt(th)} per ${volumeMode ? 'CCF mm³' : 'projected mm²'}`;
+    const geometryCaption = volumeMode
+      ? `Each tile is the face of a ${fmt(result.step)} × ${fmt(result.step)} × ${fmt(result.step)} mm CCF cube (${fmt(result.step ** 3)} mm³). Counts include recorded cell centers in that cube across source sections.`
+      : `Each square is ${fmt(result.step)} × ${fmt(result.step)} mm (${um} × ${um} µm), an area of ${fmt(result.step ** 2)} mm² in one coronal section.`;
+    caption.textContent = `${geometryCaption} ${z ? `Red means higher ${object} than this gene’s average across sampled ${volumeMode ? 'cubes' : 'section-squares'}; blue means lower. White is near average. Colors stop at ±3 SD.` : `Brighter tiles have higher ${object}.`} Gray means insufficient observations.`;
+    coverageNote.textContent = volumeMode
+      ? 'Sampled-cell density in registered CCF volume, not total native tissue density. Unsampled gaps are not filled. Cube counts depend on section sampling, registration and metadata filtering.'
+      : 'Only source-covered tissue is colored. The gray opposite hemisphere is reference anatomy, not zero expression.';
+    baseline.textContent = `Reference: ${result.referenceCount} eligible ${binName} across ${result.referenceSections} sampled sections, ≥${min} measured cells each; ${context.gene}, current region/type filters. Mean ${fmt(result.mean)}; sample SD ${fmt(result.sd)} · ${result.referenceTransform === 'none' ? (metric.value === 'density' ? densityUnit : labels[metric.value]) : result.referenceTransform}.${z && !(result.sd > 0) ? ' Z-score unavailable: at least two squares and nonzero variation are required.' : ''}`;
+    coverage.textContent = `Navigation landmark: ${metadata.sections[gridSection]}. Registered cells span AP ${fmt(stat.minAP)}–${fmt(stat.maxAP)} mm. Only source-covered tissue is colored; unobserved anatomy remains gray. No hemisphere is mirrored or filled.`;
     picked.textContent = 'Click a square to read its regions and measurements.';
     const g = setup(),
       left = 110,
@@ -443,6 +501,25 @@ export function createGridAnalysis({
     g.fillStyle = '#eee';
     g.font = '23px Arial';
     g.fillText('Dorsal (superior)', left, 35);
+    // Calibrated in the same CCF millimeters as the bin geometry, not screen mm.
+    const barRight = left + (x1 - x0) * unit,
+      barLeft = barRight - unit;
+    g.strokeStyle = '#eee';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(barLeft, 44);
+    g.lineTo(barRight, 44);
+    g.moveTo(barLeft, 37);
+    g.lineTo(barLeft, 51);
+    g.moveTo(barRight, 37);
+    g.lineTo(barRight, 51);
+    g.stroke();
+    g.font = '20px Arial';
+    g.textAlign = 'right';
+    g.fillText(`1 mm · ${fmt(1 / result.step)} ${volumeMode ? 'cubes' : 'squares'}`, barRight, 25);
+    g.textAlign = 'left';
+    g.font = '23px Arial';
+    g.lineWidth = 1;
     g.fillText('Ventral (inferior)', left, top + (y1 - y0) * unit + 65);
     g.fillText('Left hemisphere', left, top + (y1 - y0) * unit + 100);
     g.textAlign = 'right';
@@ -484,6 +561,7 @@ export function createGridAnalysis({
     const col = Math.floor((rect.x0 + (x - rect.left) / rect.unit) / result.step),
       row = Math.floor((rect.y0 + (y - rect.top) / rect.unit) / result.step);
     const b = rect.map.get(`${col},${row}`);
+    const volumeMode = result.gridMode === 'volume';
     const counts = regionCounts.get(`${col},${row}`);
     const names = counts
       ? [...counts]
@@ -492,7 +570,7 @@ export function createGridAnalysis({
           .join('; ')
       : '';
     picked.textContent = b
-      ? `${names}. Square ML ${fmt(col * result.step)}–${fmt((col + 1) * result.step)} mm, DV ${fmt(row * result.step)}–${fmt((row + 1) * result.step)} mm: ${b.n} measured cells; ${b.positive} above ${result.threshold}; fraction ${fmt(b.fraction)}; mean RNA ${fmt(b.mean)}; density ${fmt(b.density)} cells/projected mm²; Z ${fmt(b.z)}${b.value === null ? ' · below minimum count' : ''}.`
+      ? `${names}. ${volumeMode ? 'Cube AP ' + fmt(result.apBin * result.step) + '–' + fmt((result.apBin + 1) * result.step) + ' mm; ' : ''}ML ${fmt(col * result.step)}–${fmt((col + 1) * result.step)} mm, DV ${fmt(row * result.step)}–${fmt((row + 1) * result.step)} mm: ${b.n} measured cells; ${b.positive} above ${result.threshold}; fraction ${fmt(b.fraction)}; mean RNA ${fmt(b.mean)}; density ${fmt(b.density)} ${volumeMode ? 'sampled cells/CCF mm³' : 'cells/projected mm²'}; ${volumeMode ? 'volume ' + fmt(b.volume) + ' mm³; ' + b.sourceSections.size + ' source sections; ' : ''}Z ${fmt(b.z)}${b.value === null ? ' · below minimum count' : ''}.`
       : 'No observed cells in this square (missing, not zero).';
   }
   heat.onclick = inspect;
@@ -502,8 +580,8 @@ export function createGridAnalysis({
       [
         'dataset',
         'gene',
-        'source_section',
-        'ap_mean_ccf_mm',
+        'navigation_source_section',
+        'navigation_ap_mean_ccf_mm',
         'region_filter',
         'cell_type_level',
         'cell_type_filter',
@@ -525,10 +603,16 @@ export function createGridAnalysis({
         'z_score',
         'reference_mean',
         'reference_sample_sd',
-        'reference_square_count',
+        'reference_bin_count',
         'reference_transform',
         'reference_scope',
         'source_region_counts',
+        'grid_dimensions',
+        'ccf_ap_min_mm',
+        'ccf_ap_max_mm',
+        'ccf_cube_volume_mm3',
+        'sampled_cells_per_ccf_mm3',
+        'source_section_ids',
       ],
     ];
     const stat = sectionStats[result.section];
@@ -552,7 +636,7 @@ export function createGridAnalysis({
         b.positive,
         b.fraction,
         b.mean,
-        b.density,
+        result.gridMode === 'section' ? b.density : null,
         b.value !== null,
         b.value,
         b.referenceValue,
@@ -561,8 +645,16 @@ export function createGridAnalysis({
         result.sd,
         result.referenceCount,
         result.referenceTransform,
-        'all_sampled_sections_same_gene_and_filters',
+        result.gridMode === 'volume'
+          ? 'all_observed_ccf_cubes_same_gene_and_filters'
+          : 'all_sampled_sections_same_gene_and_filters',
         JSON.stringify([...(regionCounts.get(`${b.col},${b.row}`) || [])]),
+        result.gridMode,
+        result.apBin === null ? null : result.apBin * result.step,
+        result.apBin === null ? null : (result.apBin + 1) * result.step,
+        b.volume,
+        result.gridMode === 'volume' ? b.density : null,
+        [...b.sourceSections].map((i) => metadata.sections[i]).join(';'),
       ]);
     const blob = new Blob(
         [
@@ -583,6 +675,9 @@ export function createGridAnalysis({
     button,
     setSection(index) {
       if (gridSection !== index) chooseSection(index, false);
+    },
+    get isVolume() {
+      return geometry.value === 'volume';
     },
     get isOpen() {
       return !host.hidden;

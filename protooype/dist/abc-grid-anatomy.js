@@ -32,10 +32,15 @@ export function sectionAnatomy({ template, labels, volume, frame, ap }) {
     dv1: dv(height - 0.5),
   };
 }
-export function gridRegionCounts(points, indices, section, step) {
+export function gridRegionCounts(points, indices, section, step, apBin = null) {
   const squares = new Map();
   for (const i of indices) {
-    if (points.sections[i] !== section) continue;
+    if (
+      apBin === null
+        ? points.sections[i] !== section
+        : Math.floor(points.positions[i * 3] / step) !== apBin
+    )
+      continue;
     const x = points.positions[i * 3 + 2],
       y = points.positions[i * 3 + 1];
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
