@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createGridAnalysis } from './abc-grid.js?v=area-z-1';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
 import { createCellExpression } from './mouse-cell-expression.js?v=black-1';
 import { planes, regionValues } from './mouse-annotation-utils.js';
@@ -53,6 +54,7 @@ export function createMouseCells({
     sectionStats,
     legendEntries = [],
     cellExpression,
+    gridAnalysis,
     clippingPlane = null,
     colorKind = 'category';
   const byValue = new Map(regions.map((r) => [r.value, r]));
@@ -328,6 +330,15 @@ export function createMouseCells({
           refresh();
         },
       });
+      gridAnalysis = createGridAnalysis({
+        points,
+        metadata: data,
+        onSection(index) {
+          sectionSelect.value = String(index);
+          sectionSelect.onchange();
+        },
+      });
+      toolbar.append(gridAnalysis.button);
       geneHost.replaceChildren(cellExpression.panel);
       syncModeControls();
       panel.replaceChildren(
@@ -558,6 +569,15 @@ export function createMouseCells({
     if (section !== null) summary.textContent += ' Section: ' + data.sections[section] + '.';
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
+    gridAnalysis?.update({
+      values: cellExpression.values,
+      indices: shown,
+      gene: cellExpression.gene?.symbol || '',
+      section,
+      region: selected && scope.checked ? selected.name : 'All covered regions',
+      cellType: type || 'All cell types',
+      level,
+    });
     note.textContent =
       colorKind === 'gene'
         ? 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
@@ -571,6 +591,7 @@ export function createMouseCells({
     loading.hidden = !abcActive() || loadStage === 'ready' || loadStage === 'idle';
     panel.hidden = !abcActive();
     geneHost.hidden = mode !== 'genes';
+    gridAnalysis?.setActive(mode === 'genes');
     levelLabel.hidden = mode !== 'cells';
     levelSelect.hidden = mode !== 'cells';
     panelTitle.textContent =
