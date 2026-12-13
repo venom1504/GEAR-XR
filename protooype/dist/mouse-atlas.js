@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
 import { createMouseCells } from './mouse-cells.js?v=volume-5';
-import { createCutaway } from './mouse-cutaway.js?v=coronal-only-1';
+import { createCutaway } from './mouse-cutaway.js?v=cell-depth-2';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
 import { createMouseExpression } from './mouse-expression.js?v=black-1';
@@ -730,7 +730,9 @@ async function load() {
     onFaceCut(normal) {
       const direction = new THREE.Vector3(...normal)
         .negate()
-        .add(new THREE.Vector3(0.22, 0.16, 0.22))
+        .add(
+          cells?.active ? new THREE.Vector3(0.8, 0.5, 0.65) : new THREE.Vector3(0.22, 0.16, 0.22),
+        )
         .normalize();
       const distance = camera.position.distanceTo(controls.target);
       camera.position.copy(controls.target).addScaledVector(direction, distance);

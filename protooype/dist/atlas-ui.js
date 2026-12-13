@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 let mouseModule;
-const mouse = () => (mouseModule ??= import('./mouse-atlas.js?v=volume-5'));
+const mouse = () => (mouseModule ??= import('./mouse-atlas.js?v=cell-depth-2'));
 function openAtlas(value) {
   const atlas = ['human', 'mouse'].includes(value) ? value : 'home';
   document.body.dataset.atlas = atlas;
