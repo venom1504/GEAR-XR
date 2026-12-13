@@ -123,9 +123,7 @@ function updateGeometry() {
     const included = !isolated || selectedValues.has(part.value),
       highlight = !selected || selectedValues.has(part.value);
     const color = new THREE.Color(
-      cells?.active
-        ? '#dedede'
-        : expression?.colorForRegion(byValue.get(part.value)) || byValue.get(part.value).color,
+      cells?.active ? '#bac6ca' : expression?.colorForRegion(byValue.get(part.value)) || '#bac6ca',
     );
     if (!expression?.active && selected && !highlight) color.multiplyScalar(0.6);
     if (!expression?.active && selected && highlight) color.lerp(new THREE.Color('#ffffff'), 0.28);
@@ -160,7 +158,7 @@ function updateGeometry() {
         : 'Allen CCFv3 · labeled anatomy';
   document.querySelector('.mouse-surface-caption p').textContent = cells?.active
     ? 'Recorded coronal sections: gaps and warped layers are retained. Round dots mark cell centers, not cell shapes. Gray is reference anatomy.'
-    : 'Allen CCFv3 regions · 50 µm display. Drag to rotate; +/− or Ctrl/⌘ + scroll to zoom.';
+    : 'Allen CCFv3 anatomy · neutral surface shading. Drag to rotate; +/− or Ctrl/⌘ + scroll to zoom.';
   if (outlinedRegion !== selected) {
     outlinedRegion = selected;
     selectionMask.geometry.setIndex(

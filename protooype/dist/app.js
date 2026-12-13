@@ -76,7 +76,7 @@ ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.16;
 scene.add(ring);
 grid.visible = ring.visible = false;
-const cortexColor = '#d0d0d0';
+const cortexColor = '#bac6ca';
 const palette = [
   '#739fa5',
   '#a9bac6',
@@ -339,9 +339,9 @@ function chooseRegion(p, zoom = true, fromList = false) {
   controls.autoRotate = false;
   $('rotate').setAttribute('aria-pressed', 'false');
   for (const m of parcels) {
-    m.userData.displayColor = m === p ? '#85cebd' : cortexColor;
+    m.userData.displayColor = m === p ? '#e5eaec' : cortexColor;
     m.material.color.set(m.userData.displayColor);
-    m.material.emissive.set(m === p ? '#1c5349' : '#000000');
+    m.material.emissive.set(m === p ? '#242a2d' : '#000000');
     m.material.emissiveIntensity = m === p ? 0.18 : 0;
   }
   $('regionTitle').textContent = pretty(p);
@@ -1172,7 +1172,7 @@ async function init() {
       },
       paint: (colorFor, opacity = 1) => {
         for (const p of parcels) {
-          const color = colorFor ? colorFor(p) : p === selected ? '#85cebd' : cortexColor;
+          const color = colorFor ? colorFor(p) : p === selected ? '#e5eaec' : cortexColor;
           p.userData.displayColor = color;
           p.material.color.set(color);
           p.material.emissive.set(p === selected ? color : '#000000');
