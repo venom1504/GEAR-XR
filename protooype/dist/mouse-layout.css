@@ -40,3 +40,85 @@
     min-height: 420px;
   }
 }
+
+/* Match the new analysis controls to the compact atlas toolbar. */
+#mouseCellControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#mouseCellControls > .cell-toolbar-label,
+#mouseCellControls > .cell-mode-buttons,
+#mouseCellControls > .cell-mode-help,
+#mouseCellControls > .abc-loading {
+  flex-basis: 100%;
+  margin: 0;
+}
+#mouseCellControls > .mouse-cutaway-controls {
+  display: contents;
+}
+#mouseCutawayToggle {
+  order: 10;
+}
+#mouseCellControls > .mouse-render-quality {
+  order: 11;
+}
+#abcGridOpen {
+  order: 12;
+}
+#mouseCellControls .mouse-cutaway-controls > div:not([hidden]) {
+  order: 20;
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #303030;
+}
+#mouseAtlas #mouseCutawayToggle,
+#mouseAtlas #abcGridOpen,
+#mouseAtlas .mouse-cutaway-controls button,
+#mouseAtlas .abc-grid-workspace button {
+  min-height: 32px;
+  padding: 6px 10px;
+  margin: 0;
+  border: 1px solid #3b3b3b;
+  border-radius: 0;
+  background: #000;
+  color: #dedede;
+  font:
+    400 12px/1.4 Arial,
+    Helvetica,
+    sans-serif;
+  box-shadow: none;
+}
+#mouseAtlas #mouseCutawayToggle:hover,
+#mouseAtlas #abcGridOpen:hover,
+#mouseAtlas .mouse-cutaway-controls button:hover,
+#mouseAtlas .abc-grid-workspace button:hover {
+  background: #181818;
+  border-color: #777;
+}
+#mouseAtlas #mouseCutawayToggle[aria-pressed='true'] {
+  background: #262626;
+  border-color: #999;
+}
+#mouseCellControls > .mouse-render-quality {
+  display: inline-flex;
+  gap: 8px;
+  margin: 0;
+  font:
+    400 12px/1.4 Arial,
+    Helvetica,
+    sans-serif;
+  color: #aaa;
+}
+#mouseCellControls .mouse-render-quality select {
+  min-width: 120px;
+  height: 32px;
+  padding: 5px 8px;
+  margin: 0;
+  border: 1px solid #3b3b3b;
+  background: #000;
+  color: #dedede;
+  font: inherit;
+}
