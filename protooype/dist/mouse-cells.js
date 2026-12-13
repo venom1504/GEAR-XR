@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=context-2';
+import { createGridAnalysis } from './abc-grid.js?v=independent-section-3';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
 import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
 import { planes, regionValues } from './mouse-annotation-utils.js';
@@ -343,8 +343,11 @@ export function createMouseCells({
         genes: () => cellExpression.genes,
         onGene: (symbol) => cellExpression.selectGene(symbol),
         onSection(index) {
-          sectionSelect.value = String(index);
-          sectionSelect.onchange();
+          const stat = sectionStats[index];
+          $('mousePlane').value = 'coronal';
+          $('mousePlane').dispatchEvent(new Event('change'));
+          $('mouseSlicePosition').value = Math.round(stat.sumCoronalVoxel / stat.count);
+          $('mouseSlicePosition').dispatchEvent(new Event('input'));
         },
       });
       toolbar.append(gridAnalysis.button);
@@ -359,10 +362,7 @@ export function createMouseCells({
               : best,
           0,
         );
-        if (nearest !== section) {
-          sectionSelect.value = String(nearest);
-          sectionSelect.onchange();
-        }
+        gridAnalysis.setSection(nearest);
       });
       geneHost.replaceChildren(cellExpression.panel);
       syncModeControls();
@@ -594,6 +594,8 @@ export function createMouseCells({
     if (section !== null) summary.textContent += ' Section: ' + data.sections[section] + '.';
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
+    if (mode === 'genes')
+      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} RNA · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
     const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
     if (gridReferenceKey !== referenceKey) {
       gridReferenceKey = referenceKey;

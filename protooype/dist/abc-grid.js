@@ -208,7 +208,8 @@ export function createGridAnalysis({
     reference = null,
     referenceIndex = null,
     geneReference = null,
-    geneReferenceKey = null;
+    geneReferenceKey = null,
+    gridSection = null;
   const byValue = new Map(regions.map((r) => [r.value, r]));
   const button = el('button', 'Expression grid');
   button.type = 'button';
@@ -223,20 +224,29 @@ export function createGridAnalysis({
   host.onkeydown = (e) => {
     if (e.key === 'Escape') close();
   };
+  function chooseSection(index, syncSlice = true) {
+    if (!Number.isInteger(index) || index < 0 || index >= metadata.sections.length) return;
+    const changed = gridSection !== index;
+    gridSection = index;
+    if (changed && syncSlice) onSection(index);
+    render();
+  }
   button.onclick = () => {
     host.hidden = false;
-    if (context?.section === null) {
+    // The grid has its own section selection. Never narrow the 3D cell filter.
+    let index = context?.section ?? gridSection;
+    if (index === null) {
       const counts = new Map();
-      for (const i of context.indices)
+      for (const i of context.referenceIndices)
         counts.set(points.sections[i], (counts.get(points.sections[i]) || 0) + 1);
-      onSection([...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0);
+      index = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
     }
-    render();
+    chooseSection(index);
     back.focus();
   };
   gene.onchange = () => onGene(gene.value);
-  section.onchange = () => onSection(Number(section.value));
-  sectionSlider.oninput = () => onSection(Number(sectionSlider.value));
+  section.onchange = () => chooseSection(Number(section.value));
+  sectionSlider.oninput = () => chooseSection(Number(sectionSlider.value));
   for (const s of [metric, scale, size, threshold, minimum, outlines]) s.onchange = () => render();
   function paint(v, min, max, z) {
     if (v === null) return '#393939';
@@ -290,16 +300,16 @@ export function createGridAnalysis({
     if (!Number.isInteger(min) || min < 1 || !Number.isFinite(th) || th < 0)
       return clear('Enter a positive whole-number minimum and a non-negative RNA threshold.');
     if (!context.values) return clear(`Loading ${context.gene} measured RNA…`);
-    if (context.section === null)
+    if (gridSection === null)
       return clear('Select one recorded section. Sections are never pooled.');
-    section.value = sectionSlider.value = String(context.section);
-    const stat = sectionStats[context.section],
+    section.value = sectionSlider.value = String(gridSection);
+    const stat = sectionStats[gridSection],
       ap = stat.sumAP / stat.count;
     result = sectionGrid({
       points,
       values: context.values,
-      indices: context.indices,
-      section: context.section,
+      indices: context.referenceIndices,
+      section: gridSection,
       step: Number(size.value),
       minCells: min,
       threshold: th,
@@ -326,15 +336,15 @@ export function createGridAnalysis({
       geneReferenceKey = referenceKey;
     }
     applyGridReference(result, geneReference);
-    regionCounts = gridRegionCounts(points, context.indices, context.section, result.step);
-    if (referenceIndex !== context.section) {
+    regionCounts = gridRegionCounts(points, context.referenceIndices, gridSection, result.step);
+    if (referenceIndex !== gridSection) {
       reference = sectionAnatomy({
         template,
         ...anatomy,
         frame: metadata.coordinate_frame.ras_affine_from_ccf_mm,
         ap,
       });
-      referenceIndex = context.section;
+      referenceIndex = gridSection;
     }
     const z = scale.value === 'z',
       field = z ? 'z' : 'value',
@@ -367,7 +377,7 @@ export function createGridAnalysis({
           : `cells with ${context.gene} RNA > ${fmt(th)} per projected mm²`;
     caption.textContent = `Each square is ${um} × ${um} µm of one coronal section. ${z ? `Red means higher ${object} than this gene’s average across sampled sections; blue means lower. White is near average. Gray means insufficient observations. Colors stop at ±3 SD; exact scores remain in the CSV.` : `Brighter squares have higher ${object}. Gray means insufficient observations.`}`;
     baseline.textContent = `Reference: ${result.referenceCount} eligible squares across ${result.referenceSections} sampled sections, ≥${min} measured cells each; ${context.gene}, current region/type filters. Mean ${fmt(result.mean)}; sample SD ${fmt(result.sd)} · ${result.referenceTransform === 'none' ? labels[metric.value] : result.referenceTransform}.${z && !(result.sd > 0) ? ' Z-score unavailable: at least two squares and nonzero variation are required.' : ''}`;
-    coverage.textContent = `Recorded source: ${metadata.sections[context.section]}. Registered cells span AP ${fmt(stat.minAP)}–${fmt(stat.maxAP)} mm. Only source-covered tissue is colored; unobserved anatomy remains gray. No hemisphere is mirrored or filled.`;
+    coverage.textContent = `Recorded source: ${metadata.sections[gridSection]}. Registered cells span AP ${fmt(stat.minAP)}–${fmt(stat.maxAP)} mm. Only source-covered tissue is colored; unobserved anatomy remains gray. No hemisphere is mirrored or filled.`;
     picked.textContent = 'Click a square to read its regions and measurements.';
     const g = setup(),
       left = 110,
@@ -571,6 +581,9 @@ export function createGridAnalysis({
   };
   return {
     button,
+    setSection(index) {
+      if (gridSection !== index) chooseSection(index, false);
+    },
     get isOpen() {
       return !host.hidden;
     },
