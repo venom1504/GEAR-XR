@@ -1,4 +1,9 @@
-import { sectionGrid, geneGridReference, applyGridReference } from './abc-grid-utils.js?v=volume-5';
+import { createCubeViewer } from './abc-grid-3d.js?v=rotatable-6';
+import {
+  sectionGrid,
+  geneGridReference,
+  applyGridReference,
+} from './abc-grid-utils.js?v=rotatable-6';
 import { sectionAnatomy, gridRegionCounts } from './abc-grid-anatomy.js?v=volume-5';
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
@@ -80,13 +85,17 @@ export function createGridAnalysis({
   slabLabel.htmlFor = slabSlider.id;
   slabWrap.append(slabLabel, slabSlider);
   controls.append(slabWrap);
+  const presentation = select('Display', 'abcGridDisplay', [
+    ['3d', 'Rotatable 3D cubes'],
+    ['slice', 'Flat slice map'],
+  ]);
   const metric = select('Measurement', 'abcGridMetric', Object.entries(labels));
   metric.value = 'density';
   const scale = select('Color scale', 'abcGridScale', [
     ['z', 'Gene-specific Z-score'],
     ['raw', 'Measured grid value'],
   ]);
-  scale.value = 'raw';
+  scale.value = 'z';
   const size = select('Grid spacing', 'abcGridSize', [
     ['0.2', '0.2 mm (200 µm)'],
     ['0.1', '0.1 mm (100 µm)'],
@@ -155,7 +164,12 @@ export function createGridAnalysis({
     colorbar = el('div', undefined, 'abc-grid-colorbar'),
     ticks = el('div', undefined, 'abc-grid-ticks');
   legend.append(legendTitle, colorbar, ticks);
-  figure.append(legend, heat);
+  const cubeViewer = createCubeViewer({
+    template,
+    frame: metadata.coordinate_frame.ras_affine_from_ccf_mm,
+    onPick: inspectCube,
+  });
+  figure.append(legend, heat, cubeViewer.host);
   charts.append(figure);
   const coverageNote = el(
     'p',
@@ -231,6 +245,7 @@ export function createGridAnalysis({
   button.disabled = true;
   function close() {
     host.hidden = true;
+    cubeViewer.show(false);
     button.focus();
   }
   back.onclick = close;
@@ -266,7 +281,7 @@ export function createGridAnalysis({
   gene.onchange = () => onGene(gene.value);
   section.onchange = () => chooseSection(Number(section.value));
   sectionSlider.oninput = () => chooseSection(Number(sectionSlider.value));
-  for (const s of [geometry, metric, scale, size, threshold, minimum, outlines])
+  for (const s of [geometry, presentation, metric, scale, size, threshold, minimum, outlines])
     s.onchange = () => render();
   function paint(v, min, max, z) {
     if (v === null) return '#393939';
@@ -296,6 +311,7 @@ export function createGridAnalysis({
   function clear(message) {
     result = null;
     rect = null;
+    cubeViewer.show(false);
     setup();
     status.textContent = message;
     caption.textContent = '';
@@ -326,6 +342,7 @@ export function createGridAnalysis({
     section.value = sectionSlider.value = String(gridSection);
     const stat = sectionStats[gridSection],
       volumeMode = geometry.value === 'volume',
+      spatial3D = volumeMode && presentation.value === '3d',
       selectedAP = volumeAP ?? stat.sumAP / stat.count,
       apBin = volumeMode ? Math.floor(selectedAP / Number(size.value)) : null,
       ap = volumeMode ? (apBin + 0.5) * Number(size.value) : selectedAP,
@@ -334,7 +351,9 @@ export function createGridAnalysis({
     section.parentElement.querySelector('label').textContent = volumeMode
       ? 'Jump to source section (AP mm)'
       : 'Coronal section (AP mm)';
-    slabWrap.hidden = !volumeMode;
+    presentation.parentElement.hidden = !volumeMode;
+    section.parentElement.hidden = spatial3D;
+    slabWrap.hidden = !volumeMode || spatial3D;
     sectionSlider.hidden = volumeMode;
     slabSlider.min = String(
       Math.floor(Math.min(...sectionStats.map((s) => s.minAP)) / Number(size.value)),
@@ -381,6 +400,12 @@ export function createGridAnalysis({
       geneReferenceKey = referenceKey;
     }
     applyGridReference(result, geneReference);
+    if (spatial3D) {
+      result.bins = geneReference.bins;
+      result.cells = geneReference.cells;
+      result.eligible = geneReference.count;
+      result.apBin = null;
+    }
     regionCounts = gridRegionCounts(
       points,
       context.referenceIndices,
@@ -436,7 +461,30 @@ export function createGridAnalysis({
       : 'Only source-covered tissue is colored. The gray opposite hemisphere is reference anatomy, not zero expression.';
     baseline.textContent = `Reference: ${result.referenceCount} eligible ${binName} across ${result.referenceSections} sampled sections, ≥${min} measured cells each; ${context.gene}, current region/type filters. Mean ${fmt(result.mean)}; sample SD ${fmt(result.sd)} · ${result.referenceTransform === 'none' ? (metric.value === 'density' ? densityUnit : labels[metric.value]) : result.referenceTransform}.${z && !(result.sd > 0) ? ' Z-score unavailable: at least two squares and nonzero variation are required.' : ''}`;
     coverage.textContent = `Navigation landmark: ${metadata.sections[gridSection]}. Registered cells span AP ${fmt(stat.minAP)}–${fmt(stat.maxAP)} mm. Only source-covered tissue is colored; unobserved anatomy remains gray. No hemisphere is mirrored or filled.`;
-    picked.textContent = 'Click a square to read its regions and measurements.';
+    picked.textContent = spatial3D
+      ? 'Click a 3D cube to read its region, physical bounds and measurements.'
+      : 'Click a square to read its regions and measurements.';
+    heat.hidden = spatial3D;
+    cubeViewer.show(spatial3D);
+    anatomyCaption.textContent = spatial3D
+      ? 'Gray shell: approximate Allen CCF template surface. Colored cubes occupy their 3D CCF coordinates. Colors summarize sampled RNA data; cube faces are grid boundaries, not cell shapes.'
+      : 'Gray anatomy and white outlines: Allen CCF reference at this location. Outlines provide context for warped sections; picked region names come from source cell annotations.';
+    if (spatial3D) {
+      status.textContent = `${context.gene} · ${result.eligible.toLocaleString()} eligible cubes across ${result.referenceSections} sampled sections · ${result.cells.toLocaleString()} measured cells`;
+      caption.textContent = `${result.step} × ${result.step} × ${result.step} mm cubes (${fmt(result.step ** 3)} mm³). Rotate to see depth; use Reveal interior to cut through the volume. ${z ? 'Red is above and blue below this gene’s sampled-grid average.' : 'Brighter cubes have higher ' + object + '.'}`;
+      coverage.textContent =
+        'All registered sections matching the region/type filters contribute. Unobserved or low-count cubes are omitted; no hemisphere or section gaps are filled.';
+      rect = null;
+      cubeViewer.update({
+        sourceBins: result.bins,
+        step: result.step,
+        field,
+        color: (b) => paint(b[field], low, high, z),
+        key: referenceKey + '|' + field,
+      });
+      download.disabled = !result.bins.length;
+      return;
+    }
     const g = setup(),
       left = 110,
       top = 65;
@@ -553,6 +601,14 @@ export function createGridAnalysis({
     );
     download.disabled = !result.bins.length;
   }
+  function inspectCube(b) {
+    if (!result || !b) return;
+    const names = [...b.regionCounts]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, n]) => `${byValue.get(id)?.name || id} (${n} cells)`)
+      .join('; ');
+    picked.textContent = `${names}. Cube AP ${fmt(b.layer * result.step)}–${fmt((b.layer + 1) * result.step)} mm; ML ${fmt(b.col * result.step)}–${fmt((b.col + 1) * result.step)} mm; DV ${fmt(b.row * result.step)}–${fmt((b.row + 1) * result.step)} mm. ${b.n} measured cells; ${b.positive} above ${result.threshold}; density ${fmt(b.density)} sampled cells/CCF mm³; mean RNA ${fmt(b.mean)}; fraction ${fmt(b.fraction)}; Z ${fmt(b.z)}. Volume ${fmt(b.volume)} mm³.`;
+  }
   function inspect(event) {
     if (!rect || !result) return;
     const r = heat.getBoundingClientRect(),
@@ -648,10 +704,10 @@ export function createGridAnalysis({
         result.gridMode === 'volume'
           ? 'all_observed_ccf_cubes_same_gene_and_filters'
           : 'all_sampled_sections_same_gene_and_filters',
-        JSON.stringify([...(regionCounts.get(`${b.col},${b.row}`) || [])]),
+        JSON.stringify([...b.regionCounts]),
         result.gridMode,
-        result.apBin === null ? null : result.apBin * result.step,
-        result.apBin === null ? null : (result.apBin + 1) * result.step,
+        result.gridMode === 'volume' ? b.layer * result.step : null,
+        result.gridMode === 'volume' ? (b.layer + 1) * result.step : null,
         b.volume,
         result.gridMode === 'volume' ? b.density : null,
         [...b.sourceSections].map((i) => metadata.sections[i]).join(';'),
@@ -694,7 +750,10 @@ export function createGridAnalysis({
     },
     setActive(active) {
       button.hidden = !active;
-      if (!active) host.hidden = true;
+      if (!active) {
+        host.hidden = true;
+        cubeViewer.show(false);
+      }
     },
   };
 }

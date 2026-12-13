@@ -47,6 +47,7 @@ export function sectionGrid({
         section: points.sections[i],
         layer,
         sourceSections: new Set(),
+        regionCounts: new Map(),
         col,
         row,
         n: 0,
@@ -55,6 +56,8 @@ export function sectionGrid({
       };
       b.n++;
       b.sourceSections.add(points.sections[i]);
+      if (points.regions)
+        b.regionCounts.set(points.regions[i], (b.regionCounts.get(points.regions[i]) || 0) + 1);
       b.positive += values[i] > threshold ? 1 : 0;
       b.sum += values[i];
       cells++;
@@ -109,6 +112,8 @@ export function sectionGrid({
 export function geneGridReference(options) {
   const r = sectionGrid({ ...options, section: null, apBin: null });
   return {
+    bins: r.bins,
+    cells: r.cells,
     mean: r.mean,
     sd: r.sd,
     count: r.eligible,

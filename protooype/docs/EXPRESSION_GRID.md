@@ -2,7 +2,7 @@
 
 Source: Zhuang-ABCA-2 measured MERFISH RNA, with the existing exact cell-ID join.
 
-- Default: recorded above-threshold cell centers per 0.2 × 0.2 × 0.2 mm CCF cube (0.008 mm³), with raw sampled-cell density shown. Every recorded cell contributes to one cube. This is sampled cells/CCF mm³, not native tissue density or an unbiased tissue census. The map displays a coronal slab of cube faces; AP depth traverses the observed coordinate range.
+- Default: recorded above-threshold cell centers per 0.2 × 0.2 × 0.2 mm CCF cube (0.008 mm³), with gene-specific Z colors in the rotatable 3D view; raw sampled-cell density remains selectable. Every recorded cell contributes to one cube. This is sampled cells/CCF mm³, not native tissue density or an unbiased tissue census. The map displays a coronal slab of cube faces; AP depth traverses the observed coordinate range.
 - 2D mode remains available: mean supplied log2-normalized RNA, fraction above threshold or cells/projected mm² in section-squares. Observed zeros are included; log-normalized RNA is not transcript counts. Cube/square spacing can be 0.1, 0.2, 0.5 or 1 mm. The 1 mm scale bar uses exactly the same coordinate-to-pixel scale as the bins.
 - Available measurements in either mode: fraction of measured cells above a chosen cutoff; above-cutoff recorded cells per projected mm² (2D) or CCF mm³ (3D). Zero cutoff means any positive recorded signal, not validated biological positivity.
 - Each square requires at least 10 measured cells by default. Missing and low-count squares are unavailable, never filled.
@@ -20,3 +20,9 @@ Sources:
 - Zhang et al. (2023), https://doi.org/10.1038/s41586-023-06808-9 (tissue preparation, MERFISH imaging and CCF registration).
 
 3D CSV fields include AP slab bounds, cube volume, sampled cells per CCF mm³, and the source sections contributing to each cube. The 2D density column is blank in 3D mode. Z-reference scope identifies cubes versus section-squares.
+
+## Rotatable 3D display
+
+The volume grid now defaults to a genuine 3D instanced-cube rendering of every eligible observed AP/DV/ML bin, using the same CCF-to-RAS-to-world transform as the brain. A transparent approximate template shell supplies context. Cubes use 94% of their bin side length to make neighboring faces distinguishable; measurements and exported bin volumes use the full coordinate bin. Missing and low-count bins are omitted; measured zeros remain. No interpolation or hemisphere mirroring.
+
+Drag (or arrow keys on the focused canvas) rotates; +/- zooms. Reveal interior clips from front to back. Clipping affects display only, not the measurements, baseline or full-grid CSV export. Cube selection gives its source region counts, AP/ML/DV bounds, sampled density, RNA mean, fraction and Z-score. The default Z palette and raw values use the same global gene-specific reference and legend across 3D and flat views. The previous slab map is available under Display → Flat slice map; 2D section-square analysis also remains available. Closing the grid does not change ABC source-cell section filters.
