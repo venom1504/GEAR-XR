@@ -1,0 +1,42 @@
+/* Keep every mouse control and the full canvas reachable at short/zoomed sizes. */
+@media (min-width: 851px) {
+  body[data-atlas='mouse'] #mouseAtlas {
+    min-height: 0;
+    overflow: hidden;
+  }
+  #mouseAtlas .mouse-workspace {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 4px;
+  }
+  #mouseAtlas .mouse-workspace > .mouse-view {
+    flex: 1 0 clamp(260px, calc(100dvh - 220px), 420px);
+    min-height: 260px;
+    scroll-margin-top: 8px;
+  }
+  #mouseAtlas .mouse-intro,
+  #mouseAtlas .mouse-slices {
+    min-height: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+}
+#mouseAtlas .mouse-region-header {
+  position: static;
+}
+@media (max-width: 850px) {
+  body[data-atlas='mouse'] #mouseAtlas {
+    overflow: auto;
+  }
+  #mouseAtlas .mouse-workspace {
+    overflow: visible;
+    flex-shrink: 0;
+  }
+  #mouseAtlas .mouse-workspace > .mouse-view {
+    flex: none;
+    height: 420px;
+    min-height: 420px;
+  }
+}
