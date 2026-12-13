@@ -1,3 +1,42 @@
+/* Style native panel scrollbars consistently, including Windows Chrome. */
+#mouseAtlas {
+  color-scheme: dark;
+}
+#mouseAtlas,
+#mouseAtlas * {
+  scrollbar-width: thin;
+  scrollbar-color: #555 #000;
+}
+#mouseAtlas::-webkit-scrollbar,
+#mouseAtlas *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+#mouseAtlas::-webkit-scrollbar-track,
+#mouseAtlas *::-webkit-scrollbar-track,
+#mouseAtlas::-webkit-scrollbar-corner,
+#mouseAtlas *::-webkit-scrollbar-corner {
+  background: #000;
+}
+#mouseAtlas::-webkit-scrollbar-thumb,
+#mouseAtlas *::-webkit-scrollbar-thumb {
+  background: #555;
+}
+#mouseAtlas::-webkit-scrollbar-thumb:hover,
+#mouseAtlas *::-webkit-scrollbar-thumb:hover {
+  background: #888;
+}
+#mouseAtlas::-webkit-scrollbar-button,
+#mouseAtlas *::-webkit-scrollbar-button {
+  display: none;
+}
+@media (forced-colors: active) {
+  #mouseAtlas,
+  #mouseAtlas * {
+    scrollbar-color: auto;
+  }
+}
+
 /* Keep every mouse control and the full canvas reachable at short/zoomed sizes. */
 @media (min-width: 851px) {
   body[data-atlas='mouse'] #mouseAtlas {
