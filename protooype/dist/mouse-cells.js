@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=area-z-1';
+import { createGridAnalysis } from './abc-grid.js?v=context-2';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=black-1';
+import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
 import { planes, regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
@@ -30,6 +30,7 @@ function link(text, url) {
 export function createMouseCells({
   scene,
   template,
+  anatomy,
   regions,
   expression,
   onChange,
@@ -55,6 +56,8 @@ export function createMouseCells({
     legendEntries = [],
     cellExpression,
     gridAnalysis,
+    gridReferenceIndices,
+    gridReferenceKey,
     clippingPlane = null,
     colorKind = 'category';
   const byValue = new Map(regions.map((r) => [r.value, r]));
@@ -333,12 +336,34 @@ export function createMouseCells({
       gridAnalysis = createGridAnalysis({
         points,
         metadata: data,
+        template,
+        anatomy,
+        regions,
+        sectionStats,
+        genes: () => cellExpression.genes,
+        onGene: (symbol) => cellExpression.selectGene(symbol),
         onSection(index) {
           sectionSelect.value = String(index);
           sectionSelect.onchange();
         },
       });
       toolbar.append(gridAnalysis.button);
+      $('mouseSlicePosition').addEventListener('input', () => {
+        if (!gridAnalysis.isOpen || !sectionStats) return;
+        const voxel = Number($('mouseSlicePosition').value);
+        const nearest = sectionStats.reduce(
+          (best, stat, i) =>
+            Math.abs(stat.sumCoronalVoxel / stat.count - voxel) <
+            Math.abs(sectionStats[best].sumCoronalVoxel / sectionStats[best].count - voxel)
+              ? i
+              : best,
+          0,
+        );
+        if (nearest !== section) {
+          sectionSelect.value = String(nearest);
+          sectionSelect.onchange();
+        }
+      });
       geneHost.replaceChildren(cellExpression.panel);
       syncModeControls();
       panel.replaceChildren(
@@ -569,9 +594,19 @@ export function createMouseCells({
     if (section !== null) summary.textContent += ' Section: ' + data.sections[section] + '.';
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
+    const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
+    if (gridReferenceKey !== referenceKey) {
+      gridReferenceKey = referenceKey;
+      gridReferenceIndices =
+        section === null
+          ? shown
+          : matchingCellIndices(points, data.clusters, level, type, regionSet, null);
+    }
     gridAnalysis?.update({
       values: cellExpression.values,
       indices: shown,
+      referenceIndices: gridReferenceIndices,
+      referenceKey: gridReferenceKey,
       gene: cellExpression.gene?.symbol || '',
       section,
       region: selected && scope.checked ? selected.name : 'All covered regions',

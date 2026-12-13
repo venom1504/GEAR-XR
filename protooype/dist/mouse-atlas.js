@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=area-z-1';
+import { createMouseCells } from './mouse-cells.js?v=grid-context-2';
 import { createCutaway } from './mouse-cutaway.js?v=coronal-only-1';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
@@ -702,6 +702,7 @@ async function load() {
   cells = createMouseCells({
     scene,
     template: metadata,
+    anatomy: { labels, volume },
     regions,
     expression,
     onRender: requestRender,

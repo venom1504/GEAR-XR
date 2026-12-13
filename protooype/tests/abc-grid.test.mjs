@@ -14,6 +14,8 @@ function fixture() {
     section: 0,
     step: 0.2,
     minCells: 2,
+    metric: 'density',
+    logDensity: false,
   };
 }
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -126,4 +128,50 @@ test('real ABC Met grid conserves measured cells and threshold counts without fi
   console.log(
     `Real Met: ${meta.sections[section]}, ${r.cells} cells, ${positives} above zero, ${r.eligible} eligible squares.`,
   );
+});
+
+test('default analysis is mean log RNA, including zero-valued cells', () => {
+  const f = fixture();
+  delete f.metric;
+  delete f.logDensity;
+  const r = sectionGrid(f);
+  assert.equal(r.metric, 'mean');
+  close(r.bins[0].value, 1);
+  close(r.bins[1].value, 5);
+  assert.equal(r.referenceTransform, 'none');
+});
+test('density Z uses log1p reference but retains raw density for display/export', () => {
+  const r = sectionGrid({ ...fixture(), logDensity: true });
+  const transformed = r.bins.filter((b) => b.value !== null).map((b) => Math.log1p(b.density));
+  close(r.mean, (transformed[0] + transformed[1]) / 2);
+  close(r.bins[0].density, 25);
+  close(r.bins[0].value, 25);
+  close(r.bins[0].referenceValue, Math.log1p(25));
+  close(r.bins[0].z, -Math.SQRT1_2);
+});
+
+test('gene reference spans sampled sections without pooling overlapping section squares', async () => {
+  const { geneGridReference, applyGridReference } = await import('../dist/abc-grid-utils.js');
+  const f = fixture();
+  const options = { ...f, metric: 'mean', minCells: 1 };
+  const ref = geneGridReference(options);
+  // First section has three squares (1,5,8); second has one (100).
+  assert.equal(ref.count, 4);
+  assert.equal(ref.sections, 2);
+  close(ref.mean, 28.5);
+  const a = applyGridReference(sectionGrid({ ...options, section: 0 }), ref);
+  const b = applyGridReference(sectionGrid({ ...options, section: 1 }), ref);
+  close(a.mean, b.mean);
+  close(a.sd, b.sd);
+  close(b.bins[0].z, (100 - ref.mean) / ref.sd);
+  const filtered = geneGridReference({ ...options, indices: [0, 1, 2, 3, 4] });
+  assert.equal(filtered.count, 3);
+  assert.equal(filtered.sections, 1);
+  close(filtered.mean, 14 / 3);
+  const differentGene = geneGridReference({
+    ...options,
+    values: new Float32Array([10, 10, 10, 10, 10, 10]),
+  });
+  assert.equal(differentGene.mean, 10);
+  assert.equal(differentGene.sd, 0);
 });

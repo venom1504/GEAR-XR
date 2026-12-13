@@ -8,7 +8,8 @@ export function sectionGrid({
   step = 0.2,
   minCells = 10,
   threshold = 0,
-  metric = 'density',
+  metric = 'mean',
+  logDensity = true,
 }) {
   if (
     ![0.1, 0.2, 0.5, 1].includes(step) ||
@@ -23,14 +24,22 @@ export function sectionGrid({
   let cells = 0;
   if (values)
     for (const i of indices) {
-      if (points.sections[i] !== section || !Number.isFinite(values[i])) continue;
+      if ((section !== null && points.sections[i] !== section) || !Number.isFinite(values[i]))
+        continue;
       const x = points.positions[i * 3 + 2],
         y = points.positions[i * 3 + 1];
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       const col = Math.floor(x / step),
         row = Math.floor(y / step),
-        key = `${col},${row}`;
-      const b = bins.get(key) || { col, row, n: 0, positive: 0, sum: 0 };
+        key = section === null ? `${points.sections[i]},${col},${row}` : `${col},${row}`;
+      const b = bins.get(key) || {
+        section: points.sections[i],
+        col,
+        row,
+        n: 0,
+        positive: 0,
+        sum: 0,
+      };
       b.n++;
       b.positive += values[i] > threshold ? 1 : 0;
       b.sum += values[i];
@@ -46,13 +55,20 @@ export function sectionGrid({
     b.value = b.n >= minCells ? b[metric] : null;
     b.z = null;
   }
+  for (const b of rows)
+    b.referenceValue =
+      b.value === null ? null : metric === 'density' && logDensity ? Math.log1p(b.value) : b.value;
   const eligible = rows.filter((b) => b.value !== null);
-  const mean = eligible.length ? eligible.reduce((s, b) => s + b.value, 0) / eligible.length : null;
+  const mean = eligible.length
+    ? eligible.reduce((s, b) => s + b.referenceValue, 0) / eligible.length
+    : null;
   const sd =
     eligible.length > 1
-      ? Math.sqrt(eligible.reduce((s, b) => s + (b.value - mean) ** 2, 0) / (eligible.length - 1))
+      ? Math.sqrt(
+          eligible.reduce((s, b) => s + (b.referenceValue - mean) ** 2, 0) / (eligible.length - 1),
+        )
       : null;
-  if (sd > 0) for (const b of eligible) b.z = (b.value - mean) / sd;
+  if (sd > 0) for (const b of eligible) b.z = (b.referenceValue - mean) / sd;
   return {
     bins: rows,
     cells,
@@ -64,5 +80,31 @@ export function sectionGrid({
     minCells,
     threshold,
     section,
+    referenceTransform: metric === 'density' && logDensity ? 'ln(1 + cells/projected mm²)' : 'none',
   };
+}
+
+// Each section/square remains a distinct observation; never collapse matching
+// ML/DV squares across slices into one bin.
+export function geneGridReference(options) {
+  const r = sectionGrid({ ...options, section: null });
+  return {
+    mean: r.mean,
+    sd: r.sd,
+    count: r.eligible,
+    sections: new Set(r.bins.filter((b) => b.value !== null).map((b) => b.section)).size,
+    transform: r.referenceTransform,
+  };
+}
+export function applyGridReference(result, reference) {
+  result.mean = reference.mean;
+  result.sd = reference.sd;
+  result.referenceCount = reference.count;
+  result.referenceSections = reference.sections;
+  for (const b of result.bins)
+    b.z =
+      b.value !== null && reference.sd > 0
+        ? (b.referenceValue - reference.mean) / reference.sd
+        : null;
+  return result;
 }
