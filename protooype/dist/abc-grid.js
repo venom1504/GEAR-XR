@@ -1,9 +1,10 @@
-import { createCubeViewer } from './abc-grid-3d.js?v=rotatable-6';
+import { coronalLevels, drawCoronal } from './abc-grid-series.js';
+import { createCubeViewer } from './abc-grid-3d.js?v=coronal-7';
 import {
   sectionGrid,
   geneGridReference,
   applyGridReference,
-} from './abc-grid-utils.js?v=rotatable-6';
+} from './abc-grid-utils.js?v=coronal-7';
 import { sectionAnatomy, gridRegionCounts } from './abc-grid-anatomy.js?v=volume-5';
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
@@ -87,7 +88,7 @@ export function createGridAnalysis({
   controls.append(slabWrap);
   const presentation = select('Display', 'abcGridDisplay', [
     ['3d', 'Rotatable 3D cubes'],
-    ['slice', 'Flat slice map'],
+    ['slice', 'Coronal map'],
   ]);
   const metric = select('Measurement', 'abcGridMetric', Object.entries(labels));
   metric.value = 'density';
@@ -169,7 +170,11 @@ export function createGridAnalysis({
     frame: metadata.coordinate_frame.ras_affine_from_ccf_mm,
     onPick: inspectCube,
   });
-  figure.append(legend, heat, cubeViewer.host);
+  const series = el('div', undefined, 'abc-series');
+  const levels = el('div', undefined, 'abc-levels');
+  const heading = el('div');
+  series.append(heading, levels);
+  figure.append(legend, series, heat, cubeViewer.host);
   charts.append(figure);
   const coverageNote = el(
     'p',
@@ -211,13 +216,22 @@ export function createGridAnalysis({
   paper.href = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10719103/';
   paper.target = '_blank';
   paper.rel = 'noreferrer';
-  details.append(paper);
+  const kim = el('a', 'Kim et al. (2017), Fig. 2A');
+  kim.href = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5870827/#F2';
+  kim.target = '_blank';
+  kim.rel = 'noreferrer';
+  details.append(paper, el('p', 'Coronal layout adapted from '));
+  details.lastChild.append(
+    kim,
+    '. These maps use Zhuang MERFISH RNA and the grid settings above. Kim et al. counted labeled interneurons in 100 µm diameter spheres.',
+  );
+
   main.append(
     status,
     caption,
-    coverageNote,
     charts,
     picked,
+    coverageNote,
     anatomyCaption,
     coverage,
     baseline,
@@ -293,9 +307,9 @@ export function createGridAnalysis({
           [210, 55, 45],
         ]
       : [
-          [20, 35, 50],
-          [38, 145, 153],
-          [255, 221, 125],
+          [44, 43, 132],
+          [141, 37, 117],
+          [255, 64, 36],
         ];
     const j = t <= 0.5 ? 0 : 1,
       f = j === 0 ? t * 2 : (t - 0.5) * 2;
@@ -319,7 +333,8 @@ export function createGridAnalysis({
     baseline.textContent = '';
     coverage.textContent = '';
     picked.textContent = '';
-    legend.hidden = true;
+    legend.hidden = series.hidden = true;
+    anatomyCaption.textContent = '';
     download.disabled = true;
   }
   function render() {
@@ -429,13 +444,14 @@ export function createGridAnalysis({
     legend.hidden = false;
     colorbar.style.background = z
       ? 'linear-gradient(to right,rgb(69,117,180),rgb(238,238,238),rgb(210,55,45))'
-      : 'linear-gradient(to right,rgb(20,35,50),rgb(38,145,153),rgb(255,221,125))';
+      : 'linear-gradient(to right,rgb(44,43,132),rgb(141,37,117),rgb(255,64,36))';
     legendTitle.textContent = z
       ? 'SDs from this gene’s sampled-grid mean' +
         (metric.value === 'density' ? ' · ln(1 + density)' : '')
       : metric.value === 'density'
         ? densityUnit
         : labels[metric.value];
+    legendTitle.textContent = context.gene + ' · ' + legendTitle.textContent;
     ticks.replaceChildren(
       ...(z ? ['−3', '0', '+3'] : [fmt(low), fmt((low + high) / 2), fmt(high)]).map((t) =>
         el('span', t),
@@ -455,7 +471,7 @@ export function createGridAnalysis({
     const geometryCaption = volumeMode
       ? `Each tile is the face of a ${fmt(result.step)} × ${fmt(result.step)} × ${fmt(result.step)} mm CCF cube (${fmt(result.step ** 3)} mm³). Counts include recorded cell centers in that cube across source sections.`
       : `Each square is ${fmt(result.step)} × ${fmt(result.step)} mm (${um} × ${um} µm), an area of ${fmt(result.step ** 2)} mm² in one coronal section.`;
-    caption.textContent = `${geometryCaption} ${z ? `Red means higher ${object} than this gene’s average across sampled ${volumeMode ? 'cubes' : 'section-squares'}; blue means lower. White is near average. Colors stop at ±3 SD.` : `Brighter tiles have higher ${object}.`} Gray means insufficient observations.`;
+    caption.textContent = `${geometryCaption} ${z ? `Red means higher ${object} than this gene’s average across sampled ${volumeMode ? 'cubes' : 'section-squares'}; blue means lower. White is near average. Colors stop at ±3 SD.` : `Red tiles have higher ${object}.`} Gray shows reference tissue or insufficient data.`;
     coverageNote.textContent = volumeMode
       ? 'Sampled-cell density in registered CCF volume, not total native tissue density. Unsampled gaps are not filled. Cube counts depend on section sampling, registration and metadata filtering.'
       : 'Only source-covered tissue is colored. The gray opposite hemisphere is reference anatomy, not zero expression.';
@@ -464,14 +480,61 @@ export function createGridAnalysis({
     picked.textContent = spatial3D
       ? 'Click a 3D cube to read its region, physical bounds and measurements.'
       : 'Click a square to read its regions and measurements.';
+    series.hidden = false;
+    const planes = coronalLevels(geneReference.bins, (layer) =>
+      volumeMode
+        ? (layer + 0.5) * result.step
+        : sectionStats[layer].sumAP / sectionStats[layer].count,
+    );
+    heading.textContent = planes.length
+      ? 'Anterior → posterior · ' +
+        (volumeMode ? 'slab centers' : 'section means') +
+        ' in CCF mm · select to enlarge'
+      : 'No bins meet the minimum cell count.';
+    levels.replaceChildren();
+    for (const plane of planes) {
+      const tile = el('button');
+      tile.type = 'button';
+      const preview = el('canvas');
+      const ref = sectionAnatomy({
+        template,
+        ...anatomy,
+        frame: metadata.coordinate_frame.ras_affine_from_ccf_mm,
+        ap: plane.ap,
+      });
+      drawCoronal(
+        preview,
+        ref,
+        plane.bins,
+        result.step,
+        (b) => paint(b[field], low, high, z),
+        outlines.checked,
+      );
+      tile.append(preview, el('span', 'AP ' + fmt(plane.ap)));
+      tile.setAttribute('aria-label', 'Enlarge coronal map at AP ' + fmt(plane.ap) + ' mm');
+      if (!spatial3D && plane.layer === (volumeMode ? apBin : gridSection))
+        tile.setAttribute('aria-current', 'true');
+      tile.onclick = () => {
+        if (volumeMode) {
+          presentation.value = 'slice';
+          volumeAP = plane.ap;
+          onAP?.(volumeAP);
+          render();
+        } else chooseSection(plane.layer);
+        heat.tabIndex = -1;
+        heat.focus({ preventScroll: true });
+        heat.scrollIntoView({ block: 'nearest' });
+      };
+      levels.append(tile);
+    }
     heat.hidden = spatial3D;
     cubeViewer.show(spatial3D);
     anatomyCaption.textContent = spatial3D
-      ? 'Gray shell: approximate Allen CCF template surface. Colored cubes occupy their 3D CCF coordinates. Colors summarize sampled RNA data; cube faces are grid boundaries, not cell shapes.'
+      ? 'Coronal previews show sampled cubes over gray CCF anatomy. Gray shell: approximate Allen CCF template surface. Colored cubes occupy their 3D CCF coordinates. Colors summarize sampled RNA data; cube faces are grid boundaries, not cell shapes.'
       : 'Gray anatomy and white outlines: Allen CCF reference at this location. Outlines provide context for warped sections; picked region names come from source cell annotations.';
     if (spatial3D) {
       status.textContent = `${context.gene} · ${result.eligible.toLocaleString()} eligible cubes across ${result.referenceSections} sampled sections · ${result.cells.toLocaleString()} measured cells`;
-      caption.textContent = `${result.step} × ${result.step} × ${result.step} mm cubes (${fmt(result.step ** 3)} mm³). Rotate to see depth; use Reveal interior to cut through the volume. ${z ? 'Red is above and blue below this gene’s sampled-grid average.' : 'Brighter cubes have higher ' + object + '.'}`;
+      caption.textContent = `${result.step} × ${result.step} × ${result.step} mm cubes (${fmt(result.step ** 3)} mm³). Rotate to see depth; use Reveal interior to cut through the volume. ${z ? 'Red is above and blue below this gene’s sampled-grid average.' : 'Red cubes have higher ' + object + '.'}`;
       coverage.textContent =
         'All registered sections matching the region/type filters contribute. Unobserved or low-count cubes are omitted; no hemisphere or section gaps are filled.';
       rect = null;

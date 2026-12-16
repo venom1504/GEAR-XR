@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=rotatable-6';
+import { createGridAnalysis } from './abc-grid.js?v=coronal-7';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
 import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
 import { planes, regionValues } from './mouse-annotation-utils.js';
