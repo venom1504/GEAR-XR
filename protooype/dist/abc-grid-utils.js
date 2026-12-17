@@ -113,6 +113,11 @@ export function geneGridReference(options) {
   const r = sectionGrid({ ...options, section: null, apBin: null });
   return {
     bins: r.bins,
+    gridMode: r.gridMode,
+    step: r.step,
+    threshold: r.threshold,
+    minCells: r.minCells,
+    metric: r.metric,
     cells: r.cells,
     mean: r.mean,
     sd: r.sd,
@@ -135,4 +140,24 @@ export function applyGridReference(result, reference) {
         ? (b.referenceValue - reference.mean) / reference.sd
         : null;
   return result;
+}
+
+// A 2D view selects a recorded section after computing its all-section baseline.
+// A 3D view keeps every sampled CCF cube. Never project cubes into a heatmap.
+export function gridView(ref, section) {
+  const volume = ref.gridMode === 'volume';
+  if (volume ? section !== null : !Number.isInteger(section))
+    throw Error('Grid dimension mismatch');
+  const bins = volume ? ref.bins : ref.bins.filter((b) => b.layer === section);
+  return {
+    ...ref,
+    section,
+    bins,
+    cells: volume ? ref.cells : bins.reduce((n, b) => n + b.n, 0),
+    eligible: volume ? ref.count : bins.filter((b) => b.value !== null).length,
+    referenceCount: ref.count,
+    referenceMax: ref.max,
+    referenceSections: ref.sections,
+    referenceTransform: ref.transform,
+  };
 }

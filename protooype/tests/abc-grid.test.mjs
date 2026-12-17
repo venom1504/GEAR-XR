@@ -243,3 +243,33 @@ test('volume gene reference spans observed cubes without filling unobserved spac
   const missing = sectionGrid({ ...options, apBin: 2 });
   assert.equal(missing.bins.length, 0);
 });
+
+test('heatmaps separate recorded sections while volume combines their cells by location', async () => {
+  const { geneGridReference, gridView } = await import('../dist/abc-grid-utils.js');
+  const input = {
+    points: {
+      positions: [0.01, 0.01, 0.01, 0.02, 0.01, 0.01, 0.03, 0.01, 0.01],
+      sections: [0, 1, 1],
+    },
+    values: [1, 1, 1],
+    indices: [0, 1, 2],
+    threshold: 0,
+    minCells: 1,
+    step: 0.2,
+    metric: 'density',
+  };
+  const sections = geneGridReference({ ...input, gridMode: 'section' });
+  const cubes = geneGridReference({ ...input, gridMode: 'volume' });
+  const a = gridView(sections, 0),
+    b = gridView(sections, 1),
+    c = gridView(cubes, null);
+  close(a.bins[0].density, 25);
+  close(b.bins[0].density, 50);
+  close(c.bins[0].density, 375);
+  assert.equal(a.referenceCount, 2);
+  assert.equal(a.mean, b.mean);
+  assert.equal(c.referenceCount, 1);
+  assert.equal(a.bins[0].volume, null);
+  assert.throws(() => gridView(cubes, 1));
+  assert.throws(() => gridView(sections, null));
+});

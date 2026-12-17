@@ -31,6 +31,31 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
       console.log(msg.slice(0, 95));
       assert.match(msg, /1,035,684 cell centers displayed/);
     }
+    async function checkCsv(volume) {
+      const [download] = await Promise.all([
+        p.waitForEvent('download'),
+        p.getByText('Download grid values (CSV)', { exact: true }).click(),
+      ]);
+      const data = require('node:fs')
+        .readFileSync(await download.path(), 'utf8')
+        .trim()
+        .split('\n');
+      const parse = (line) => line.slice(1, -1).split('","');
+      const cols = parse(data.shift());
+      const density = cols.indexOf(
+        volume ? 'sampled_cells_per_ccf_mm3' : 'cells_per_projected_mm2',
+      );
+      const positive = cols.indexOf('cells_above_threshold');
+      const dimension = cols.indexOf(volume ? 'ccf_cube_volume_mm3' : 'projected_area_mm2');
+      assert(density >= 0 && dimension >= 0 && positive >= 0 && data.length);
+      assert(!cols.includes(volume ? 'cells_per_projected_mm2' : 'sampled_cells_per_ccf_mm3'));
+      for (const line of data) {
+        const row = parse(line);
+        assert(Math.abs(Number(row[dimension]) - (volume ? 0.008 : 0.04)) < 1e-9);
+        assert(Math.abs(row[positive] / row[dimension] - row[density]) < 1e-6);
+      }
+      console.log('Verified CSV', cols[density], data.length);
+    }
     await whole();
     await click('#abcGridOpen');
     const tiles = loc('.abc-levels button');
@@ -45,6 +70,8 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
     await viewSwitch.click();
     await cube.waitFor();
     assert.equal(await loc('.abc-grid-jumps button').count(), 1);
+    await checkCsv(true);
+    await loc('.abc-grid-workspace').evaluate((el) => (el.scrollTop = 0));
     const cut = loc('.abc-grid-volume input[type="range"]');
     await cut.press('End');
     await click('.abc-grid-volume-tools button');
@@ -61,8 +88,10 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
     assert.equal(await loc('.abc-levels [aria-current]').count(), 1);
     await select('#abcGridScale', 'raw');
     console.log(await loc('.abc-grid-legend').innerText());
-    await click('.abc-grid-advanced summary');
-    await select('#abcGridSample', 'section');
+    assert.equal(await loc('#abcGridSample,#abcGridSlab').count(), 0);
+    assert.match(await loc('.abc-grid-legend').innerText(), /mm²/);
+    assert.doesNotMatch(await loc('.abc-grid-workspace').innerText(), /mm³/);
+    await checkCsv(false);
     await tiles.first().click();
     assert.equal(await loc('.abc-levels [aria-current]').count(), 1);
     await select('#abcGridScale', 'z');

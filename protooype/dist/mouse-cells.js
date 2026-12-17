@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=view-10';
+import { createGridAnalysis } from './abc-grid.js?v=units-11';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
 import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
 import { planes, regionValues } from './mouse-annotation-utils.js';
@@ -343,17 +343,6 @@ export function createMouseCells({
         sectionStats,
         genes: () => cellExpression.genes,
         onGene: (symbol) => cellExpression.selectGene(symbol),
-        onAP(ap) {
-          const ras =
-            data.coordinate_frame.ras_affine_from_ccf_mm[1][0] * ap +
-            data.coordinate_frame.ras_affine_from_ccf_mm[1][3];
-          const a = template.preview_affine_ras_mm;
-          $('mouseSlicePosition').value = Math.max(
-            0,
-            Math.min(template.preview_dimensions[1] - 1, Math.round((ras - a[1][3]) / a[1][1])),
-          );
-          $('mouseSlicePosition').dispatchEvent(new Event('input'));
-        },
         onSection(index) {
           const stat = sectionStats[index];
           $('mousePlane').value = 'coronal';
