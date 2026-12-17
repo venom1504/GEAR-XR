@@ -119,14 +119,15 @@ export function createCutaway({
     if ((material.clippingPlanes?.length || 0) !== next.length) material.needsUpdate = true;
     material.clippingPlanes = next;
   }
-  toggle.onclick = () => {
-    enabled = !enabled;
+  function setEnabled(next) {
+    enabled = next;
     fields.hidden = !enabled;
     toggle.textContent = enabled ? 'Close cutaway' : 'Explore inside brain';
     toggle.setAttribute('aria-pressed', String(enabled));
     onChange();
     if (enabled) onFaceCut(clip.normal.toArray());
-  };
+  }
+  toggle.onclick = () => setEnabled(!enabled);
   position.oninput = () => {
     sourcePosition.value = String(cutIndex(Number(position.value), Number(position.max), keepHigh));
     sourcePosition.dispatchEvent(new Event('input'));
@@ -199,6 +200,9 @@ export function createCutaway({
   }
   return {
     update,
+    close() {
+      if (enabled) setEnabled(false);
+    },
     get enabled() {
       return enabled;
     },

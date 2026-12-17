@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=coronal-7';
+import { createGridAnalysis } from './abc-grid.js?v=maps-8';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
 import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
 import { planes, regionValues } from './mouse-annotation-utils.js';
@@ -35,6 +35,8 @@ export function createMouseCells({
   expression,
   onChange,
   onRender = onChange,
+  resetView,
+  onEnterABC,
 }) {
   let data,
     points,
@@ -341,6 +343,7 @@ export function createMouseCells({
         regions,
         sectionStats,
         genes: () => cellExpression.genes,
+        resetView,
         onGene: (symbol) => cellExpression.selectGene(symbol),
         onAP(ap) {
           const ras =
@@ -652,6 +655,7 @@ export function createMouseCells({
   }
   async function setMode(next) {
     const request = ++modeRequest;
+    const wasABC = abcActive();
     mode = next;
     colorKind = mode === 'genes' ? 'gene' : 'category';
     lastColorLevel = null;
@@ -687,6 +691,7 @@ export function createMouseCells({
       geneHost.parentElement.scrollTop = 0;
       if (window.innerWidth <= 850) geneHost.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
+    if (abcActive() && !wasABC) onEnterABC();
     onChange();
     if (!abcActive()) return;
     try {
@@ -735,6 +740,16 @@ export function createMouseCells({
       return contextToggle.checked;
     },
     setMode,
+    // The atlas clears its region immediately afterwards, triggering a single refresh.
+    clearFilters() {
+      type = null;
+      section = null;
+      sectionSelect.value = 'all';
+      search.value = '';
+      picked.hidden = true;
+      contextToggle.checked = true;
+      gridAnalysis?.resetLocation();
+    },
     setRegion(region) {
       selected = region;
       scope.disabled = !region;

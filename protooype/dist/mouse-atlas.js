@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=coronal-7';
-import { createCutaway } from './mouse-cutaway.js?v=cell-depth-2';
+import { createMouseCells } from './mouse-cells.js?v=maps-8';
+import { createCutaway } from './mouse-cutaway.js?v=maps-8';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
 import { createMouseExpression } from './mouse-expression.js?v=black-1';
@@ -105,9 +105,12 @@ function fit(box) {
 }
 function reset() {
   if (!mesh) return;
-  isolated = false;
-  updateGeometry();
-  if (cutaway) drawSlice();
+  cutaway?.close();
+  cells?.clearFilters();
+  $('mouseRegionSearch').value = '';
+  browseAll = false;
+  delete selectedSlices.coronal;
+  selectRegion(null, null, true);
   fit(mesh.geometry.boundingBox);
 }
 function updateGeometry() {
@@ -224,7 +227,7 @@ function showRegionInfo(message) {
     );
   }
 }
-function selectRegion(region, voxel = null) {
+function selectRegion(region, voxel = null, clearing = false) {
   selected = region;
   selectedValues = region ? regionValues(region) : new Set();
   point = voxel || region?.representative_voxel || null;
@@ -232,7 +235,9 @@ function selectRegion(region, voxel = null) {
   if (point)
     for (const [name, view] of Object.entries(planes)) selectedSlices[name] = point[view.axis];
   showRegionInfo(
-    region ? null : 'The clicked point is background or has no annotation in this sampled volume.',
+    region || clearing
+      ? null
+      : 'The clicked point is background or has no annotation in this sampled volume.',
   );
   expression?.setRegion(region);
   cells?.setRegion(region);
@@ -706,6 +711,15 @@ async function load() {
     regions,
     expression,
     onRender: requestRender,
+    resetView: reset,
+    onEnterABC() {
+      if (!selected && !cutaway?.enabled) return;
+      cutaway?.close();
+      delete selectedSlices.coronal;
+      $('mouseRegionSearch').value = '';
+      selectRegion(null, null, true);
+      fit(mesh.geometry.boundingBox);
+    },
     onChange({ dataOnly = false } = {}) {
       if (!dataOnly) {
         applyMouseResolution();
