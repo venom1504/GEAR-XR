@@ -86,7 +86,12 @@ export function createCubeViewer({ template, frame, onPick }) {
     controls.update();
     request();
   }
-  button('Reset 3D view', reset);
+  button('Reset grid', () => {
+    cut.value = '0';
+    if (selected) selected.visible = false;
+    applyCut();
+    reset();
+  });
   button('+', () => {
     if (camera) {
       camera.position.sub(controls.target).multiplyScalar(0.8).add(controls.target);
@@ -292,7 +297,7 @@ export function createCubeViewer({ template, frame, onPick }) {
         request();
       } catch (e) {
         info.textContent =
-          '3D view unavailable: ' + e.message + '. Select the flat slice view to continue.';
+          '3D view unavailable: ' + e.message + '. Choose a coronal preview to open a 2D heatmap.';
       }
     },
   };

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=maps-8';
-import { createCutaway } from './mouse-cutaway.js?v=maps-8';
+import { createMouseCells } from './mouse-cells.js?v=grid-9';
+import { createCutaway } from './mouse-cutaway.js?v=grid-9';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
 import { createMouseExpression } from './mouse-expression.js?v=black-1';
@@ -711,7 +711,6 @@ async function load() {
     regions,
     expression,
     onRender: requestRender,
-    resetView: reset,
     onEnterABC() {
       if (!selected && !cutaway?.enabled) return;
       cutaway?.close();

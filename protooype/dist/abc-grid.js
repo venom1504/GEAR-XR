@@ -1,5 +1,6 @@
-import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=maps-8';
-import { sectionGrid, geneGridReference, applyGridReference } from './abc-grid-utils.js?v=maps-8';
+import { createCubeViewer } from './abc-grid-3d.js?v=grid-9';
+import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=grid-9';
+import { sectionGrid, geneGridReference, applyGridReference } from './abc-grid-utils.js?v=grid-9';
 import { sectionAnatomy } from './abc-grid-anatomy.js?v=volume-5';
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
@@ -27,21 +28,24 @@ export function createGridAnalysis({
   onGene,
   onSection,
   onAP,
-  resetView,
 }) {
   const host = el('section', undefined, 'abc-grid-workspace');
   host.hidden = true;
   host.setAttribute('aria-label', 'ABC expression grid analysis');
   const sidebar = el('div', undefined, 'abc-grid-sidebar');
   const main = el('div', undefined, 'abc-grid-main');
-  const back = el('button', 'Back to 3D cells');
+  const back = el('button', 'Back to ABC cells');
   back.type = 'button';
-  const whole = el('button', 'Reset 3D view');
-  whole.type = 'button';
-  whole.title = 'Return to the whole brain and clear filters';
-  whole.onclick = () => {
-    close();
-    resetView();
+  let spatial3D = true;
+  const gridLink = el('button', 'Show full 3D grid');
+  gridLink.id = 'abcGridVolume';
+  gridLink.type = 'button';
+  gridLink.onclick = () => {
+    spatial3D = true;
+    geometry.value = 'volume';
+    render();
+    host.scrollTop = 0;
+    cubeViewer.host.querySelector('canvas')?.focus({ preventScroll: true });
   };
   const title = el('h2', 'Expression grid');
   const controls = el('div', undefined, 'abc-grid-controls');
@@ -148,7 +152,7 @@ export function createGridAnalysis({
   const filterText = el('p', undefined, 'abc-grid-small');
   const referenceNote = el(
     'p',
-    'Measured values show the selected quantity in its own units. Z-scores show how far each square is above or below this gene’s average across all sampled levels, in standard deviations.',
+    'Measured values show the selected quantity in its own units. Z-scores show how far each value is above or below this gene’s average across all sampled levels, in standard deviations.',
     'abc-grid-small',
   );
   scale.parentElement.append(referenceNote);
@@ -157,7 +161,7 @@ export function createGridAnalysis({
   source.target = '_blank';
   source.rel = 'noreferrer';
   const jumps = el('div', undefined, 'abc-grid-jumps');
-  jumps.append(back, whole);
+  jumps.append(back);
   sidebar.append(jumps, title, controls, advanced, filterText, source);
   const status = el('p');
   status.setAttribute('role', 'status');
@@ -178,11 +182,16 @@ export function createGridAnalysis({
   const sparse = el('span');
   key.append(gray, sparse);
   legend.append(key);
+  const cubeViewer = createCubeViewer({
+    template,
+    frame: metadata.coordinate_frame.ras_affine_from_ccf_mm,
+    onPick: inspectCube,
+  });
   const series = el('div', undefined, 'abc-series');
   const levels = el('div', undefined, 'abc-levels');
   const heading = el('div');
-  series.append(heading, levels);
-  figure.append(legend, series, heat);
+  series.append(gridLink, heading, levels);
+  figure.append(legend, series, heat, cubeViewer.host);
   charts.append(figure);
   const coverageNote = el(
     'p',
@@ -271,7 +280,7 @@ export function createGridAnalysis({
   }
   function close() {
     host.hidden = true;
-
+    cubeViewer.show(false);
     button.focus();
   }
   back.onclick = close;
@@ -283,11 +292,14 @@ export function createGridAnalysis({
     const changed = gridSection !== index;
     gridSection = index;
     volumeAP = sectionStats[index].sumAP / sectionStats[index].count;
-    if (changed && syncSlice) onSection(index);
+    if (changed && syncSlice && !spatial3D) onSection(index);
     render();
   }
   button.onclick = () => {
     host.hidden = false;
+    spatial3D = true;
+    geometry.value = 'volume';
+    host.scrollTop = 0;
     // The grid has its own section selection. Never narrow the 3D cell filter.
     let index = context?.section ?? gridSection;
     if (index === null) {
@@ -304,7 +316,7 @@ export function createGridAnalysis({
   slabSlider.oninput = () => chooseSlab((Number(slabSlider.value) + 0.5) * Number(size.value));
   function chooseSlab(ap) {
     volumeAP = ap;
-    onAP?.(ap);
+    if (!spatial3D) onAP?.(ap);
     render();
   }
   gene.onchange = () => onGene(gene.value);
@@ -350,7 +362,8 @@ export function createGridAnalysis({
   function clear(message) {
     result = null;
     rect = null;
-
+    cubeViewer.show(false);
+    heat.hidden = true;
     setup();
     status.textContent = message;
     caption.textContent = '';
@@ -387,8 +400,13 @@ export function createGridAnalysis({
       ap = volumeMode ? (apBin + 0.5) * Number(size.value) : selectedAP,
       densityUnit = volumeMode ? 'sampled cells/CCF mm³' : 'cells/projected mm²',
       binName = volumeMode ? 'cubes' : 'squares';
+    gridLink.hidden = spatial3D;
+    geometry.parentElement.hidden = spatial3D;
+    key.hidden = spatial3D;
+    heat.hidden = spatial3D;
+    if (!spatial3D) cubeViewer.show(false);
     section.parentElement.hidden = volumeMode;
-    slabWrap.hidden = !volumeMode;
+    slabWrap.hidden = spatial3D || !volumeMode;
     slabLabel.textContent = 'Coronal position · AP ' + fmt(ap) + ' mm';
     slabSlider.min = String(
       Math.floor(Math.min(...sectionStats.map((s) => s.minAP)) / Number(size.value)),
@@ -435,6 +453,12 @@ export function createGridAnalysis({
       geneReferenceKey = referenceKey;
     }
     applyGridReference(result, geneReference);
+    if (spatial3D) {
+      result.bins = geneReference.bins;
+      result.cells = geneReference.cells;
+      result.eligible = geneReference.count;
+      result.apBin = null;
+    }
     if (referenceIndex !== `${geometry.value}|${ap}`) {
       reference = sectionAnatomy({
         template,
@@ -536,9 +560,10 @@ export function createGridAnalysis({
       );
       tile.append(preview, el('span', 'AP ' + fmt(plane.ap)));
       tile.setAttribute('aria-label', 'Enlarge coronal map at AP ' + fmt(plane.ap) + ' mm');
-      if (plane.layer === (volumeMode ? apBin : gridSection))
+      if (!spatial3D && plane.layer === (volumeMode ? apBin : gridSection))
         tile.setAttribute('aria-current', 'true');
       tile.onclick = () => {
+        spatial3D = false;
         if (volumeMode) chooseSlab(plane.ap);
         else chooseSection(plane.layer);
         heat.tabIndex = -1;
@@ -546,6 +571,34 @@ export function createGridAnalysis({
         heat.scrollIntoView({ block: 'nearest' });
       };
       levels.append(tile);
+    }
+    if (spatial3D) {
+      rect = null;
+      status.textContent =
+        context.gene +
+        ' · ' +
+        fmt(result.eligible) +
+        ' eligible cubes across ' +
+        result.referenceSections +
+        ' sections · ' +
+        fmt(result.cells) +
+        ' measured cells';
+      if (!noScore)
+        caption.textContent =
+          um + ' µm cubes · ' + object + '. Choose a coronal preview to inspect a 2D heatmap.';
+      coverageNote.textContent =
+        'The gray outline shows reference anatomy. Only sampled cubes meeting the minimum cell count are shown.';
+      anatomyCaption.textContent = '';
+      picked.textContent = 'Click a cube to inspect its regions and measurements.';
+      cubeViewer.update({
+        sourceBins: result.bins,
+        step: result.step,
+        field,
+        color: (b) => paint(b[field], low, high, z),
+        key: referenceKey + '|' + field,
+      });
+      download.disabled = !result.bins.length;
+      return;
     }
     anatomyCaption.textContent = outlines.checked
       ? 'White outlines show Allen reference regions. Region names come from the recorded cells.'
@@ -674,6 +727,14 @@ export function createGridAnalysis({
     );
     download.disabled = !result.bins.length;
   }
+  function inspectCube(b) {
+    if (!result || !b) return;
+    const names = [...b.regionCounts]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, n]) => `${byValue.get(id)?.name || id} (${n} cells)`)
+      .join('; ');
+    picked.textContent = `${names}. Cube AP ${fmt(b.layer * result.step)}–${fmt((b.layer + 1) * result.step)} mm; ML ${fmt(b.col * result.step)}–${fmt((b.col + 1) * result.step)} mm; DV ${fmt(b.row * result.step)}–${fmt((b.row + 1) * result.step)} mm. ${b.n} measured cells; ${b.positive} above ${result.threshold}; density ${fmt(b.density)} sampled cells/CCF mm³; mean RNA ${fmt(b.mean)}; fraction ${fmt(b.fraction)}; Z ${fmt(b.z)}. Volume ${fmt(b.volume)} mm³.`;
+  }
   function inspect(event) {
     if (!rect || !result) return;
     const r = heat.getBoundingClientRect(),
@@ -798,8 +859,9 @@ export function createGridAnalysis({
       url = URL.createObjectURL(blob),
       a = el('a');
     a.href = url;
-    const location =
-      result.gridMode === 'volume'
+    const location = spatial3D
+      ? 'full-volume'
+      : result.gridMode === 'volume'
         ? 'AP-' + (result.apBin * result.step).toFixed(2)
         : metadata.sections[result.section];
     a.download = `ABC-${context.gene}-${location}-grid.csv`;
@@ -832,6 +894,7 @@ export function createGridAnalysis({
       button.hidden = !active;
       if (!active) {
         host.hidden = true;
+        cubeViewer.show(false);
       }
     },
   };

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=maps-8';
+import { createGridAnalysis } from './abc-grid.js?v=grid-9';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
 import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
 import { planes, regionValues } from './mouse-annotation-utils.js';
@@ -35,7 +35,6 @@ export function createMouseCells({
   expression,
   onChange,
   onRender = onChange,
-  resetView,
   onEnterABC,
 }) {
   let data,
@@ -343,7 +342,6 @@ export function createMouseCells({
         regions,
         sectionStats,
         genes: () => cellExpression.genes,
-        resetView,
         onGene: (symbol) => cellExpression.selectGene(symbol),
         onAP(ap) {
           const ras =

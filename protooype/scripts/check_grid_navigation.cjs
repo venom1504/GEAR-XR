@@ -36,10 +36,20 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
     const tiles = loc('.abc-levels button');
     await tiles.nth(4).waitFor();
     console.log(await tiles.allTextContents());
+    const cube = loc('.abc-grid-volume canvas');
+    await cube.waitFor();
+    assert.equal(await loc('.abc-grid-jumps button').count(), 1);
+    const cut = loc('.abc-grid-volume input[type="range"]');
+    await cut.press('End');
+    await click('.abc-grid-volume-tools button');
+    assert.equal(await cut.inputValue(), '0');
+    if (process.env.GEAR_SCREENSHOT) await p.screenshot({ path: '/tmp/grid-rotatable.png' });
+    await tiles.nth(2).click();
+    assert(await cube.isHidden());
     if (process.env.GEAR_SCREENSHOT) await p.screenshot({ path: process.env.GEAR_SCREENSHOT });
     const map = await loc('.abc-grid-charts figure > canvas').boundingBox();
     assert(map.y + map.height <= 810, 'Heatmap fits laptop screen');
-    assert.equal(await loc('#abcGridDisplay,#abcGridGeometry,.abc-grid-volume').count(), 0);
+    assert.equal(await loc('#abcGridDisplay,#abcGridGeometry').count(), 0);
     await tiles.nth(2).click();
     assert(await loc('.abc-grid-charts figure > canvas').isVisible());
     assert.equal(await loc('.abc-levels [aria-current]').count(), 1);
@@ -54,7 +64,13 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
     await p.waitForFunction(() =>
       document.querySelector('.abc-grid-legend').textContent.includes('Slc17a7'),
     );
-    await click('.abc-grid-jumps button:last-child');
+    await click('#abcGridVolume');
+    await cube.waitFor();
+    assert(await loc('.abc-grid-charts figure > canvas').isHidden());
+    assert.match(await loc('.abc-grid-main > p').first().innerText(), /1,035,684 measured cells/);
+    await tiles.last().click();
+    assert(await cube.isHidden());
+    await click('.abc-grid-jumps button');
     await whole();
     assert.equal(await loc('#mouseCellGene').inputValue(), 'Slc17a7');
     await click('#mouseRegionList button');
