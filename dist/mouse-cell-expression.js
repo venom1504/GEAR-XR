@@ -176,6 +176,13 @@ export function createCellExpression({ cellMetadata, onChange }) {
     panel,
     palette,
     css,
+    get genes() {
+      return metadata?.genes || [];
+    },
+    selectGene(symbol) {
+      const next = metadata?.genes.find((g) => g.symbol === symbol);
+      if (next) return loadGene(next);
+    },
     get enabled() {
       return enabled;
     },

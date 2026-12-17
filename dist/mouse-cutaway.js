@@ -66,6 +66,19 @@ export function createCutaway({
   faceButton.type = 'button';
   faceButton.id = 'mouseFaceCut';
   fields.append(faceButton);
+  const referenceLabel = el('label', 'Show anatomy slice in 3D');
+  referenceLabel.className = 'mouse-cut-reference';
+  const referenceToggle = el('input');
+  referenceToggle.type = 'checkbox';
+  referenceToggle.id = 'mouseCutReference';
+  referenceLabel.htmlFor = referenceToggle.id;
+  referenceLabel.prepend(referenceToggle);
+  fields.append(referenceLabel);
+  const referenceChoices = { abc: false, anatomy: true };
+  referenceToggle.onchange = () => {
+    referenceChoices[cells?.active ? 'abc' : 'anatomy'] = referenceToggle.checked;
+    onChange();
+  };
   const readout = el('p');
   readout.setAttribute('role', 'status');
   fields.append(readout, note);
@@ -106,14 +119,15 @@ export function createCutaway({
     if ((material.clippingPlanes?.length || 0) !== next.length) material.needsUpdate = true;
     material.clippingPlanes = next;
   }
-  toggle.onclick = () => {
-    enabled = !enabled;
+  function setEnabled(next) {
+    enabled = next;
     fields.hidden = !enabled;
     toggle.textContent = enabled ? 'Close cutaway' : 'Explore inside brain';
     toggle.setAttribute('aria-pressed', String(enabled));
     onChange();
     if (enabled) onFaceCut(clip.normal.toArray());
-  };
+  }
+  toggle.onclick = () => setEnabled(!enabled);
   position.oninput = () => {
     sourcePosition.value = String(cutIndex(Number(position.value), Number(position.max), keepHigh));
     sourcePosition.dispatchEvent(new Event('input'));
@@ -155,7 +169,14 @@ export function createCutaway({
     clipping(mesh.material);
     clipping(selectionMask.material);
     cells?.setClippingPlane(enabled ? clip : null);
-    face.visible = enabled;
+    const abc = !!cells?.active;
+    referenceToggle.checked = referenceChoices[abc ? 'abc' : 'anatomy'];
+    face.material.opacity = abc ? 0.18 : 1;
+    face.material.depthWrite = !abc;
+    note.textContent = abc
+      ? 'Drag to rotate the recorded 3D cell centers. The cut removes cells on one side; cells on the kept side retain their measured positions. The optional transparent anatomy slice is a flat reference, not expression. The separate slice viewer remains available.'
+      : 'Move the cut, then click the exposed anatomy face to identify a deeper region. Cortical layers are under the selected region. Cutaway changes visibility, not source measurements or counts.';
+    face.visible = enabled && referenceToggle.checked;
     if (!enabled) return;
     const attr = geometry.attributes.position;
     spec.corners.forEach((p, i) => attr.setXYZ(i, ...p));
@@ -171,7 +192,7 @@ export function createCutaway({
     ctx.drawImage(canvas, 0, 0);
     const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const labeledPixels = maskCutPixels(image, labels, shape, name, index, includeLabel);
-    face.visible = labeledPixels > 0;
+    face.visible = referenceToggle.checked && labeledPixels > 0;
     ctx.putImageData(image, 0, 0);
     texture.needsUpdate = true;
     readout.textContent = `${name} slice ${index + 1}/${shape[view.axis]} · removing from ${names[name][keepHigh ? 0 : 1]}, keeping ${names[name][keepHigh ? 1 : 0]}.${labeledPixels ? '' : ' No labeled tissue intersects this cut.'}`;
@@ -179,6 +200,9 @@ export function createCutaway({
   }
   return {
     update,
+    close() {
+      if (enabled) setEnabled(false);
+    },
     get enabled() {
       return enabled;
     },

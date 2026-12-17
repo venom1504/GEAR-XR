@@ -1,0 +1,446 @@
+.abc-grid-workspace {
+  background: #000;
+  color: #eee;
+  padding: 20px;
+  font:
+    14px/1.5 Arial,
+    sans-serif;
+  text-align: left;
+}
+.abc-grid-workspace[hidden],
+#abcGridOpen[hidden] {
+  display: none;
+}
+.abc-grid-workspace h2 {
+  margin: 16px 0 8px;
+  font-size: 21px;
+}
+.abc-grid-workspace p {
+  margin: 10px 0;
+  line-height: 1.5;
+  color: #ccc;
+}
+.abc-grid-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.abc-grid-controls label {
+  display: block;
+  margin-bottom: 4px;
+  color: #ddd;
+}
+.abc-grid-controls select,
+.abc-grid-controls input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  background: #111;
+  color: #eee;
+  border: 1px solid #666;
+  border-radius: 0;
+  padding: 8px;
+}
+.abc-grid-workspace button,
+#abcGridOpen {
+  font: inherit;
+  padding: 8px 12px;
+  background: #171717;
+  color: #eee;
+  border: 1px solid #888;
+  border-radius: 0;
+  cursor: pointer;
+}
+#abcGridOpen {
+  margin: 8px 0;
+}
+.abc-grid-workspace button:disabled,
+#abcGridOpen:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.abc-grid-colorbar {
+  height: 14px;
+  width: 100%;
+  border: 1px solid #666;
+}
+.abc-grid-workspace .abc-grid-legend {
+  font-size: 12px;
+}
+.abc-grid-charts figure {
+  margin: 20px 0;
+}
+.abc-grid-charts figcaption {
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+.abc-grid-charts canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #333;
+}
+.abc-grid-workspace details {
+  margin: 20px 0;
+  border-top: 1px solid #444;
+  padding-top: 12px;
+}
+.abc-grid-workspace a {
+  color: #b8d4e6;
+}
+@media (max-width: 600px) {
+  .abc-grid-controls {
+    grid-template-columns: 1fr;
+  }
+  .abc-grid-workspace {
+    padding: 12px;
+  }
+}
+#mouseAtlas .abc-grid-controls > div {
+  margin: 0;
+  padding: 0;
+}
+#mouseAtlas .abc-grid-controls label {
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+#mouseAtlas .abc-grid-controls select,
+#mouseAtlas .abc-grid-controls input {
+  margin: 0;
+  padding: 6px;
+  height: 34px;
+  font-size: 12px;
+}
+#mouseAtlas .abc-grid-workspace .abc-grid-advanced {
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+.abc-grid-jumps {
+  display: flex;
+  gap: 8px;
+}
+.abc-grid-controls {
+  gap: 8px;
+  margin: 10px 0;
+}
+
+/* A dedicated analysis workspace: settings and the map stay visible together. */
+#mouseAtlas > .abc-grid-workspace {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 24px;
+  padding: 16px 24px;
+  overflow: clip;
+}
+#mouseAtlas > .abc-grid-workspace[hidden] {
+  display: none;
+}
+/* Keep the view switch outside the scrolling chart and data panel. */
+.abc-grid-body {
+  display: contents;
+}
+.abc-grid-sidebar {
+  grid-area: 1 / 1 / 3 / 2;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #000;
+  padding-right: 8px;
+}
+.abc-grid-main {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#mouseAtlas .abc-grid-sidebar .abc-grid-controls {
+  grid-template-columns: 1fr;
+}
+#mouseAtlas .abc-grid-workspace .abc-grid-small {
+  font-size: 12px;
+  color: #aaa;
+}
+.abc-grid-charts figure {
+  margin: 10px 0;
+}
+.abc-grid-legend {
+  max-width: 420px;
+  margin: 0 auto 8px;
+}
+.abc-grid-ticks {
+  display: flex;
+  justify-content: space-between;
+}
+#mouseAtlas .abc-grid-workspace .abc-grid-caption {
+  color: #eee;
+  font-size: 14px;
+}
+#mouseAtlas .abc-grid-controls input[type='range'] {
+  padding: 0;
+}
+.abc-grid-picked {
+  border: 1px solid #444;
+  padding: 10px;
+}
+@media (max-width: 850px) {
+  #mouseAtlas > .abc-grid-workspace {
+    position: fixed;
+    grid-template-columns: 200px minmax(0, 1fr);
+    inset: 0;
+    padding: 12px;
+    column-gap: 12px;
+  }
+}
+@media (max-width: 600px) {
+  #mouseAtlas > .abc-grid-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .abc-grid-body {
+    display: block;
+    position: relative;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .abc-grid-sidebar,
+  .abc-grid-main {
+    overflow: visible;
+  }
+  #mouseAtlas .abc-grid-sidebar .abc-grid-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Analysis uses the atlas area at full-window height, without competing legends. */
+#mouseAtlas:has(> .abc-grid-workspace:not([hidden])) {
+  inset: 0;
+  z-index: 100;
+}
+#mouseAtlas .abc-grid-charts canvas {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: clamp(240px, calc(100dvh - 250px), 700px);
+  margin: 0 auto;
+}
+.abc-series {
+  font-size: 12px;
+  color: #bbb;
+  margin: 10px 0 14px;
+}
+.abc-levels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 5px;
+}
+#mouseAtlas .abc-levels button {
+  padding: 3px;
+  background: #000;
+  border: 1px solid #333;
+  font: 12px Arial;
+  color: #ddd;
+  min-width: 0;
+}
+#mouseAtlas .abc-levels button:is(:hover, :focus-visible, [aria-current]) {
+  border-color: #eee;
+  color: white;
+}
+#mouseAtlas .abc-levels canvas {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  border: none;
+}
+@media (max-width: 800px) {
+  .abc-levels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+#mouseAtlas .abc-grid-jumps {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#mouseAtlas .abc-grid-jumps button {
+  padding: 6px 7px;
+}
+#mouseAtlas .abc-grid-controls > div[hidden],
+.abc-coverage-key [hidden] {
+  display: none;
+}
+.abc-coverage-key {
+  display: flex;
+  justify-content: center;
+  gap: 4px 18px;
+  flex-wrap: wrap;
+  color: #ccc;
+  margin: 6px 0;
+}
+.abc-coverage-key span::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+  background: #555;
+  border: 1px solid #888;
+  margin-right: 6px;
+}
+.abc-coverage-key span + span::before {
+  background: repeating-linear-gradient(135deg, #242424 0 4px, #989898 4px 5px);
+}
+#mouseAtlas .abc-grid-controls label:has(input[type='checkbox']) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#mouseAtlas .abc-grid-controls input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+}
+
+@media (min-width: 960px) {
+  #mouseAtlas .abc-grid-charts figure {
+    display: grid;
+    grid-template-columns: clamp(110px, 18%, 185px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 16px;
+    align-items: start;
+  }
+  .abc-series {
+    grid-area: 1/1/3/2;
+    margin: 0;
+  }
+  .abc-levels {
+    grid-template-columns: 1fr;
+  }
+  #mouseAtlas .abc-levels canvas {
+    width: auto;
+    max-height: clamp(46px, calc(20dvh - 72px), 115px);
+  }
+  #mouseAtlas .abc-grid-legend {
+    width: 100%;
+  }
+  #mouseAtlas .abc-grid-charts figure > canvas {
+    max-height: clamp(265px, calc(100dvh - 245px), 800px);
+  }
+}
+#mouseAtlas .abc-levels button[aria-current] {
+  background: #191919;
+  border-color: #ddd;
+}
+#mouseAtlas .abc-grid-advanced summary {
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#mouseAtlas .abc-grid-charts canvas[hidden],
+.abc-grid-volume[hidden] {
+  display: none;
+}
+.abc-grid-volume-canvas {
+  width: 100%;
+  height: clamp(280px, calc(100dvh - 350px), 640px);
+  min-height: 280px;
+  border: 1px solid #333;
+}
+#mouseAtlas .abc-grid-volume-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  touch-action: none;
+  border: 0;
+}
+.abc-grid-volume-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.abc-grid-volume-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.abc-grid-volume-tools input[type='range'] {
+  width: 120px;
+}
+.abc-grid-volume-tools span {
+  font-size: 12px;
+  color: #bbb;
+}
+.abc-grid-volume-tools input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  margin: 0;
+}
+.abc-grid-volume-tools label {
+  white-space: nowrap;
+}
+
+#mouseAtlas .abc-coverage-key[hidden] {
+  display: none;
+}
+.abc-grid-view-header {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 4px 0 8px;
+  background: #000;
+  border-bottom: 1px solid #333;
+}
+#mouseAtlas .abc-grid-view-header p {
+  margin: 0;
+  font-size: 13px;
+}
+.abc-grid-switch {
+  display: flex;
+  flex: none;
+}
+#mouseAtlas .abc-grid-switch button {
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid #919191;
+  color: white;
+  min-height: 36px;
+  padding: 6px 16px;
+  white-space: nowrap;
+}
+#mouseAtlas .abc-grid-view-header .abc-grid-switch button[aria-pressed='true'] {
+  color: #000;
+  background: #eee;
+  border-color: #eee;
+}
+#mouseAtlas .abc-grid-switch button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+@media (max-width: 950px) {
+  .abc-grid-view-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.abc-grid-volume {
+  min-width: 0;
+}
+#mouseAtlas .abc-grid-volume-canvas {
+  height: clamp(280px, calc(100dvh - 345px), 665px);
+}
+@media (min-width: 960px) {
+  #mouseAtlas .abc-levels canvas {
+    max-height: clamp(42px, calc(20dvh - 80px), 115px);
+  }
+}

@@ -45,11 +45,11 @@ renderer.domElement.addEventListener(
   },
   { capture: true, passive: true },
 );
-scene.add(new THREE.HemisphereLight(0xffffff, 0x353535, 2.0));
+scene.add(new THREE.HemisphereLight(0xc6eeff, 0x30413a, 2.0));
 const key = new THREE.DirectionalLight(0xffffff, 3.1);
 key.position.set(3, 5, 4);
 scene.add(key);
-const rim = new THREE.DirectionalLight(0xffffff, 2);
+const rim = new THREE.DirectionalLight(0x67c6ce, 2);
 rim.position.set(-3, 2, -3);
 scene.add(rim);
 const brain = new THREE.Group(),
@@ -76,7 +76,7 @@ ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.16;
 scene.add(ring);
 grid.visible = ring.visible = false;
-const cortexColor = '#d0d0d0';
+const cortexColor = '#a4b6c0';
 const palette = [
   '#739fa5',
   '#a9bac6',

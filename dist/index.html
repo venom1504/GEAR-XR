@@ -10,12 +10,14 @@
     />
     <link rel="stylesheet" href="style.css?v=full-prototype-1" />
     <link rel="stylesheet" href="atlas.css?v=full-prototype-1" />
-    <link rel="stylesheet" href="research-ui.css?v=full-prototype-1" />
+    <link rel="stylesheet" href="research-ui.css?v=original-look-1" />
     <link rel="stylesheet" href="human-data.css?v=full-prototype-1" />
     <link rel="stylesheet" href="phone-notice.css?v=full-prototype-1" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="stylesheet" href="site-ui.css?v=full-prototype-1" />
-    <link rel="stylesheet" href="mouse-cutaway.css?v=cut-fix-1" />
+    <link rel="stylesheet" href="mouse-cutaway.css?v=grid-9" />
+    <link rel="stylesheet" href="abc-grid.css?v=grid-toolbar-12" />
+    <link rel="stylesheet" href="mouse-layout.css?v=scrollbars-3" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -344,7 +346,7 @@
           >
         </div>
       </div>
-      <div class="mouse-workspace">
+      <div class="mouse-workspace" tabindex="0" role="region" aria-label="Mouse brain workspace">
         <section
           id="mouseCellControls"
           class="mouse-cell-controls"
@@ -358,7 +360,11 @@
               <button id="mouseIsolate" aria-pressed="false" disabled>Isolate region</button
               ><button id="mouseZoomIn" aria-label="Zoom in">+</button
               ><button id="mouseZoomOut" aria-label="Zoom out">−</button
-              ><button id="mouseReset">Reset view</button
+              ><button
+                id="mouseReset"
+                title="Show the whole brain and clear cuts, selections and cell filters"
+              >
+                Reset 3D view</button
               ><button id="mouseRotate" aria-pressed="false">Auto rotate</button>
             </div>
           </div>
@@ -498,7 +504,7 @@
     </dialog>
     <script type="module" src="site-ui.js?v=full-prototype-1"></script>
     <script type="module" src="phone-notice.js?v=full-prototype-1"></script>
-    <script type="module" src="app.js?v=full-prototype-1"></script>
-    <script type="module" src="atlas-ui.js?v=coronal-only-1"></script>
+    <script type="module" src="app.js?v=original-look-1"></script>
+    <script type="module" src="atlas-ui.js?v=scale-copy-13"></script>
   </body>
 </html>

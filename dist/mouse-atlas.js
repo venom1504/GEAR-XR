@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=no-grid-1';
-import { createCutaway } from './mouse-cutaway.js?v=coronal-only-1';
+import { createMouseCells } from './mouse-cells.js?v=scale-copy-13';
+import { createCutaway } from './mouse-cutaway.js?v=grid-9';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
 import { createMouseExpression } from './mouse-expression.js?v=black-1';
@@ -105,9 +105,12 @@ function fit(box) {
 }
 function reset() {
   if (!mesh) return;
-  isolated = false;
-  updateGeometry();
-  if (cutaway) drawSlice();
+  cutaway?.close();
+  cells?.clearFilters();
+  $('mouseRegionSearch').value = '';
+  browseAll = false;
+  delete selectedSlices.coronal;
+  selectRegion(null, null, true);
   fit(mesh.geometry.boundingBox);
 }
 function updateGeometry() {
@@ -160,7 +163,7 @@ function updateGeometry() {
         : 'Allen CCFv3 · labeled anatomy';
   document.querySelector('.mouse-surface-caption p').textContent = cells?.active
     ? 'Recorded coronal sections: gaps and warped layers are retained. Round dots mark cell centers, not cell shapes. Gray is reference anatomy.'
-    : 'Allen CCFv3 regions · 50 µm display. Drag to rotate; +/− or Ctrl/⌘ + scroll to zoom.';
+    : 'Allen CCFv3 anatomical region colors. Drag to rotate; +/− or Ctrl/⌘ + scroll to zoom.';
   if (outlinedRegion !== selected) {
     outlinedRegion = selected;
     selectionMask.geometry.setIndex(
@@ -224,7 +227,7 @@ function showRegionInfo(message) {
     );
   }
 }
-function selectRegion(region, voxel = null) {
+function selectRegion(region, voxel = null, clearing = false) {
   selected = region;
   selectedValues = region ? regionValues(region) : new Set();
   point = voxel || region?.representative_voxel || null;
@@ -232,7 +235,9 @@ function selectRegion(region, voxel = null) {
   if (point)
     for (const [name, view] of Object.entries(planes)) selectedSlices[name] = point[view.axis];
   showRegionInfo(
-    region ? null : 'The clicked point is background or has no annotation in this sampled volume.',
+    region || clearing
+      ? null
+      : 'The clicked point is background or has no annotation in this sampled volume.',
   );
   expression?.setRegion(region);
   cells?.setRegion(region);
@@ -557,11 +562,11 @@ async function load() {
   geometry.computeBoundingBox();
   scene = new THREE.Scene();
   scene.background = new THREE.Color('#000000');
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x353535, 2));
+  scene.add(new THREE.HemisphereLight(0xdbf5ef, 0x223c45, 2));
   const key = new THREE.DirectionalLight(0xffffff, 2.1);
   key.position.set(3, 5, 4);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.2);
+  const rim = new THREE.DirectionalLight(0x87c8d6, 1.2);
   rim.position.set(-3, 1, -2);
   scene.add(rim);
   mesh = new THREE.Mesh(
@@ -702,9 +707,18 @@ async function load() {
   cells = createMouseCells({
     scene,
     template: metadata,
+    anatomy: { labels, volume },
     regions,
     expression,
     onRender: requestRender,
+    onEnterABC() {
+      if (!selected && !cutaway?.enabled) return;
+      cutaway?.close();
+      delete selectedSlices.coronal;
+      $('mouseRegionSearch').value = '';
+      selectRegion(null, null, true);
+      fit(mesh.geometry.boundingBox);
+    },
     onChange({ dataOnly = false } = {}) {
       if (!dataOnly) {
         applyMouseResolution();
@@ -729,7 +743,9 @@ async function load() {
     onFaceCut(normal) {
       const direction = new THREE.Vector3(...normal)
         .negate()
-        .add(new THREE.Vector3(0.22, 0.16, 0.22))
+        .add(
+          cells?.active ? new THREE.Vector3(0.8, 0.5, 0.65) : new THREE.Vector3(0.22, 0.16, 0.22),
+        )
         .normalize();
       const distance = camera.position.distanceTo(controls.target);
       camera.position.copy(controls.target).addScaledVector(direction, distance);

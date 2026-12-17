@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { createGridAnalysis } from './abc-grid.js?v=scale-copy-13';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=black-1';
+import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
 import { planes, regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
@@ -29,10 +30,12 @@ function link(text, url) {
 export function createMouseCells({
   scene,
   template,
+  anatomy,
   regions,
   expression,
   onChange,
   onRender = onChange,
+  onEnterABC,
 }) {
   let data,
     points,
@@ -53,6 +56,9 @@ export function createMouseCells({
     sectionStats,
     legendEntries = [],
     cellExpression,
+    gridAnalysis,
+    gridReferenceIndices,
+    gridReferenceKey,
     clippingPlane = null,
     colorKind = 'category';
   const byValue = new Map(regions.map((r) => [r.value, r]));
@@ -328,6 +334,37 @@ export function createMouseCells({
           refresh();
         },
       });
+      gridAnalysis = createGridAnalysis({
+        points,
+        metadata: data,
+        template,
+        anatomy,
+        regions,
+        sectionStats,
+        genes: () => cellExpression.genes,
+        onGene: (symbol) => cellExpression.selectGene(symbol),
+        onSection(index) {
+          const stat = sectionStats[index];
+          $('mousePlane').value = 'coronal';
+          $('mousePlane').dispatchEvent(new Event('change'));
+          $('mouseSlicePosition').value = Math.round(stat.sumCoronalVoxel / stat.count);
+          $('mouseSlicePosition').dispatchEvent(new Event('input'));
+        },
+      });
+      toolbar.append(gridAnalysis.button);
+      $('mouseSlicePosition').addEventListener('input', () => {
+        if (!gridAnalysis.isOpen || gridAnalysis.isVolume || !sectionStats) return;
+        const voxel = Number($('mouseSlicePosition').value);
+        const nearest = sectionStats.reduce(
+          (best, stat, i) =>
+            Math.abs(stat.sumCoronalVoxel / stat.count - voxel) <
+            Math.abs(sectionStats[best].sumCoronalVoxel / sectionStats[best].count - voxel)
+              ? i
+              : best,
+          0,
+        );
+        gridAnalysis.setSection(nearest);
+      });
       geneHost.replaceChildren(cellExpression.panel);
       syncModeControls();
       panel.replaceChildren(
@@ -558,6 +595,27 @@ export function createMouseCells({
     if (section !== null) summary.textContent += ' Section: ' + data.sections[section] + '.';
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
+    if (mode === 'genes')
+      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} RNA · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
+    const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
+    if (gridReferenceKey !== referenceKey) {
+      gridReferenceKey = referenceKey;
+      gridReferenceIndices =
+        section === null
+          ? shown
+          : matchingCellIndices(points, data.clusters, level, type, regionSet, null);
+    }
+    gridAnalysis?.update({
+      values: cellExpression.values,
+      indices: shown,
+      referenceIndices: gridReferenceIndices,
+      referenceKey: gridReferenceKey,
+      gene: cellExpression.gene?.symbol || '',
+      section,
+      region: selected && scope.checked ? selected.name : 'All covered regions',
+      cellType: type || 'All cell types',
+      level,
+    });
     note.textContent =
       colorKind === 'gene'
         ? 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
@@ -571,6 +629,7 @@ export function createMouseCells({
     loading.hidden = !abcActive() || loadStage === 'ready' || loadStage === 'idle';
     panel.hidden = !abcActive();
     geneHost.hidden = mode !== 'genes';
+    gridAnalysis?.setActive(mode === 'genes');
     levelLabel.hidden = mode !== 'cells';
     levelSelect.hidden = mode !== 'cells';
     panelTitle.textContent =
@@ -583,6 +642,7 @@ export function createMouseCells({
   }
   async function setMode(next) {
     const request = ++modeRequest;
+    const wasABC = abcActive();
     mode = next;
     colorKind = mode === 'genes' ? 'gene' : 'category';
     lastColorLevel = null;
@@ -618,6 +678,7 @@ export function createMouseCells({
       geneHost.parentElement.scrollTop = 0;
       if (window.innerWidth <= 850) geneHost.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
+    if (abcActive() && !wasABC) onEnterABC();
     onChange();
     if (!abcActive()) return;
     try {
@@ -666,6 +727,16 @@ export function createMouseCells({
       return contextToggle.checked;
     },
     setMode,
+    // The atlas clears its region immediately afterwards, triggering a single refresh.
+    clearFilters() {
+      type = null;
+      section = null;
+      sectionSelect.value = 'all';
+      search.value = '';
+      picked.hidden = true;
+      contextToggle.checked = true;
+      gridAnalysis?.resetLocation();
+    },
     setRegion(region) {
       selected = region;
       scope.disabled = !region;
