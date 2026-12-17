@@ -1,8 +1,4 @@
 .abc-grid-workspace {
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  overflow: auto;
   background: #000;
   color: #eee;
   padding: 20px;
@@ -140,24 +136,29 @@
   z-index: 15;
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 24px;
   padding: 16px 24px;
-  overflow: auto;
-  align-items: start;
+  overflow: clip;
 }
 #mouseAtlas > .abc-grid-workspace[hidden] {
   display: none;
 }
+/* Keep the view switch outside the scrolling chart and data panel. */
+.abc-grid-body {
+  display: contents;
+}
 .abc-grid-sidebar {
-  position: sticky;
-  top: 0;
-  max-height: 100%;
+  grid-area: 1 / 1 / 3 / 2;
   overflow: auto;
+  overscroll-behavior: contain;
   background: #000;
   padding-right: 8px;
 }
 .abc-grid-main {
   min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 #mouseAtlas .abc-grid-sidebar .abc-grid-controls {
   grid-template-columns: 1fr;
@@ -194,15 +195,21 @@
     grid-template-columns: 200px minmax(0, 1fr);
     inset: 0;
     padding: 12px;
-    gap: 12px;
+    column-gap: 12px;
   }
 }
 @media (max-width: 600px) {
   #mouseAtlas > .abc-grid-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .abc-grid-sidebar {
-    position: static;
+  .abc-grid-body {
+    display: block;
+    position: relative;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .abc-grid-sidebar,
+  .abc-grid-main {
     overflow: visible;
   }
   #mouseAtlas .abc-grid-sidebar .abc-grid-controls {
@@ -390,9 +397,6 @@
   display: flex;
   align-items: center;
   gap: 6px 16px;
-  position: sticky;
-  top: 0;
-  z-index: 2;
   padding: 4px 0 8px;
   background: #000;
   border-bottom: 1px solid #333;
@@ -414,7 +418,7 @@
   padding: 6px 16px;
   white-space: nowrap;
 }
-#mouseAtlas .abc-grid-switch button[aria-pressed='true'] {
+#mouseAtlas .abc-grid-view-header .abc-grid-switch button[aria-pressed='true'] {
   color: #000;
   background: #eee;
   border-color: #eee;

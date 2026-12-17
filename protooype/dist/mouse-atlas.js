@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=units-11';
+import { createMouseCells } from './mouse-cells.js?v=grid-toolbar-12';
 import { createCutaway } from './mouse-cutaway.js?v=grid-9';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';

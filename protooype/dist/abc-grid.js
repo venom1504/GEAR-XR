@@ -31,6 +31,7 @@ export function createGridAnalysis({
   const host = el('section', undefined, 'abc-grid-workspace');
   host.hidden = true;
   host.setAttribute('aria-label', 'ABC expression grid analysis');
+  const body = el('div', undefined, 'abc-grid-body');
   const sidebar = el('div', undefined, 'abc-grid-sidebar');
   const main = el('div', undefined, 'abc-grid-main');
   const back = el('button', 'Back to ABC cells');
@@ -51,7 +52,9 @@ export function createGridAnalysis({
       if (!volume) onSection(gridSection);
       render();
     }
-    main.scrollIntoView({ block: 'start' });
+    main.scrollTop = 0;
+    // On phones the controls and chart share a scroll area below the view switch.
+    if (body.clientHeight) body.scrollTop = main.offsetTop;
   }
   gridLink.onclick = () => changeView(true);
   mapLink.onclick = () => changeView(false);
@@ -233,7 +236,6 @@ export function createGridAnalysis({
   const viewHeader = el('div', undefined, 'abc-grid-view-header');
   viewHeader.append(switcher, status);
   main.append(
-    viewHeader,
     caption,
     charts,
     picked,
@@ -244,7 +246,8 @@ export function createGridAnalysis({
     download,
     details,
   );
-  host.append(sidebar, main);
+  body.append(sidebar, main);
+  host.append(viewHeader, body);
   document.getElementById('mouseAtlas').append(host);
   let context = null,
     result = null,
@@ -265,7 +268,7 @@ export function createGridAnalysis({
   function resetLocation() {
     gridSection = null;
 
-    host.scrollTop = 0;
+    body.scrollTop = main.scrollTop = sidebar.scrollTop = 0;
   }
   function close() {
     host.hidden = true;
@@ -285,7 +288,7 @@ export function createGridAnalysis({
   button.onclick = () => {
     host.hidden = false;
     spatial3D = true;
-    host.scrollTop = 0;
+    body.scrollTop = main.scrollTop = sidebar.scrollTop = 0;
     // The grid has its own section selection. Never narrow the 3D cell filter.
     let index = context?.section ?? gridSection;
     if (index === null) {
