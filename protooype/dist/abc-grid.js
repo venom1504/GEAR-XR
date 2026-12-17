@@ -144,10 +144,15 @@ export function createGridAnalysis({
   const filterText = el('p', undefined, 'abc-grid-small');
   const referenceNote = el(
     'p',
-    'Measured values show the selected quantity in its own units. Z-scores show how far each value is above or below this gene’s average across all sampled levels, in standard deviations.',
+    'Gene-specific Z-score shows how many standard deviations a value falls above or below this gene’s average across sampled sections.',
     'abc-grid-small',
   );
-  scale.parentElement.append(referenceNote);
+  const measuredNote = el(
+    'p',
+    'Measured grid value shows the selected measurement in its original units.',
+    'abc-grid-small',
+  );
+  scale.parentElement.append(referenceNote, measuredNote);
   const source = el('a', 'Allen dataset and sampling');
   source.href = metadata.source_url;
   source.target = '_blank';
