@@ -37,16 +37,27 @@ export function createGridAnalysis({
   const back = el('button', 'Back to ABC cells');
   back.type = 'button';
   let spatial3D = true;
-  const gridLink = el('button', 'Show full 3D grid');
+  const switcher = el('div', undefined, 'abc-grid-switch');
+  switcher.setAttribute('role', 'group');
+  switcher.setAttribute('aria-label', 'Expression grid view');
+  const gridLink = el('button', '3D grid'),
+    mapLink = el('button', '2D heatmaps');
   gridLink.id = 'abcGridVolume';
-  gridLink.type = 'button';
-  gridLink.onclick = () => {
-    spatial3D = true;
-    geometry.value = 'volume';
-    render();
-    host.scrollTop = 0;
-    cubeViewer.host.querySelector('canvas')?.focus({ preventScroll: true });
-  };
+  mapLink.id = 'abcGridMaps';
+  gridLink.type = mapLink.type = 'button';
+  switcher.append(gridLink, mapLink);
+  let mapSample = 'volume';
+  function changeView(volume) {
+    if (spatial3D !== volume) {
+      if (volume) mapSample = geometry.value;
+      spatial3D = volume;
+      geometry.value = volume ? 'volume' : mapSample;
+      render();
+    }
+    main.scrollIntoView({ block: 'start' });
+  }
+  gridLink.onclick = () => changeView(true);
+  mapLink.onclick = () => changeView(false);
   const title = el('h2', 'Expression grid');
   const controls = el('div', undefined, 'abc-grid-controls');
   function select(label, id, options) {
@@ -190,7 +201,7 @@ export function createGridAnalysis({
   const series = el('div', undefined, 'abc-series');
   const levels = el('div', undefined, 'abc-levels');
   const heading = el('div');
-  series.append(gridLink, heading, levels);
+  series.append(heading, levels);
   figure.append(legend, series, heat, cubeViewer.host);
   charts.append(figure);
   const coverageNote = el(
@@ -243,8 +254,10 @@ export function createGridAnalysis({
     '. These maps use Zhuang MERFISH RNA and the grid settings above. Kim et al. counted labeled interneurons in 100 µm diameter spheres.',
   );
 
+  const viewHeader = el('div', undefined, 'abc-grid-view-header');
+  viewHeader.append(switcher, status);
   main.append(
-    status,
+    viewHeader,
     caption,
     charts,
     picked,
@@ -378,6 +391,8 @@ export function createGridAnalysis({
   function render() {
     clearTimeout(timer);
     if (host.hidden || !context) return;
+    gridLink.setAttribute('aria-pressed', String(spatial3D));
+    mapLink.setAttribute('aria-pressed', String(!spatial3D));
     if (!gene.options.length)
       for (const item of genes()) {
         const o = el('option', item.symbol);
@@ -400,7 +415,7 @@ export function createGridAnalysis({
       ap = volumeMode ? (apBin + 0.5) * Number(size.value) : selectedAP,
       densityUnit = volumeMode ? 'sampled cells/CCF mm³' : 'cells/projected mm²',
       binName = volumeMode ? 'cubes' : 'squares';
-    gridLink.hidden = spatial3D;
+
     geometry.parentElement.hidden = spatial3D;
     key.hidden = spatial3D;
     heat.hidden = spatial3D;

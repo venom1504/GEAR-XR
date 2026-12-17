@@ -383,14 +383,51 @@
   white-space: nowrap;
 }
 
-#mouseAtlas .abc-coverage-key[hidden],
-#mouseAtlas #abcGridVolume[hidden] {
+#mouseAtlas .abc-coverage-key[hidden] {
   display: none;
 }
-#mouseAtlas #abcGridVolume {
-  width: 100%;
-  margin-bottom: 8px;
-  border-color: #888;
+.abc-grid-view-header {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 4px 0 8px;
+  background: #000;
+  border-bottom: 1px solid #333;
+}
+#mouseAtlas .abc-grid-view-header p {
+  margin: 0;
+  font-size: 13px;
+}
+.abc-grid-switch {
+  display: flex;
+  flex: none;
+}
+#mouseAtlas .abc-grid-switch button {
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid #919191;
+  color: white;
+  min-height: 36px;
+  padding: 6px 16px;
+  white-space: nowrap;
+}
+#mouseAtlas .abc-grid-switch button[aria-pressed='true'] {
+  color: #000;
+  background: #eee;
+  border-color: #eee;
+}
+#mouseAtlas .abc-grid-switch button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+@media (max-width: 950px) {
+  .abc-grid-view-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 .abc-grid-volume {
   min-width: 0;

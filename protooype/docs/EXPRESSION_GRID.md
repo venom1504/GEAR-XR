@@ -22,7 +22,7 @@ Sources:
 Slab CSV fields include AP slab bounds, cube volume, sampled cells per CCF mm³, and the source sections contributing to each cube. The 2D density column is blank for slabs. Z-reference scope identifies cubes versus section-squares.
 
 ## Navigation
-The grid opens in 3D. Click any preview to open a 2D heatmap. Show full 3D grid restores the volume. Reset grid clears the cut and restores the camera without leaving the grid. Sampling determines whether the squares summarize cells within a CCF slab or a recorded tissue section. Gray anatomy has no matching data. Diagonal hatching in the enlarged map marks squares below the minimum count. The CSV covers the full sampled grid in 3D or the current map in 2D. Slabs report AP bounds and contributing source section IDs instead of assigning an unrelated navigation section.
+The grid opens in 3D. Click any preview to open a 2D heatmap. The pinned 3D grid and 2D heatmaps buttons switch between the volume and the map. Reset grid clears the cut and restores the camera without leaving the grid. Sampling determines whether the squares summarize cells within a CCF slab or a recorded tissue section. Gray anatomy has no matching data. Diagonal hatching in the enlarged map marks squares below the minimum count. The CSV covers the full sampled grid in 3D or the current map in 2D. Slabs report AP bounds and contributing source section IDs instead of assigning an unrelated navigation section.
 
 Back to ABC cells keeps the active cell filters. Reset 3D view clears filters, cutaway, isolation and selection and fits the whole brain while retaining the selected gene. Entering ABC from Anatomy or ISH clears the previous anatomical selection.
 

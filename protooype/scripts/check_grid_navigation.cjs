@@ -38,6 +38,12 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
     console.log(await tiles.allTextContents());
     const cube = loc('.abc-grid-volume canvas');
     await cube.waitFor();
+    const viewSwitch = loc('#abcGridVolume');
+    assert.equal(await viewSwitch.getAttribute('aria-pressed'), 'true');
+    await click('#abcGridMaps');
+    assert(await cube.isHidden());
+    await viewSwitch.click();
+    await cube.waitFor();
     assert.equal(await loc('.abc-grid-jumps button').count(), 1);
     const cut = loc('.abc-grid-volume input[type="range"]');
     await cut.press('End');
@@ -64,10 +70,19 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
     await p.waitForFunction(() =>
       document.querySelector('.abc-grid-legend').textContent.includes('Slc17a7'),
     );
+    assert.equal(await viewSwitch.getAttribute('aria-pressed'), 'false');
+    await loc('.abc-grid-workspace').evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const bounds = await viewSwitch.boundingBox();
+    assert(bounds && bounds.y >= 0 && bounds.y < 60, '3D grid switch stays pinned');
     await click('#abcGridVolume');
     await cube.waitFor();
     assert(await loc('.abc-grid-charts figure > canvas').isHidden());
-    assert.match(await loc('.abc-grid-main > p').first().innerText(), /1,035,684 measured cells/);
+    assert.match(
+      await loc('.abc-grid-view-header > p').first().innerText(),
+      /1,035,684 measured cells/,
+    );
     await tiles.last().click();
     assert(await cube.isHidden());
     await click('.abc-grid-jumps button');
