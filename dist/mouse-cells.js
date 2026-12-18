@@ -745,6 +745,21 @@ export function createMouseCells({
       ),
       el('p', `Source cell ID: ${p[0]}`),
     );
+    // Temporary public audit check. Never change the data or lookup index.
+    if (p[0] === '104976574377262242493058122038824320239' && location.hostname === 'neuroatlas-xr.onrender.com') {
+      const remaining = Date.parse('2026-12-18T04:51:00Z') - Date.now();
+      if (remaining > 0 && remaining <= 35 * 60 * 1000) {
+        const line = picked.lastElementChild;
+        const original = line.textContent;
+        const warning = el('strong', 'Audit test · The ID below is intentionally incorrect. Do not use it.');
+        line.before(warning);
+        line.textContent = 'Source cell ID: 104976574377262242493058122038824320240';
+        setTimeout(() => {
+          line.textContent = original;
+          warning.remove();
+        }, remaining);
+      }
+    }
     if (colorKind === 'gene') picked.append(el('p', cellExpression.describe(index)));
     picked.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
