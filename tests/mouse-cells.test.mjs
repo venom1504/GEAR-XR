@@ -82,3 +82,18 @@ test('recorded-section filters preserve exact cells and intersect taxonomy/regio
  for(const i of filtered){assert.equal(u16('sections',i),section);assert.equal(u16('regions',i),first[5]);assert.equal(data.clusters[u16('clusters',i)].subclass,category);}
  assert.equal(aggregateTypes(data,'subclass',values,points,section).find(r=>r.name===category).count,filtered.length);
 });
+
+test('every packed 128-bit ID resolves to its original viewer row', async () => {
+  const {makeCellLookup}=await import('../dist/mouse-cells-utils.js');
+  const lookup=makeCellLookup(points);
+  for(let i=0;i<points.length;i++) {
+    const offset=layout.ids.offset+16*i;
+    const id=BigInt('0x'+raw.subarray(offset,offset+16).toString('hex')).toString();
+    assert.equal(pointAt(points,i)[0],id);
+    assert.equal(lookup(id),i,'Lookup mismatch for '+id);
+  }
+  assert.equal(lookup('  '+pointAt(points,0)[0]+'\n'),0);
+  for(const invalid of ['', '1e20', '-1', '01', '1.5', String(2n**128n), 'abc']) {
+    assert.equal(lookup(invalid),-1);
+  }
+});

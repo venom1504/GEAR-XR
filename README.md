@@ -85,6 +85,33 @@ Optional browser regression checks are in `scripts/check_cells_browser.cjs` and
 installed Chrome browser; set `GEAR_PLAYWRIGHT` to its module path and
 `GEAR_QA_URL` to the local server. Physical headset validation remains separate.
 
+### Audit ABC cell IDs
+
+In either ABC mode, use **Find by source cell ID** to open a registered cell's
+details. Paste the complete decimal ID. Filters stay in place.
+
+Run the following from the repository root with Python 3.10+, Node 22+, Chrome,
+and Playwright (installed locally or via the GEAR_PLAYWRIGHT path above).
+
+```sh
+python3 scripts/audit_cell_ids.py --full
+```
+
+The initial run caches the two Allen CSVs (~375 MB) in ~/.cache/gear-abc.
+Use --cache PATH to reuse existing cells.csv and coords.csv. Later runs use the
+cached copies after checking their hashes. No model calls or API keys are needed.
+Omit --full for just the Python source comparison. Any failure exits nonzero.
+
+The audit reproduces the eligibility rules and compares every exported row
+in order, including the full ID, CCF position, region, section, cluster and
+confidence fields. It does not re-download the expression matrix.
+The browser test starts a temporary local server. In each mode it casts one
+ray per isolated point, clicks six positions in the combined scene, then
+simulates each hit index and submits the search form to compare panel text.
+The exhaustive panel loop suppresses scrolling and layout. It checks the
+default gene (Met) in expression mode. Overlapping points can obscure one
+another at a given camera angle.
+
 ## Code organization
 
 - `dist/atlas-ui.js`: dataset navigation and lazy mouse-view loading.

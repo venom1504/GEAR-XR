@@ -162,3 +162,28 @@ export function roundCellFragment(source) {
     '#include <clipping_planes_fragment>\nif (distance(gl_PointCoord, vec2(0.5)) > 0.5) discard;',
   );
 }
+
+// Allocate only on first search. Chain collisions by row, never convert IDs to Number.
+export function makeCellLookup(points) {
+  const bytes = points.ids;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const heads = new Int32Array(2 ** Math.ceil(Math.log2(points.length))).fill(-1);
+  const next = new Int32Array(points.length);
+  const bucket = (low) => low & (heads.length - 1);
+  for (let i = 0; i < points.length; i++) {
+    const key = bucket(view.getUint32(i * 16 + 12));
+    next[i] = heads[key];
+    heads[key] = i;
+  }
+  return (input) => {
+    const text = input.trim();
+    if (!/^(0|[1-9][0-9]{0,38})$/.test(text)) return -1;
+    const id = BigInt(text);
+    const high = id >> 64n;
+    const low = BigInt.asUintN(64, id);
+    for (let i = heads[bucket(Number(id & 0xffffffffn))]; i !== -1; i = next[i]) {
+      if (view.getBigUint64(i * 16) === high && view.getBigUint64(i * 16 + 8) === low) return i;
+    }
+    return -1;
+  };
+}

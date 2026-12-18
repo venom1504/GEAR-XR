@@ -5,12 +5,13 @@ import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-
 import { planes, regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
+  makeCellLookup,
   pointAt,
   aggregateTypes,
   matchingCellIndices,
   cellMarkerSettings,
   roundCellFragment,
-} from './mouse-cells-utils.js?v=cell-review-3';
+} from './mouse-cells-utils.js?v=cell-id-1';
 const $ = (id) => document.getElementById(id),
   BASE = 'assets/mouse-cells/';
 const count = (n) => n.toLocaleString();
@@ -191,6 +192,31 @@ export function createMouseCells({
   const picked = el('div', undefined, 'cell-picked');
   picked.id = 'mouseCellDetails';
   picked.hidden = true;
+  const lookupForm = el('form');
+  const lookupLabel = el('label', 'Find by source cell ID');
+  const lookupInput = el('input');
+  lookupInput.id = 'mouseCellId';
+  lookupInput.type = 'search';
+  lookupInput.placeholder = 'Paste a Zhuang-ABCA-2 cell ID';
+  lookupLabel.htmlFor = lookupInput.id;
+  const find = el('button', 'Find cell', 'cell-reset');
+  find.type = 'submit';
+  lookupForm.append(lookupLabel, lookupInput, find);
+  picked.setAttribute('aria-live', 'polite');
+  let lookup;
+  lookupForm.onsubmit = (event) => {
+    event.preventDefault();
+    lookup ??= makeCellLookup(points);
+    const index = lookup(lookupInput.value);
+    if (index < 0) {
+      picked.hidden = false;
+      picked.textContent =
+        'No matching cell. Paste the full numeric ID of a registered cell in this viewer.';
+      return;
+    }
+    showCell(pointAt(points, index), index);
+    if (!visibility[index]) picked.prepend(el('p', 'Outside the current filters.'));
+  };
   const note = el(
     'p',
     'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.',
@@ -372,6 +398,8 @@ export function createMouseCells({
         panelTitle,
         status,
         note,
+        lookupForm,
+        picked,
         selection,
         sectionLabel,
         sectionSelect,
@@ -387,7 +415,6 @@ export function createMouseCells({
         all,
         summary,
         categories,
-        picked,
         details,
       );
       details.append(
@@ -622,6 +649,7 @@ export function createMouseCells({
         : 'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
     legendEntries = entries;
     picked.hidden = true;
+    lookupInput.value = '';
     renderLegend();
     onChange({ dataOnly: true });
   }
@@ -696,6 +724,7 @@ export function createMouseCells({
     setMode(event.target.checked ? 'expression' : 'anatomy');
   });
   function showCell(p, index) {
+    lookupInput.value = p[0];
     const c = data.clusters[p[4]];
     picked.hidden = false;
     picked.replaceChildren(
