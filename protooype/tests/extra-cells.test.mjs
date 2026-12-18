@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { decodeCellPoints, makeCellLookup, pointAt } from '../dist/mouse-cells-utils.js';
+import {
+  verifiedGridIndices,
+  decodeCellPoints,
+  makeCellLookup,
+  pointAt,
+} from '../dist/mouse-cells-utils.js';
 import { appendRegistered, catalogFrom, sparseValue } from '../dist/mouse-additional.js';
 const read = (name) => readFileSync(new URL('../dist/assets/' + name, import.meta.url));
 const r = JSON.parse(read('mouse-additional/release.json'));
@@ -22,6 +27,13 @@ test('Each source ID resolves to exactly one registered or unplaced record', () 
     meta,
   );
   appendRegistered(p, meta, r, unpack(r.registered));
+  const eligible = verifiedGridIndices(
+    p,
+    meta.rendered_cells,
+    Uint32Array.from({ length: p.length }, (_, i) => i),
+  );
+  assert.equal(eligible.length, 1035684);
+  assert.ok(eligible.every((index, i) => index === i));
   const find = makeCellLookup(p);
   assert.equal(p.length, 1056520);
   assert.equal(r.total, 1915594);

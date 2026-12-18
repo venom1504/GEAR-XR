@@ -1,10 +1,11 @@
 import { loadRegistered, createCatalog } from './mouse-additional.js';
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=full-cells-1';
+import { createGridAnalysis } from './abc-grid.js?v=verified-grid-1';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
 import { createCellExpression } from './mouse-cell-expression.js?v=full-cells-1';
 import { regionValues } from './mouse-annotation-utils.js';
 import {
+  verifiedGridIndices,
   decodeCellPoints,
   makeCellLookup,
   pointAt,
@@ -12,7 +13,7 @@ import {
   matchingCellIndices,
   cellMarkerSettings,
   roundCellFragment,
-} from './mouse-cells-utils.js?v=cell-id-1';
+} from './mouse-cells-utils.js?v=verified-grid-1';
 const $ = (id) => document.getElementById(id),
   BASE = 'assets/mouse-cells/';
 const count = (n) => n.toLocaleString();
@@ -342,6 +343,7 @@ export function createMouseCells({
         maxAP: -Infinity,
         sumCoronalVoxel: 0,
       }));
+      const gridStats = sectionStats.map((stat) => ({ ...stat }));
       await prepareBatches(
         points.length,
         (start, end) => {
@@ -362,6 +364,12 @@ export function createMouseCells({
             stat.minAP = Math.min(stat.minAP, x);
             stat.maxAP = Math.max(stat.maxAP, x);
             stat.sumCoronalVoxel += (ry - preview[1][3]) / preview[1][1];
+            if (i < data.rendered_cells && points.regions[i]) {
+              const gridStat = gridStats[points.sections[i]];
+              gridStat.count++;
+              gridStat.sumAP += x;
+              gridStat.sumCoronalVoxel += (ry - preview[1][3]) / preview[1][1];
+            }
           }
         },
         (done, total) => progress('prepare', done, total),
@@ -398,11 +406,11 @@ export function createMouseCells({
         template,
         anatomy,
         regions,
-        sectionStats,
+        sectionStats: gridStats,
         genes: () => cellExpression.genes,
         onGene: (symbol) => cellExpression.selectGene(symbol),
         onSection(index) {
-          const stat = sectionStats[index];
+          const stat = gridStats[index];
           $('mousePlane').value = 'coronal';
           $('mousePlane').dispatchEvent(new Event('change'));
           $('mouseSlicePosition').value = Math.round(stat.sumCoronalVoxel / stat.count);
@@ -411,12 +419,12 @@ export function createMouseCells({
       });
       toolbar.append(gridAnalysis.button);
       $('mouseSlicePosition').addEventListener('input', () => {
-        if (!gridAnalysis.isOpen || gridAnalysis.isVolume || !sectionStats) return;
+        if (!gridAnalysis.isOpen || gridAnalysis.isVolume || !gridStats) return;
         const voxel = Number($('mouseSlicePosition').value);
-        const nearest = sectionStats.reduce(
+        const nearest = gridStats.reduce(
           (best, stat, i) =>
             Math.abs(stat.sumCoronalVoxel / stat.count - voxel) <
-            Math.abs(sectionStats[best].sumCoronalVoxel / sectionStats[best].count - voxel)
+            Math.abs(gridStats[best].sumCoronalVoxel / gridStats[best].count - voxel)
               ? i
               : best,
           0,
@@ -685,14 +693,16 @@ export function createMouseCells({
     const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
     if (gridReferenceKey !== referenceKey) {
       gridReferenceKey = referenceKey;
-      gridReferenceIndices =
+      gridReferenceIndices = verifiedGridIndices(
+        points,
+        data.rendered_cells,
         section === null
           ? shown
-          : matchingCellIndices(points, data.clusters, level, type, regionSet, null);
+          : matchingCellIndices(points, data.clusters, level, type, regionSet, null),
+      );
     }
     gridAnalysis?.update({
       values: cellExpression.values,
-      indices: shown,
       referenceIndices: gridReferenceIndices,
       referenceKey: gridReferenceKey,
       gene: cellExpression.gene?.symbol || '',

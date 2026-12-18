@@ -6,7 +6,7 @@ Open `index.html#mouse`, select **ABC cell types**, then choose class, subclass 
 
 ## Full source catalog
 
-Find by source cell ID or open **Browse all source cells** in either ABC mode. Verification here means a matching registered position and known region, not independent confirmation of cell identity. The original 1,035,684 records retain their order and neighbor estimates. Another 20,836 registered cells appear with region code 0 and no neighbor estimate. They contribute to unfiltered spatial grids, so grid statistics may change. Region-specific filters exclude them.
+Find by source cell ID or open **Browse all source cells** in either ABC mode. Verification here means a matching registered position and known region, not independent confirmation of cell identity. The original 1,035,684 records retain their order and neighbor estimates. Another 20,836 registered cells appear with region code 0 and no neighbor estimate. They are excluded from every expression grid and its reference statistics, along with all unplaced records.
 
 The on-demand catalog contains 170,888 typed cells without CCF positions followed by 688,186 RNA-only records. Both groups retain source sections and measured values for the same 20 genes. Each gene stores sorted nonzero row indices and float32 values in a separate gzip file. Absent entries in a successfully decoded vector are measured zeros. Download failures are reported separately.
 

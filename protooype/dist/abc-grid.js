@@ -253,6 +253,11 @@ export function createGridAnalysis({
   const viewHeader = el('div', undefined, 'abc-grid-view-header');
   viewHeader.append(switcher, status);
   main.append(
+    el(
+      'p',
+      'Verified cells only · Measured RNA from cells with registered coordinates and a known brain region. No neighbor estimates.',
+      'abc-grid-small abc-grid-verified',
+    ),
     caption,
     charts,
     picked,

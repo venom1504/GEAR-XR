@@ -187,3 +187,9 @@ export function makeCellLookup(points) {
     return -1;
   };
 }
+
+// Only the original registered, region-labeled rows qualify. Appended
+// positions remain selectable in the cell viewer, outside grid statistics.
+export function verifiedGridIndices(points, verifiedCount, indices) {
+  return indices.filter((i) => i < verifiedCount && points.regions[i] > 0);
+}

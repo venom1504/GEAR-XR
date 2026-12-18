@@ -8,6 +8,8 @@ In the mouse prototype, open **ABC gene expression → Expression grid**. Choose
 
 ## Measurements
 
+Only the 1,035,684 cells with registered coordinates and known source regions qualify for the grid. Heatmaps, cubes, references and exports use measured RNA exclusively.
+
 Each bin defaults to mean Allen log2-normalized RNA including zeros, with at least one measured cell. Single-cell bins are noisy. Increase the minimum to exclude them. Fraction counts values strictly above the threshold divided by cells in the bin. Density divides that count by the full square area or cube volume, including at tissue boundaries. A zero threshold means any positive recorded value.
 
 Z-scores use the mean and sample SD across eligible bins for the selected gene and filters across all sampled sections. Each bin has equal weight. Density uses ln(1 + density) before standardization. The reference stays fixed during slice navigation. Scores require positive SD and at least two eligible bins. Colors saturate at ±3 SD. CSV exports preserve unclipped scores. These descriptive scores do not establish significance.
