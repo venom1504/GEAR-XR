@@ -308,3 +308,28 @@ test('fine grids preserve mixed regions, source sections and one-cell measuremen
   assert.equal(flat.bins[0].value, 0);
   assert.equal(flat.bins[0].volume, null);
 });
+
+test('progressive grid builds preserve bins and report ordered progress at both spacings', async () => {
+  const { gridReferenceSteps, geneGridReference } = await import('../dist/abc-grid-utils.js');
+  for (const step of [0.025, 0.05])
+    for (const gridMode of ['section', 'volume']) {
+      const input = {
+        ...fixture(),
+        step,
+        gridMode,
+        indices: Array.from({ length: 33000 }, (_, i) => i % 6),
+      };
+      const work = gridReferenceSteps(input);
+      let state,
+        previous = 0,
+        updates = 0;
+      while (!(state = work.next()).done) {
+        assert.ok(state.value >= previous && state.value <= 1);
+        previous = state.value;
+        updates++;
+      }
+      assert.ok(updates >= 6);
+      assert.deepEqual(state.value, geneGridReference(input));
+      assert.equal(state.value.cells, input.indices.length);
+    }
+});

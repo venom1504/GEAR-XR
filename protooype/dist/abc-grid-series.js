@@ -14,10 +14,10 @@ export function coronalLevels(bins, position) {
 
 export function drawCoronal(canvas, ref, bins, step, color, outlines) {
   const { width, height, ids, intensities, ml0, ml1, dv0, dv1 } = ref;
-  canvas.width = width * 2;
-  canvas.height = height * 2;
+  canvas.width = width * 4;
+  canvas.height = height * 4;
   const g = canvas.getContext('2d');
-  g.scale(2, 2);
+  g.scale(4, 4);
   const tissue = document.createElement('canvas');
   tissue.width = width;
   tissue.height = height;
@@ -30,8 +30,8 @@ export function drawCoronal(canvas, ref, bins, step, color, outlines) {
   }
   ctx.putImageData(img, 0, 0);
   g.drawImage(tissue, 0, 0);
-  const x = (c) => Math.round((((c * step - ml0) * width) / (ml1 - ml0)) * 2) / 2;
-  const y = (r) => Math.round((((r * step - dv0) * height) / (dv1 - dv0)) * 2) / 2;
+  const x = (c) => Math.round((((c * step - ml0) * width) / (ml1 - ml0)) * 4) / 4;
+  const y = (r) => Math.round((((r * step - dv0) * height) / (dv1 - dv0)) * 4) / 4;
   for (const b of bins) {
     g.fillStyle = color(b);
     g.fillRect(x(b.col), y(b.row), x(b.col + 1) - x(b.col), y(b.row + 1) - y(b.row));

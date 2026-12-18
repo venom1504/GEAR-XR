@@ -254,7 +254,7 @@ export function createCubeViewer({ template, frame, onPick }) {
         request();
       }
     },
-    update(options) {
+    *update(options) {
       active = true;
       host.hidden = false;
       try {
@@ -263,30 +263,42 @@ export function createCubeViewer({ template, frame, onPick }) {
         currentStep = step;
         const rebuild = allKey !== key;
         if (rebuild) {
-          bins = visibleCubes(sourceBins, field);
-          if (mesh) {
-            scene.remove(mesh);
-            mesh.geometry.dispose();
-            mesh.material.dispose();
-          }
-          mesh = new THREE.InstancedMesh(
+          const nextBins = visibleCubes(sourceBins, field);
+          const nextMesh = new THREE.InstancedMesh(
             new THREE.BoxGeometry(1, 1, 1),
             new THREE.MeshLambertMaterial({ vertexColors: false }),
-            bins.length,
+            nextBins.length,
           );
-          mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+          nextMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
           const matrix = new THREE.Matrix4(),
             scale = step * template.display_scale_world_units_per_mm;
-          bins.forEach((b, i) => {
+          const colors = new Map();
+          for (let i = 0; i < nextBins.length; i++) {
+            if (i % 16384 === 0) yield i / nextBins.length;
+            const b = nextBins[i];
             const c = cubeWorldCenter(b, step, frame, template);
             matrix.makeScale(scale, scale, scale);
             matrix.setPosition(...c);
-            mesh.setMatrixAt(i, matrix);
-            mesh.setColorAt(i, new THREE.Color(color(b)));
-          });
-          mesh.instanceMatrix.needsUpdate = true;
-          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-          mesh.computeBoundingSphere();
+            nextMesh.setMatrixAt(i, matrix);
+            const value = b[field];
+            let rgb = colors.get(value);
+            if (!rgb) {
+              rgb = new THREE.Color(color(b));
+              if (colors.size < 4096) colors.set(value, rgb);
+            }
+            nextMesh.setColorAt(i, rgb);
+          }
+          nextMesh.instanceMatrix.needsUpdate = true;
+          if (nextMesh.instanceColor) nextMesh.instanceColor.needsUpdate = true;
+          nextMesh.computeBoundingSphere();
+          if (mesh) {
+            scene.remove(mesh);
+            mesh.dispose();
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+          }
+          bins = nextBins;
+          mesh = nextMesh;
           scene.add(mesh);
           selected.visible = false;
           allKey = key;
