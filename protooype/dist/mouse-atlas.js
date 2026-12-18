@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=fine-1';
+import { createMouseCells } from './mouse-cells.js?v=anatomy-2';
 import { createCutaway } from './mouse-cutaway.js?v=grid-9';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
@@ -312,9 +312,7 @@ function drawSlice() {
               ? selectedValues.has(label)
                 ? 0.65
                 : 0.12
-              : cells?.active
-                ? 0.1
-                : 0.36
+              : 0.36
             : 0,
         pixel = (y * width + x) * 4;
       for (let channel = 0; channel < 3; channel++)
@@ -338,9 +336,6 @@ function drawSlice() {
   const ctx = display.getContext('2d');
   ctx.scale(6, 6);
   ctx.drawImage(canvas, 0, 0);
-  const coverage = cells?.drawSlice(ctx, plane, index);
-  $('sliceOverlay').hidden = !coverage;
-  $('sliceCoverage').textContent = coverage || '';
   $('sliceRegion').textContent = selected?.name || 'Click the anatomy to identify a region';
   $('mouseExpandSlice').disabled = false;
   if (point && point[view.axis] === index) {
@@ -396,7 +391,7 @@ function pickSlice(event) {
   if (!voxel) return;
   const value = labels[voxelOffset(voxel, metadata.preview_dimensions)];
   if ($('sliceDialog').open && cells?.active) {
-    // Inspection must not silently restrict the overlay to the clicked region.
+    // Inspection must not silently restrict the 3D cells to the clicked region.
     $('sliceRegion').textContent = byValue.get(value)?.name || 'Outside labeled tissue';
     return;
   }
@@ -704,7 +699,6 @@ async function load() {
   };
   $('mousePlane').onchange = setPlane;
   $('mouseSlicePosition').oninput = drawSlice;
-  $('sliceMode').onchange = drawSlice;
   const dialog = $('sliceDialog');
   $('mouseExpandSlice').onclick = () => {
     dialog.append($('sliceContent'));

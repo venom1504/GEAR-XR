@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="site-ui.css?v=full-prototype-1" />
     <link rel="stylesheet" href="mouse-cutaway.css?v=grid-9" />
     <link rel="stylesheet" href="abc-grid.css?v=grid-toolbar-12" />
-    <link rel="stylesheet" href="mouse-layout.css?v=fine-1" />
+    <link rel="stylesheet" href="mouse-layout.css?v=anatomy-2" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -429,14 +429,6 @@
               >Slice position <output id="mouseSliceReadout"></output></label
             ><input id="mouseSlicePosition" type="range" min="0" max="1" value="0" disabled />
             <p id="mouseSliceCoordinate" aria-live="polite"></p>
-            <div id="sliceOverlay" hidden>
-              <label for="sliceMode">Cell overlay</label>
-              <select id="sliceMode">
-                <option value="section">Nearest recorded section</option>
-                <option value="band">Thin CCF slice (±50 µm)</option>
-              </select>
-              <p id="sliceCoverage"></p>
-            </div>
           </div>
         </div>
         <p class="mouse-intensity-title">Anatomical image intensity</p>
@@ -523,6 +515,6 @@
     <script type="module" src="site-ui.js?v=full-prototype-1"></script>
     <script type="module" src="phone-notice.js?v=full-prototype-1"></script>
     <script type="module" src="app.js?v=original-look-1"></script>
-    <script type="module" src="atlas-ui.js?v=fine-1"></script>
+    <script type="module" src="atlas-ui.js?v=anatomy-2"></script>
   </body>
 </html>

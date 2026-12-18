@@ -4,7 +4,7 @@ In the mouse prototype, open **ABC gene expression → Expression grid**. Choose
 
 - **2D heatmaps** project measured centers from a single recorded section onto the CCF medial–lateral and dorsal–ventral axes. At 50 µm, a square represents 0.0025 mm² of projected area.
 - **3D grid** bins registered AP, DV and ML positions across sections. A 50 µm cube represents 0.000125 mm³ of reference space. Gaps between sections stay empty. Density describes sampled centers per CCF volume, not the true density of native tissue.
-- **2D slice** above the brain enlarges the anatomy and slider. Both ABC modes default to projecting a whole recorded section whose mean AP is nearest the current plane, within 250 µm. The separate thin mode shows registered centers within ±50 µm. Curved sections can intersect a flat plane in separate patches. Outlines are approximate in projection. No cells are mirrored or interpolated into unsampled areas.
+- **2D slice** enlarges the coronal anatomy and slider. ABC cells appear in 3D only. Use the separate heatmaps for 2D RNA maps.
 
 ## Measurements
 

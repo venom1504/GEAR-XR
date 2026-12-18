@@ -194,8 +194,7 @@
   height: clamp(240px, calc(94dvh - 240px), 900px);
   margin: 8px 0;
 }
-#sliceDialog p,
-#sliceCoverage {
+#sliceDialog p {
   font-size: 13px;
   color: #bbb;
   line-height: 1.4;
@@ -203,11 +202,6 @@
 }
 #sliceDialog .slice-orientation {
   font-size: 13px;
-}
-#sliceDialog #sliceMode {
-  width: auto;
-  margin: 0 0 0 10px;
-  padding: 5px;
 }
 #sliceDialog label {
   display: inline-block;
