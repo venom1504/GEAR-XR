@@ -43,7 +43,7 @@ export function createCubeViewer({ template, frame, onPick }) {
   const help = document.createElement('p');
   help.className = 'abc-grid-small';
   help.textContent =
-    'Drag to rotate; use +/− to zoom. Click a cube for its measurements. Cut depth reveals the interior. Cubes occupy their measured CCF positions; small display gaps separate their faces.';
+    'Scroll over the grid, pinch or use +/− to zoom. Drag to rotate. Click a cube for its measurements. Scroll outside the grid to move down the page.';
   host.append(toolbar, mount, info, help);
   let renderer,
     scene,
@@ -140,7 +140,7 @@ export function createCubeViewer({ template, frame, onPick }) {
     renderer.localClippingEnabled = true;
     renderer.domElement.setAttribute(
       'aria-label',
-      '3D expression cube volume: drag to rotate, click to inspect',
+      '3D expression cube volume: scroll to zoom, drag to rotate, click to inspect',
     );
     renderer.domElement.setAttribute('role', 'img');
     renderer.domElement.tabIndex = 0;
@@ -166,7 +166,9 @@ export function createCubeViewer({ template, frame, onPick }) {
     camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.enableZoom = false;
+    controls.enableZoom = true;
+    controls.minDistance = 0.1;
+    controls.maxDistance = 18;
     controls.addEventListener('change', request);
     reset();
     let down;

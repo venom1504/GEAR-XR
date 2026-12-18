@@ -1,4 +1,4 @@
-import { createCubeViewer } from './abc-grid-3d.js?v=progress-1';
+import { createCubeViewer } from './abc-grid-3d.js?v=wheel-1';
 import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=progress-1';
 import { gridReferenceSteps, gridView } from './abc-grid-utils.js?v=progress-1';
 import { sectionAnatomy, sectionBounds } from './abc-grid-anatomy.js?v=progress-1';
