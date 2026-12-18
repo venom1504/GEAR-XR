@@ -767,7 +767,7 @@ export function createGridAnalysis({
     if (!result || !b) return;
     const names = [...b.regionCounts]
       .sort((a, b) => b[1] - a[1])
-      .map(([id, n]) => `${byValue.get(id)?.name || id} (${n} cells)`)
+      .map(([id, n]) => `${id ? byValue.get(id)?.name || id : 'Unverified region'} (${n} cells)`)
       .join('; ');
     picked.textContent = `${names}. Cube AP ${fmt(b.layer * result.step)}–${fmt((b.layer + 1) * result.step)} mm; ML ${fmt(b.col * result.step)}–${fmt((b.col + 1) * result.step)} mm; DV ${fmt(b.row * result.step)}–${fmt((b.row + 1) * result.step)} mm. ${b.n} measured cells; ${b.positive} above ${result.threshold}; density ${fmt(b.density)} sampled cells/CCF mm³; mean RNA ${fmt(b.mean)}; fraction ${fmt(b.fraction)}; Z ${fmt(b.z)}. Volume ${b.volume.toPrecision(4)} mm³.`;
   }
@@ -788,7 +788,10 @@ export function createGridAnalysis({
     const names = counts
       ? [...counts]
           .sort((a, b) => b[1] - a[1])
-          .map(([id, n]) => `${byValue.get(id)?.name || 'Unmapped'} (${n} cells)`)
+          .map(
+            ([id, n]) =>
+              `${id ? byValue.get(id)?.name || 'Unmapped' : 'Unverified region'} (${n} cells)`,
+          )
           .join('; ')
       : '';
     if (b && b.value === null) {

@@ -4,9 +4,17 @@ Jing Zhu requested categorical cell-type annotations in addition to continuous g
 
 Open `index.html#mouse`, select **ABC cell types**, then choose class, subclass or neurotransmitter annotation. Search the legend, click a category, select an anatomical region, or click a 3D cell dot to inspect its source record. Use **2D slice** for anatomical reference without cell overlays. The expanded ABC viewer identifies anatomy without narrowing the cell filter. See [expression grid and estimates](EXPRESSION-GRID.md). The anatomical context becomes transparent and returns to the previous opacity when leaving cell mode.
 
+## Full source catalog
+
+Find by source cell ID or open **Browse all source cells** in either ABC mode. Verification here means a matching registered position and known region, not independent confirmation of cell identity. The original 1,035,684 records retain their order and neighbor estimates. Another 20,836 registered cells appear with region code 0 and no neighbor estimate. They contribute to unfiltered spatial grids, so grid statistics may change. Region-specific filters exclude them.
+
+The on-demand catalog contains 170,888 typed cells without CCF positions followed by 688,186 RNA-only records. Both groups retain source sections and measured values for the same 20 genes. Each gene stores sorted nonzero row indices and float32 values in a separate gzip file. Absent entries in a successfully decoded vector are measured zeros. Download failures are reported separately.
+
+After building the base assets, run `python3 scripts/prepare_additional_cells.py --cache PATH_TO_CSV_CACHE --matrix PATH_TO_LOG2_H5AD` with Python 3.11+, NumPy and h5py. Supply cells.csv, coords.csv, taxonomy.csv and colors.csv from the pinned release. The script checks source hashes and compares the original viewer vectors against the matrix. Run `npm test` to verify ID coverage, lookup and supplemental file integrity.
+
 ## Where the cells came from
 
-The [official Zhuang-ABCA-2 description](https://alleninstitute.github.io/abc_atlas_access/descriptions/Zhuang-ABCA-2.html) reports different stages of the same specimen. Its ≈1.9 million total describes the expression-matrix set before cell-type confidence filtering, while its ≈1.2 million metadata set has passed both subclass and cluster label-transfer confidence filters. The prototype starts from that metadata, not the entire expression matrix.
+The [official Zhuang-ABCA-2 description](https://alleninstitute.github.io/abc_atlas_access/descriptions/Zhuang-ABCA-2.html) reports different stages of the same specimen. Its ≈1.9 million total describes the expression-matrix set before cell-type confidence filtering, while its ≈1.2 million metadata set has passed both subclass and cluster label-transfer confidence filters. The catalog uses every matrix ID and joins cell-type metadata where available.
 
 | Stage | Count | Selection owner |
 | --- | ---: | --- |
@@ -17,11 +25,11 @@ The [official Zhuang-ABCA-2 description](https://alleninstitute.github.io/abc_at
 | Further cluster confidence filtering; metadata | ≈1.2 million; **1,227,408 exact CSV rows** | Source authors |
 | Exact-ID join to supplied registered CCF coordinates | **1,056,520** | Prototype |
 | Known, non-background source anatomical label | **1,035,684** | Prototype |
-| Cell centers included in the viewer download | **1,035,684** | No additional display sampling |
+| Cell centers included in the viewer download | **1,056,520** | No additional display sampling |
 
 Approximate totals are the source authors’ rounded figures; exact totals are counted from the pinned files. Do not subtract rounded figures to infer exact exclusions. The description does not specify numerical confidence cutoffs; the prototype reuses the released metadata subset.
 
-The exact prototype exclusions are **170,888** metadata IDs without matching registered coordinate records and **20,836** joined records with background/unmatched source anatomical labels. It does not additionally select by autism association or expression level. Region/type controls filter the eligible display set. Counts use all eligible records; they are not a living-brain census or a physical density estimate.
+The source browser flags **170,888** metadata IDs without matching registered coordinate records and **20,836** joined records with background/unmatched source anatomical labels. It does not additionally select by autism association or expression level. Region/type controls filter the eligible display set. Counts use all eligible records; they are not a living-brain census or a physical density estimate.
 
 This is one adult wild-type male mouse, not human, childhood or autism-specific data. The coronal-section sampling produces visible layers. Points are cell centers, not cell shapes; gaps and the unregistered hemisphere are not filled with invented positions.
 
@@ -51,7 +59,7 @@ Run the optional GPU and browser checks with Playwright available: `GEAR_PLAYWRI
 
 ## Measured RNA on the same cells
 
-Choose **ABC gene expression** above the brain to load measured RNA directly. Its gene selector and continuous legend appear immediately below the selected-region header, before the slice controls. **ABC cell types** opens categorical annotation colors separately; **Allen ISH expression** retains the earlier source-region measurements. This uses the official Zhuang-ABCA-2 log2 matrix, version 20230830 (1,915,594 cells × 1,122 genes; normalization metadata `log2p`), not the Human Brain Atlas and not the separate Allen ISH experiments. The matrix MD5 is verified against the pinned manifest. Every displayed cell joins to a source matrix row by its exact cell ID; existing coordinates, exclusions and categories are retained.
+Choose **ABC gene expression** above the brain to load measured RNA directly. Its gene selector and continuous legend appear immediately below the selected-region header, before the slice controls. **ABC cell types** opens categorical annotation colors separately; **Allen ISH expression** retains the earlier source-region measurements. This uses the official Zhuang-ABCA-2 log2 matrix, version 20230830 (1,915,594 cells × 1,122 genes; normalization metadata `log2p`), not the Human Brain Atlas and not the separate Allen ISH experiments. The matrix MD5 is verified against the pinned manifest. Every displayed cell joins to a source matrix row by its exact cell ID; original registered rows retain their indices.
 
 The demo packages 20 measured mouse genes: Met, Slc17a7, Slc17a6, Slc32a1, Gad2, Pvalb, Reln, Aqp4, Aldh1l1, Sox10, Cux2, Rorb, Calb1, Calb2, Chat, Th, Slc6a3, Slc6a4, Drd1 and Drd2. **Met is the only overlap with the current 20 human candidate symbols.** These mouse marker/receptor genes are not a replacement autism candidate list. Gene search distinguishes a measured but unpackaged gene from a gene absent from the 1,122-gene panel. Neither is displayed as zero.
 

@@ -296,3 +296,10 @@
     margin-block: 5px;
   }
 }
+
+.source-catalog {margin: 12px 0; min-width: 0;}
+.source-catalog summary {cursor: pointer; padding: 8px 0;}
+.source-catalog select {width: 100%;}
+.source-catalog div button {display:block; width:100%; text-align:left; overflow-wrap:anywhere; white-space:normal; font:11px/1.5 monospace; padding:6px; margin-bottom:4px;}
+#mouseCellDetails .coverage-warning {border-left:2px solid #e5b671; padding:6px 10px; color:#ffd596;}
+#mouseCellDetails {overflow-wrap:anywhere;}
