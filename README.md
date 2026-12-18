@@ -4,6 +4,8 @@ A browser-based 3D viewer for reference brain anatomy, measured RNA expression,
 and cell-type annotations. This is a student-developed research prototype; it is
 not a diagnostic tool or a validated model of autism or childhood development.
 
+[Open-source main viewer · AGPL-3.0-only](#licensing) · [Source code](dist/)
+
 ## Current views
 
 | View | Data shown | Interpretation |
@@ -167,10 +169,22 @@ not clinical usefulness, causal claims or exact biological boundaries.
 
 ## Licensing
 
-There is not yet a project-wide software license. Public access to a website or
-repository does not itself grant an open-source license. Data and models retain
-their separate terms: ABC data are attributed under CC BY 4.0; BigBrain-derived
-assets have noncommercial CC BY-NC-SA 4.0 terms. See
-[the included brain-data license](dist/assets/BIGBRAIN_LICENSE.txt) and the
-source-specific method documents. Do not apply a blanket software license to
-third-party assets without reviewing their terms.
+Copyright © 2026 GEAR-XR contributors.
+
+The original main viewer software is licensed under the [GNU Affero General
+Public License, version 3 only](dist/LICENSE.txt) (AGPL-3.0-only). This covers
+the team's JavaScript, CSS and HTML code directly in [dist/](dist/).
+The browser runs these source files directly. The software comes without
+warranty to the extent permitted by law.
+
+You may use, modify and redistribute the viewer code, including commercially,
+under the license terms. If you run a modified version over a network, prominently
+offer its users the corresponding source of that version at no charge. See
+sections 4–6 and 13 for source and notice obligations.
+
+This grant excludes the prototype (`protooype/`), scripts, tests, research
+materials, documentation, branding, scientific content and third-party works.
+It does not grant trademark rights. The [asset notices](dist/NOTICE.txt)
+describe separate terms for bundled materials, including the noncommercial
+[BigBrain license](dist/assets/BIGBRAIN_LICENSE.txt). Check those terms before
+using or redistributing the full bundle.
