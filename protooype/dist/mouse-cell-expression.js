@@ -1,4 +1,3 @@
-import { appendRNA } from './mouse-additional.js';
 import {
   decodeExpression,
   expressionPalette,
@@ -110,7 +109,6 @@ export function createCellExpression({ cellMetadata, onChange }) {
       metadata = await response.json();
       if (
         metadata.cell_point_sha256 !== cellMetadata.point_sha256 ||
-        metadata.sources.matrix.sha256 !== cellMetadata.additional.matrix ||
         metadata.included_cells !== cellMetadata.rendered_cells
       )
         throw Error('Expression values belong to a different cell release.');
@@ -195,11 +193,7 @@ export function createCellExpression({ cellMetadata, onChange }) {
       let result = cache.get(next.symbol);
       if (!result) {
         const raw = await fetchVector(BASE + next.file, next.sha256);
-        result = await appendRNA(
-          decodeExpression(raw, metadata.included_cells),
-          cellMetadata.additional,
-          next.symbol,
-        );
+        result = decodeExpression(raw, metadata.included_cells);
         if (token !== sequence) return;
         cache.set(next.symbol, result);
         if (cache.size > 3) cache.delete(cache.keys().next().value);
@@ -212,14 +206,13 @@ export function createCellExpression({ cellMetadata, onChange }) {
           if (token !== sequence) return;
           estimates = predicted;
           status.textContent =
-            next.symbol +
-            ' · estimated from neighboring cells. Original RNA is shown on click. Unassigned cells have no estimate.';
+            next.symbol + ' · estimated from neighboring cells. Original RNA is shown on click.';
         } catch (error) {
           if (token !== sequence) return;
           status.textContent = 'Estimates unavailable. ' + error.message;
         }
       } else
-        status.textContent = `${next.symbol} · measured RNA for ${result.length.toLocaleString()} / ${cellMetadata.joined_registered_cells.toLocaleString()} displayed-source cells · exact cell-ID join`;
+        status.textContent = `${next.symbol} · measured RNA for ${result.length.toLocaleString()} / ${metadata.included_cells.toLocaleString()} displayed-source cells · exact cell-ID join`;
     } catch (e) {
       if (token !== sequence) return;
       status.textContent = `${next.symbol} expression unavailable: ${e.message}. Gray dots mean data unavailable, not zero.`;

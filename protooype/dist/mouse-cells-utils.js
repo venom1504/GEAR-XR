@@ -40,6 +40,7 @@ export function decodeCellPoints(buffer, metadata) {
   if (ranges.some((r, i) => i && r[0] < ranges[i - 1][1])) throw Error('Overlapping cell arrays.');
   for (let i = 0; i < n; i++) {
     if (
+      points.regions[i] === 0 ||
       points.clusters[i] >= metadata.clusters.length ||
       points.sections[i] >= metadata.sections.length ||
       points.quality[i] > 1
@@ -186,10 +187,4 @@ export function makeCellLookup(points) {
     }
     return -1;
   };
-}
-
-// Only the original registered, region-labeled rows qualify. Appended
-// positions remain selectable in the cell viewer, outside grid statistics.
-export function verifiedGridIndices(points, verifiedCount, indices) {
-  return indices.filter((i) => i < verifiedCount && points.regions[i] > 0);
 }

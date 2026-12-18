@@ -1,11 +1,9 @@
-import { loadRegistered, createCatalog } from './mouse-additional.js';
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=verified-grid-1';
+import { createGridAnalysis } from './abc-grid.js?v=verified-only-2';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=full-cells-1';
+import { createCellExpression } from './mouse-cell-expression.js?v=verified-only-2';
 import { regionValues } from './mouse-annotation-utils.js';
 import {
-  verifiedGridIndices,
   decodeCellPoints,
   makeCellLookup,
   pointAt,
@@ -13,7 +11,7 @@ import {
   matchingCellIndices,
   cellMarkerSettings,
   roundCellFragment,
-} from './mouse-cells-utils.js?v=verified-grid-1';
+} from './mouse-cells-utils.js?v=verified-only-2';
 const $ = (id) => document.getElementById(id),
   BASE = 'assets/mouse-cells/';
 const count = (n) => n.toLocaleString();
@@ -202,61 +200,18 @@ export function createMouseCells({
   find.type = 'submit';
   lookupForm.append(lookupLabel, lookupInput, find);
   picked.setAttribute('aria-live', 'polite');
-  let lookup,
-    catalog,
-    searchRun = 0;
   lookupInput.oninput = () => {
-    searchRun++;
     picked.hidden = true;
   };
-  lookupForm.onsubmit = async (event) => {
+  let lookup;
+  lookupForm.onsubmit = (event) => {
     event.preventDefault();
-    const run = ++searchRun;
     lookup ??= makeCellLookup(points);
     const index = lookup(lookupInput.value);
     if (index < 0) {
       picked.hidden = false;
-      const id = lookupInput.value.trim();
-      const missing = 'No matching cell. Paste a full numeric Zhuang-ABCA-2 source ID.';
-      if (!/^[1-9][0-9]{0,38}$/.test(id)) {
-        picked.textContent = missing;
-        return;
-      }
-      const loading = el('p', 'Checking source records…');
-      picked.replaceChildren(loading);
-      try {
-        const record = await catalog.find(id);
-        if (run !== searchRun) return;
-        if (!record) {
-          picked.textContent = missing;
-          return;
-        }
-        picked.replaceChildren(
-          el(
-            'p',
-            'Unverified location · No registered CCF position. This cell is excluded from the 3D atlas and spatial grids.',
-            'coverage-warning',
-          ),
-          el(
-            'p',
-            record.cluster ? 'Cluster: ' + record.cluster : 'No released cell-type annotation.',
-          ),
-          el('p', 'Section ' + record.section),
-          el('p', 'Source cell ID: ' + id),
-        );
-        picked.scrollIntoView({ block: 'nearest' });
-        const symbol = cellExpression.gene?.symbol;
-        if (colorKind === 'gene' && symbol) {
-          const line = el('p', 'Loading measured RNA…');
-          picked.append(line);
-          const value = await catalog.value(symbol, record.index);
-          if (run === searchRun)
-            line.textContent = symbol + ': ' + value.toFixed(6) + ' · measured log2-normalized RNA';
-        }
-      } catch (e) {
-        if (run === searchRun)
-          picked.lastElementChild.textContent = 'Could not load source data. ' + e.message;
-      }
+      picked.textContent =
+        'No matching cell. Only cells with registered coordinates and a known brain region are available.';
       return;
     }
     showCell(pointAt(points, index), index);
@@ -294,7 +249,7 @@ export function createMouseCells({
   contextLabel.append(contextToggle, document.createTextNode('Show anatomical context'));
   const selection = el('details');
   selection.id = 'mouseCellSelectionCriteria';
-  selection.append(el('summary', 'Which cells have verified locations?'));
+  selection.append(el('summary', 'Why 1.9 million in Allen’s source, but 1.04 million here?'));
 
   async function load() {
     if (pending) return pending;
@@ -328,7 +283,6 @@ export function createMouseCells({
       progress('validate');
       await yieldToPage();
       points = decodeCellPoints(raw, data);
-      await loadRegistered(points, data);
       const geometry = new THREE.BufferGeometry(),
         positions = new Float32Array(points.length * 3),
         affine = data.coordinate_frame.ras_affine_from_ccf_mm,
@@ -343,7 +297,6 @@ export function createMouseCells({
         maxAP: -Infinity,
         sumCoronalVoxel: 0,
       }));
-      const gridStats = sectionStats.map((stat) => ({ ...stat }));
       await prepareBatches(
         points.length,
         (start, end) => {
@@ -364,12 +317,6 @@ export function createMouseCells({
             stat.minAP = Math.min(stat.minAP, x);
             stat.maxAP = Math.max(stat.maxAP, x);
             stat.sumCoronalVoxel += (ry - preview[1][3]) / preview[1][1];
-            if (i < data.rendered_cells && points.regions[i]) {
-              const gridStat = gridStats[points.sections[i]];
-              gridStat.count++;
-              gridStat.sumAP += x;
-              gridStat.sumCoronalVoxel += (ry - preview[1][3]) / preview[1][1];
-            }
           }
         },
         (done, total) => progress('prepare', done, total),
@@ -406,11 +353,11 @@ export function createMouseCells({
         template,
         anatomy,
         regions,
-        sectionStats: gridStats,
+        sectionStats,
         genes: () => cellExpression.genes,
         onGene: (symbol) => cellExpression.selectGene(symbol),
         onSection(index) {
-          const stat = gridStats[index];
+          const stat = sectionStats[index];
           $('mousePlane').value = 'coronal';
           $('mousePlane').dispatchEvent(new Event('change'));
           $('mouseSlicePosition').value = Math.round(stat.sumCoronalVoxel / stat.count);
@@ -419,26 +366,54 @@ export function createMouseCells({
       });
       toolbar.append(gridAnalysis.button);
       $('mouseSlicePosition').addEventListener('input', () => {
-        if (!gridAnalysis.isOpen || gridAnalysis.isVolume || !gridStats) return;
+        if (!gridAnalysis.isOpen || gridAnalysis.isVolume || !sectionStats) return;
         const voxel = Number($('mouseSlicePosition').value);
-        const nearest = gridStats.reduce(
+        const nearest = sectionStats.reduce(
           (best, stat, i) =>
             Math.abs(stat.sumCoronalVoxel / stat.count - voxel) <
-            Math.abs(gridStats[best].sumCoronalVoxel / gridStats[best].count - voxel)
+            Math.abs(sectionStats[best].sumCoronalVoxel / sectionStats[best].count - voxel)
               ? i
               : best,
           0,
         );
         gridAnalysis.setSection(nearest);
       });
-      catalog = createCatalog({
-        points,
-        data,
-        select(id) {
-          lookupInput.value = id;
-          lookupForm.requestSubmit();
-        },
-      });
+      const catalog = el('details', undefined, 'source-catalog');
+      const range = el('p'),
+        list = el('div'),
+        prev = el('button', 'Previous'),
+        next = el('button', 'Next');
+      prev.type = next.type = 'button';
+      catalog.append(el('summary', 'Browse verified cells'), range, list, prev, next);
+      let start = 0;
+      function showPage() {
+        const end = Math.min(start + 10, points.length);
+        prev.disabled = start === 0;
+        next.disabled = end === points.length;
+        range.textContent = count(start + 1) + '–' + count(end) + ' of ' + count(points.length);
+        list.replaceChildren();
+        for (let i = start; i < end; i++) {
+          const id = pointAt(points, i)[0],
+            button = el('button', id);
+          button.type = 'button';
+          button.onclick = () => {
+            lookupInput.value = id;
+            lookupForm.requestSubmit();
+          };
+          list.append(button);
+        }
+      }
+      prev.onclick = () => {
+        start -= 10;
+        showPage();
+      };
+      next.onclick = () => {
+        start += 10;
+        showPage();
+      };
+      catalog.ontoggle = () => {
+        if (catalog.open) showPage();
+      };
       const jump = el('button', 'Find or browse cells');
       jump.onclick = () => {
         lookupInput.focus();
@@ -451,21 +426,9 @@ export function createMouseCells({
         panelTitle,
         status,
         note,
-        el(
-          'p',
-          count(data.additional.total) +
-            ' source cells · ' +
-            count(data.rendered_cells) +
-            ' verified against Allen coordinates and region labels. ' +
-            count(data.additional.count) +
-            ' have a position only. ' +
-            count(data.additional.other) +
-            ' have no registered position.',
-          'coverage-summary',
-        ),
         lookupForm,
         picked,
-        catalog.details,
+        catalog,
         selection,
         sectionLabel,
         sectionSelect,
@@ -506,8 +469,7 @@ export function createMouseCells({
           'The source authors filtered metadata by label-transfer confidence. Each selected cell shows its source subclass and cluster confidence. These are assignment scores, not disease probabilities. Categories use the WMB transcriptomic taxonomy; the neurotransmitter label describes an annotation, not a directly measured release event.',
         ),
       );
-      for (const text of data.limitations)
-        if (!text.startsWith('Only cells in supplied')) details.append(el('p', text));
+      for (const text of data.limitations) details.append(el('p', text));
       details.append(
         link('Official dataset', data.source_url),
         document.createTextNode(' · '),
@@ -520,9 +482,7 @@ export function createMouseCells({
         ),
         link('Metadata, counts & source checksums', BASE + 'metadata.json'),
         document.createTextNode(' · '),
-        link('Download verified cells (binary)', BASE + data.point_file),
-        document.createTextNode(' · '),
-        link('Additional records and checksums', 'assets/mouse-additional/release.json'),
+        link('Download all eligible cell records (binary)', BASE + data.point_file),
         document.createTextNode(' · '),
         link('Methods & access plans', 'assets/mouse-cells/methods.html'),
       );
@@ -541,14 +501,17 @@ export function createMouseCells({
       for (const [stage, n] of [
         ['Allen: segmented cells passing initial quality control', '≈2,100,000'],
         ['Allen: after removing one fractured tissue section', '≈2,000,000'],
-        ['Allen: spatially processed expression-matrix set', count(data.additional.total)],
+        ['Allen: spatially processed expression-matrix set', '≈1,900,000'],
         ['Allen: subclass label-confidence filter', '≈1,500,000'],
         ['Allen: cluster label-confidence filter → released metadata', count(data.metadata_cells)],
         [
-          'Atlas: metadata joined by cell ID to supplied CCF coordinates',
+          'Prototype: metadata joined by cell ID to supplied CCF coordinates',
           count(data.joined_registered_cells),
         ],
-        ['Atlas: verified position and region', count(data.labeled_registered_cells)],
+        [
+          'Prototype: known, non-background anatomical label → included',
+          count(data.labeled_registered_cells),
+        ],
       ]) {
         const row = el('tr');
         row.append(el('td', stage), el('td', n));
@@ -589,7 +552,7 @@ export function createMouseCells({
         onRender();
       };
       contextToggle.onchange = onChange;
-      status.textContent = `${data.dataset} · One adult mouse · ${count(points.length)} eligible registered cells · no display sampling`;
+      status.textContent = `${data.dataset} · One adult mouse · ${count(points.length)} verified cells with registered coordinates and a known brain region`;
       levelSelect.onchange = () => {
         level = levelSelect.value;
         type = null;
@@ -693,16 +656,14 @@ export function createMouseCells({
     const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
     if (gridReferenceKey !== referenceKey) {
       gridReferenceKey = referenceKey;
-      gridReferenceIndices = verifiedGridIndices(
-        points,
-        data.rendered_cells,
+      gridReferenceIndices =
         section === null
           ? shown
-          : matchingCellIndices(points, data.clusters, level, type, regionSet, null),
-      );
+          : matchingCellIndices(points, data.clusters, level, type, regionSet, null);
     }
     gridAnalysis?.update({
       values: cellExpression.values,
+      indices: shown,
       referenceIndices: gridReferenceIndices,
       referenceKey: gridReferenceKey,
       gene: cellExpression.gene?.symbol || '',
@@ -718,7 +679,6 @@ export function createMouseCells({
           : 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
         : 'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
     legendEntries = entries;
-    searchRun++;
     picked.hidden = true;
     lookupInput.value = '';
     renderLegend();
@@ -795,7 +755,6 @@ export function createMouseCells({
     setMode(event.target.checked ? 'expression' : 'anatomy');
   });
   function showCell(p, index) {
-    searchRun++;
     lookupInput.value = p[0];
     const c = data.clusters[p[4]];
     picked.hidden = false;
@@ -803,10 +762,7 @@ export function createMouseCells({
       el('h3', c.subclass),
       el('p', `${c.class} · ${c.neurotransmitter || 'Unassigned transmitter'}`),
       el('p', `Cluster: ${c.cluster}`),
-      el(
-        'p',
-        `Source region: ${p[5] ? byValue.get(p[5])?.name || p[5] : 'Unassigned'} · Section ${data.sections[p[6]]}`,
-      ),
+      el('p', `Source region: ${byValue.get(p[5])?.name || p[5]} · Section ${data.sections[p[6]]}`),
       el(
         'p',
         `Subclass confidence ${p[7].toFixed(4)} · Cluster confidence ${p[8].toFixed(4)} · High-quality transfer: ${p[9] ? 'yes' : 'no'}`,
@@ -820,14 +776,6 @@ export function createMouseCells({
       ),
       el('p', `Source cell ID: ${p[0]}`),
     );
-    if (!p[5])
-      picked.prepend(
-        el(
-          'p',
-          'Unverified region · Allen provides a registered position but no usable brain-region label.',
-          'coverage-warning',
-        ),
-      );
     if (colorKind === 'gene') picked.append(el('p', cellExpression.describe(index)));
     picked.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -845,7 +793,6 @@ export function createMouseCells({
       section = null;
       sectionSelect.value = 'all';
       search.value = '';
-      searchRun++;
       picked.hidden = true;
       contextToggle.checked = true;
       gridAnalysis?.resetLocation();
