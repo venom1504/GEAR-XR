@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=scale-copy-13';
+import { createGridAnalysis } from './abc-grid.js?v=wheel-1';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
-import { planes, regionValues } from './mouse-annotation-utils.js';
+import { createCellExpression } from './mouse-cell-expression.js?v=fine-1';
+import { regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
   makeCellLookup,
@@ -49,9 +49,6 @@ export function createMouseCells({
     pending,
     priorOpacity = null,
     visibility,
-    voxels,
-    sliceHeads,
-    sliceNext,
     lastColorLevel,
     section = null,
     sectionStats,
@@ -288,9 +285,7 @@ export function createMouseCells({
         affine = data.coordinate_frame.ras_affine_from_ccf_mm,
         center = template.display_ras_center_mm,
         scale = template.display_scale_world_units_per_mm,
-        preview = template.preview_affine_ras_mm,
-        shape = template.preview_dimensions;
-      voxels = new Float32Array(points.length * 3);
+        preview = template.preview_affine_ras_mm;
       visibility = new Uint8Array(points.length);
       sectionStats = data.sections.map(() => ({
         count: 0,
@@ -299,8 +294,6 @@ export function createMouseCells({
         maxAP: -Infinity,
         sumCoronalVoxel: 0,
       }));
-      sliceHeads = shape.map((n) => new Int32Array(n).fill(-1));
-      sliceNext = shape.map(() => new Int32Array(points.length).fill(-1));
       await prepareBatches(
         points.length,
         (start, end) => {
@@ -315,21 +308,12 @@ export function createMouseCells({
             positions[o] = (rx - center[0]) * scale;
             positions[o + 1] = (rz - center[2]) * scale;
             positions[o + 2] = -(ry - center[1]) * scale;
-            voxels[o] = (rx - preview[0][3]) / preview[0][0];
-            voxels[o + 1] = (ry - preview[1][3]) / preview[1][1];
-            voxels[o + 2] = (rz - preview[2][3]) / preview[2][2];
             const stat = sectionStats[points.sections[i]];
             stat.count++;
             stat.sumAP += x;
             stat.minAP = Math.min(stat.minAP, x);
             stat.maxAP = Math.max(stat.maxAP, x);
-            stat.sumCoronalVoxel += voxels[o + planes.coronal.axis];
-            for (let axis = 0; axis < 3; axis++) {
-              const bucket = Math.floor(voxels[o + axis]);
-              if (bucket < 0 || bucket >= shape[axis]) continue;
-              sliceNext[axis][i] = sliceHeads[axis][bucket];
-              sliceHeads[axis][bucket] = i;
-            }
+            stat.sumCoronalVoxel += (ry - preview[1][3]) / preview[1][1];
           }
         },
         (done, total) => progress('prepare', done, total),
@@ -623,7 +607,7 @@ export function createMouseCells({
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
     if (mode === 'genes')
-      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} RNA · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
+      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} ${cellExpression.estimating ? 'neighbor estimates' : 'RNA'} · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
     const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
     if (gridReferenceKey !== referenceKey) {
       gridReferenceKey = referenceKey;
@@ -645,7 +629,9 @@ export function createMouseCells({
     });
     note.textContent =
       colorKind === 'gene'
-        ? 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
+        ? cellExpression.estimating
+          ? 'Experimental estimates · Gray dots lack a supported estimate. Click for measured RNA.'
+          : 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
         : 'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
     legendEntries = entries;
     picked.hidden = true;
@@ -800,33 +786,6 @@ export function createMouseCells({
       if (!hit) return false;
       showCell(pointAt(points, hit.index), hit.index);
       return true;
-    },
-    drawSlice(context, plane, index) {
-      if (!abcActive() || !pointCloud) return;
-      const view = planes[plane],
-        shape = template.preview_dimensions;
-      for (
-        let bucket = Math.max(0, index - 1);
-        bucket <= Math.min(shape[view.axis] - 1, index + 1);
-        bucket++
-      )
-        for (let i = sliceHeads[view.axis][bucket]; i !== -1; i = sliceNext[view.axis][i]) {
-          const o = i * 3;
-          if (!visibility[i] || Math.abs(voxels[o + view.axis] - index) > 1) continue;
-          context.fillStyle =
-            colorKind === 'gene'
-              ? cellExpression.color(i)
-              : data.clusters[points.clusters[i]][level + '_color'] || '#99aabb';
-          context.beginPath();
-          context.arc(
-            voxels[o + view.u],
-            shape[view.v] - 1 - voxels[o + view.v],
-            0.65,
-            0,
-            Math.PI * 2,
-          );
-          context.fill();
-        }
     },
   };
 }

@@ -16,8 +16,8 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="stylesheet" href="site-ui.css?v=full-prototype-1" />
     <link rel="stylesheet" href="mouse-cutaway.css?v=grid-9" />
-    <link rel="stylesheet" href="abc-grid.css?v=grid-toolbar-12" />
-    <link rel="stylesheet" href="mouse-layout.css?v=scrollbars-3" />
+    <link rel="stylesheet" href="abc-grid.css?v=progress-1" />
+    <link rel="stylesheet" href="mouse-layout.css?v=large-slice-1" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -357,7 +357,8 @@
           <div class="mouse-view-heading">
             <span class="eyebrow">CLICK A REGION TO IDENTIFY IT</span>
             <div>
-              <button id="mouseIsolate" aria-pressed="false" disabled>Isolate region</button
+              <button id="mouseExpandSlice" disabled>2D slice</button
+              ><button id="mouseIsolate" aria-pressed="false" disabled>Isolate region</button
               ><button id="mouseZoomIn" aria-label="Zoom in">+</button
               ><button id="mouseZoomOut" aria-label="Zoom out">−</button
               ><button
@@ -397,29 +398,40 @@
             <p>Click the brain, choose a name, or click inside a slice.</p>
           </div>
         </div>
-        <label class="mouse-overlay-toggle"
-          ><input id="mouseShowLabels" type="checkbox" checked /> Show colored labels on
-          slices</label
-        ><label for="mousePlane">Slice plane</label
-        ><select id="mousePlane" disabled>
+        <select id="mousePlane" aria-label="Slice plane" hidden disabled>
           <option value="coronal">Coronal</option>
         </select>
-        <div class="mouse-slice-frame">
-          <canvas
-            id="mouseSlice"
-            aria-label="Coronal mouse anatomical template slice. Click to identify a region."
-            role="button"
-            tabindex="0"
-          ></canvas
-          ><span id="mouseSliceTop" class="slice-orientation slice-top">S</span
-          ><span id="mouseSliceLeft" class="slice-orientation slice-left">L</span
-          ><span id="mouseSliceRight" class="slice-orientation slice-right">R</span
-          ><span id="mouseSliceBottom" class="slice-orientation slice-bottom">I</span>
+        <dialog id="sliceDialog" aria-label="Expanded coronal slice">
+          <div class="sliceTitle">
+            <strong>Coronal slice</strong><button id="closeSlice">Close</button>
+          </div>
+          <p id="sliceRegion"></p>
+        </dialog>
+        <div id="sliceDock">
+          <div class="sliceTools">
+            <strong>Coronal slice</strong>
+            <label><input id="mouseShowLabels" type="checkbox" checked /> Region colors</label>
+            <button type="button" id="sliceEnlarge" aria-haspopup="dialog">Expand</button>
+          </div>
+          <div id="sliceContent">
+            <div class="mouse-slice-frame">
+              <canvas
+                id="mouseSlice"
+                aria-label="Coronal mouse anatomical template slice. Click to identify a region."
+                role="button"
+                tabindex="0"
+              ></canvas
+              ><span id="mouseSliceTop" class="slice-orientation slice-top">S</span
+              ><span id="mouseSliceLeft" class="slice-orientation slice-left">L</span
+              ><span id="mouseSliceRight" class="slice-orientation slice-right">R</span
+              ><span id="mouseSliceBottom" class="slice-orientation slice-bottom">I</span>
+            </div>
+            <label for="mouseSlicePosition"
+              >Slice position <output id="mouseSliceReadout"></output></label
+            ><input id="mouseSlicePosition" type="range" min="0" max="1" value="0" disabled />
+            <p id="mouseSliceCoordinate" aria-live="polite"></p>
+          </div>
         </div>
-        <label for="mouseSlicePosition"
-          >Slice position <output id="mouseSliceReadout"></output></label
-        ><input id="mouseSlicePosition" type="range" min="0" max="1" value="0" disabled />
-        <p id="mouseSliceCoordinate" aria-live="polite"></p>
         <p class="mouse-intensity-title">Anatomical image intensity</p>
         <div class="mouse-intensity-legend" aria-label="Anatomical image intensity, low to high">
           <span>Low</span>
@@ -428,9 +440,8 @@
         </div>
         <p class="mouse-slice-note">
           Coronal sections come from the Allen CCF reference template volume. Colors identify
-          anatomical regions. White outlines mark the selected region. In ABC mode, dots show
-          registered cell centers within ±50 µm of the slice. The grayscale image shows template
-          intensity, not gene expression.
+          anatomical regions. White outlines mark the selected region. Select Expand to view the
+          slice at full size. The grayscale image shows template intensity, not gene expression.
         </p>
         <div class="brain-opacity-control">
           <label for="mouseBrainOpacity"
@@ -505,6 +516,6 @@
     <script type="module" src="site-ui.js?v=full-prototype-1"></script>
     <script type="module" src="phone-notice.js?v=full-prototype-1"></script>
     <script type="module" src="app.js?v=original-look-1"></script>
-    <script type="module" src="atlas-ui.js?v=cell-id-1"></script>
+    <script type="module" src="atlas-ui.js?v=wheel-1"></script>
   </body>
 </html>

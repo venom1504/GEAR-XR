@@ -52,3 +52,36 @@ export function gridRegionCounts(points, indices, section, step, apBin = null) {
   }
   return squares;
 }
+
+// Use the union of labeled anatomy and sampled bins. Keep one physical scale
+// on both axes so zooming a small section cannot stretch the tissue.
+export function sectionBounds(ref, bins, step) {
+  const dx = (ref.ml1 - ref.ml0) / ref.width,
+    dy = (ref.dv1 - ref.dv0) / ref.height;
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity;
+  function include(x, y, w, h) {
+    left = Math.min(left, x);
+    right = Math.max(right, x + w);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y + h);
+  }
+  for (let i = 0; i < ref.ids.length; i++)
+    if (ref.ids[i]) {
+      include(ref.ml0 + (i % ref.width) * dx, ref.dv0 + Math.floor(i / ref.width) * dy, dx, dy);
+    }
+  for (const b of bins) include(b.col * step, b.row * step, step, step);
+  if (!Number.isFinite(left)) include(ref.ml0, ref.dv0, ref.ml1 - ref.ml0, ref.dv1 - ref.dv0);
+  const unit = Math.min(980 / Math.max(2, right - left + 0.24), 640 / (bottom - top + 0.24));
+  const cx = (left + right) / 2,
+    cy = (top + bottom) / 2;
+  return {
+    x0: cx - 490 / unit,
+    x1: cx + 490 / unit,
+    y0: cy - 320 / unit,
+    y1: cy + 320 / unit,
+    unit,
+  };
+}

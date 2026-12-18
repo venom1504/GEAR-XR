@@ -1,7 +1,7 @@
-import { createCubeViewer } from './abc-grid-3d.js?v=grid-9';
-import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=grid-9';
-import { geneGridReference, gridView } from './abc-grid-utils.js?v=units-11';
-import { sectionAnatomy } from './abc-grid-anatomy.js?v=volume-5';
+import { createCubeViewer } from './abc-grid-3d.js?v=wheel-1';
+import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=progress-1';
+import { gridReferenceSteps, gridView } from './abc-grid-utils.js?v=progress-1';
+import { sectionAnatomy, sectionBounds } from './abc-grid-anatomy.js?v=progress-1';
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
   if (text !== undefined) e.textContent = text;
@@ -92,18 +92,33 @@ export function createGridAnalysis({
   sectionSlider.setAttribute('aria-label', 'Recorded coronal section');
   section.parentElement.append(sectionSlider);
   const metric = select('Measurement', 'abcGridMetric', Object.entries(labels));
-  metric.value = 'density';
+  metric.value = 'mean';
   const scale = select('Color scale', 'abcGridScale', [
     ['z', 'Gene-specific Z-score'],
     ['raw', 'Measured grid value'],
   ]);
   scale.value = 'z';
-  const size = select('Grid spacing', 'abcGridSize', [
-    ['0.2', '0.2 mm (200 µm)'],
-    ['0.1', '0.1 mm (100 µm)'],
-    ['0.5', '0.5 mm (500 µm)'],
-    ['1', '1 mm'],
-  ]);
+  const spacing = el('fieldset', undefined, 'abc-spacing');
+  spacing.id = 'abcGridSize';
+  spacing.append(el('legend', 'Grid settings'));
+  const choices = el('div');
+  let step = 0.05;
+  for (const microns of [25, 50]) {
+    const option = el('button', microns + ' µm');
+    option.type = 'button';
+    option.value = String(microns / 1000);
+    option.setAttribute('aria-pressed', String(microns === 50));
+    option.onclick = () => {
+      if (step === Number(option.value)) return;
+      step = Number(option.value);
+      for (const item of choices.children)
+        item.setAttribute('aria-pressed', String(item === option));
+      main.scrollTop = 0;
+      render();
+    };
+    choices.append(option);
+  }
+  spacing.append(choices);
   function number(label, id, value, min, step) {
     const l = el('label', label),
       s = el('input'),
@@ -131,7 +146,7 @@ export function createGridAnalysis({
     'abc-grid-small',
   );
   threshold.parentElement.append(thresholdHelp);
-  const minimum = number('Minimum measured cells per grid bin', 'abcGridMinimum', '10', '1', '1');
+  const minimum = number('Minimum measured cells per grid bin', 'abcGridMinimum', '1', '1', '1');
   const outlines = el('input');
   outlines.type = 'checkbox';
   outlines.checked = true;
@@ -139,12 +154,12 @@ export function createGridAnalysis({
   outlineLabel.prepend(outlines);
   const advanced = el('details', undefined, 'abc-grid-advanced');
   const settings = el('div', undefined, 'abc-grid-controls');
-  settings.append(size.parentElement, threshold.parentElement, minimum.parentElement, outlineLabel);
-  advanced.append(el('summary', 'Grid settings'), settings);
+  settings.append(threshold.parentElement, minimum.parentElement, outlineLabel);
+  advanced.append(el('summary', 'Advanced settings'), settings);
   const filterText = el('p', undefined, 'abc-grid-small');
   const referenceNote = el(
     'p',
-    'Gene-specific Z-score shows how many standard deviations a value falls above or below this gene’s average across sampled sections.',
+    'Z-score shows how far a bin is from this gene’s average across all sampled sections, in standard deviations. Grids always use measured RNA.',
     'abc-grid-small',
   );
   const measuredNote = el(
@@ -159,15 +174,15 @@ export function createGridAnalysis({
   source.rel = 'noreferrer';
   const jumps = el('div', undefined, 'abc-grid-jumps');
   jumps.append(back);
-  sidebar.append(jumps, title, controls, advanced, filterText, source);
+  sidebar.append(jumps, title, spacing, controls, advanced, filterText, source);
   const status = el('p');
   status.setAttribute('role', 'status');
   const caption = el('p', undefined, 'abc-grid-caption');
   const charts = el('div', undefined, 'abc-grid-charts');
   const figure = el('figure');
   const heat = el('canvas');
-  heat.width = 1200;
-  heat.height = 850;
+  heat.width = 2400;
+  heat.height = 1700;
   heat.setAttribute('role', 'img');
   const legend = el('div', undefined, 'abc-grid-legend');
   const legendTitle = el('div'),
@@ -233,10 +248,7 @@ export function createGridAnalysis({
   kim.target = '_blank';
   kim.rel = 'noreferrer';
   details.append(paper, el('p', 'Coronal layout adapted from '));
-  details.lastChild.append(
-    kim,
-    '. These maps use Zhuang MERFISH RNA and the grid settings above. Kim et al. counted labeled interneurons in 100 µm diameter spheres.',
-  );
+  details.lastChild.append(kim, '. These maps use Zhuang MERFISH RNA and the grid settings above.');
 
   const viewHeader = el('div', undefined, 'abc-grid-view-header');
   viewHeader.append(switcher, status);
@@ -252,7 +264,15 @@ export function createGridAnalysis({
     details,
   );
   body.append(sidebar, main);
-  host.append(viewHeader, body);
+  const loading = el('div', undefined, 'abc-grid-loading');
+  const message = el('span'),
+    progress = el('progress');
+  loading.hidden = true;
+  progress.max = 100;
+  progress.setAttribute('aria-label', 'Grid calculation');
+  loading.setAttribute('role', 'status');
+  loading.append(message, progress);
+  host.append(viewHeader, body, loading);
   document.getElementById('mouseAtlas').append(host);
   let context = null,
     result = null,
@@ -276,6 +296,7 @@ export function createGridAnalysis({
     body.scrollTop = main.scrollTop = sidebar.scrollTop = 0;
   }
   function close() {
+    cancel();
     host.hidden = true;
     cubeViewer.show(false);
     button.focus();
@@ -308,7 +329,7 @@ export function createGridAnalysis({
   gene.onchange = () => onGene(gene.value);
   section.onchange = () => chooseSection(Number(section.value));
   sectionSlider.oninput = () => chooseSection(Number(sectionSlider.value));
-  for (const s of [metric, scale, size, threshold, minimum, outlines]) s.onchange = () => render();
+  for (const s of [metric, scale, threshold, minimum, outlines]) s.onchange = () => render();
   function paint(v, min, max, z) {
     if (v === null) return '#393939';
     const t = Math.max(0, Math.min(1, (v - min) / (max - min || 1)));
@@ -329,8 +350,9 @@ export function createGridAnalysis({
   }
   function setup() {
     const g = heat.getContext('2d');
+    g.setTransform(2, 0, 0, 2, 0, 0);
     g.fillStyle = '#000';
-    g.fillRect(0, 0, heat.width, heat.height);
+    g.fillRect(0, 0, heat.width / 2, heat.height / 2);
     g.font = '22px Arial';
     return g;
   }
@@ -350,7 +372,48 @@ export function createGridAnalysis({
     anatomyCaption.textContent = '';
     download.disabled = true;
   }
-  function render() {
+  let revision = 0;
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  function setBusy(busy) {
+    loading.hidden = !busy;
+    main.setAttribute('aria-busy', String(busy));
+    for (const node of [controls, advanced, main, switcher]) node.inert = busy;
+    download.disabled = busy || !result?.bins.length;
+  }
+  function cancel() {
+    revision++;
+    clearTimeout(timer);
+    setBusy(false);
+  }
+  async function render() {
+    const job = ++revision;
+    try {
+      const work = renderSteps();
+      let started = performance.now();
+      let state = work.next();
+      if (state.done) return;
+      setBusy(true);
+      while (!state.done) {
+        const [fraction, label] = state.value;
+        progress.value = Math.round(fraction * 100);
+        message.textContent =
+          Math.round(step * 1000) + ' µm · ' + label + ' · ' + progress.value + '%';
+        if (fraction === 0 || performance.now() - started >= 12 || fraction >= 0.98) {
+          await nextFrame();
+          if (fraction === 0 || fraction >= 0.98) await nextFrame();
+          if (job !== revision) return;
+          started = performance.now();
+        }
+        state = work.next();
+      }
+    } catch (error) {
+      if (job === revision) clear('Unable to update grid. ' + error.message);
+      console.error(error);
+    } finally {
+      if (job === revision) setBusy(false);
+    }
+  }
+  function* renderSteps() {
     clearTimeout(timer);
     if (host.hidden || !context) return;
     gridLink.setAttribute('aria-pressed', String(spatial3D));
@@ -378,6 +441,7 @@ export function createGridAnalysis({
     heat.hidden = spatial3D;
     if (!spatial3D) cubeViewer.show(false);
     section.parentElement.hidden = spatial3D;
+    outlineLabel.hidden = spatial3D;
     metric.querySelector('option[value="density"]').textContent = spatial3D
       ? 'Density · sampled cells/CCF mm³'
       : labels.density;
@@ -388,7 +452,7 @@ export function createGridAnalysis({
       points,
       values: context.values,
       indices: context.referenceIndices,
-      step: Number(size.value),
+      step,
       minCells: min,
       threshold: th,
       metric: metric.value,
@@ -397,17 +461,33 @@ export function createGridAnalysis({
       context.gene,
       context.referenceKey,
       metric.value,
-      size.value,
+      step,
       minimum.value,
       threshold.value,
     ].join('|');
     // Thumbnails always represent real sections, including next to the 3D grid.
-    if (geneReferenceKey !== referenceKey) {
-      sectionRef = geneGridReference({ ...options, gridMode: 'section' });
-      volumeRef = null;
+    const rebuild = geneReferenceKey !== referenceKey;
+    const pending = rebuild || (spatial3D && !volumeRef);
+    if (pending) yield [0, 'Preparing grid'];
+    function* compute(gridMode, start, end, label) {
+      const work = gridReferenceSteps({ ...options, gridMode });
+      let item;
+      while (!(item = work.next()).done) yield [start + (end - start) * item.value, label];
+      return item.value;
+    }
+    if (rebuild) {
+      volumeRef = sectionRef = geneReferenceKey = null;
+      sectionRef = yield* compute(
+        'section',
+        0,
+        spatial3D ? 0.36 : 0.84,
+        'Grouping cells by section',
+      );
       geneReferenceKey = referenceKey;
     }
-    if (spatial3D && !volumeRef) volumeRef = geneGridReference({ ...options, gridMode: 'volume' });
+    if (spatial3D && !volumeRef)
+      volumeRef = yield* compute('volume', rebuild ? 0.36 : 0, 0.75, 'Building 3D bins');
+    if (pending) yield [0.85, 'Drawing maps'];
     result = gridView(spatial3D ? volumeRef : sectionRef, spatial3D ? null : gridSection);
     if (!spatial3D && referenceIndex !== gridSection) {
       reference = sectionAnatomy({
@@ -468,7 +548,7 @@ export function createGridAnalysis({
             : 'Blue shows lower values and red higher values.');
     coverageNote.textContent =
       'Gray shows reference anatomy without matching measurements. This dataset covers mainly one hemisphere. Gaps and filters can also leave areas gray. A measured zero still gets a color.';
-    baseline.textContent = `Reference: ${result.referenceCount} eligible ${binName} across ${result.referenceSections} sampled sections, ≥${min} measured cells each; ${context.gene}, current region/type filters. Mean ${fmt(result.mean)}; sample SD ${fmt(result.sd)} · ${result.referenceTransform === 'none' ? (metric.value === 'density' ? densityUnit : labels[metric.value]) : result.referenceTransform}.${z && !(result.sd > 0) ? ` Z-score unavailable: at least two ${binName} and nonzero variation are required.` : ''}`;
+    baseline.textContent = `Reference: ${result.referenceCount} eligible ${binName} across ${result.referenceSections} sampled sections, ≥${min} measured cell${min === 1 ? '' : 's'} each; ${context.gene}, current region/type filters. Mean ${fmt(result.mean)}; sample SD ${fmt(result.sd)} · ${result.referenceTransform === 'none' ? (metric.value === 'density' ? densityUnit : labels[metric.value]) : result.referenceTransform}.${z && !(result.sd > 0) ? ` Z-score unavailable: at least two ${binName} and nonzero variation are required.` : ''}`;
     coverage.textContent = spatial3D
       ? 'Recorded sections are separated by gaps.'
       : metadata.sections[gridSection] +
@@ -525,7 +605,8 @@ export function createGridAnalysis({
         chooseSection(plane.layer);
         heat.tabIndex = -1;
         heat.focus({ preventScroll: true });
-        heat.scrollIntoView({ block: 'nearest' });
+        main.scrollTop = 0;
+        if (body.clientHeight) body.scrollTop = main.offsetTop;
       };
       levels.append(tile);
     }
@@ -547,13 +628,15 @@ export function createGridAnalysis({
         'The gray outline shows reference anatomy. Only sampled cubes meeting the minimum cell count are shown.';
       anatomyCaption.textContent = '';
       picked.textContent = 'Click a cube to inspect its regions and measurements.';
-      cubeViewer.update({
+      const cubes = cubeViewer.update({
         sourceBins: result.bins,
         step: result.step,
         field,
         color: (b) => paint(b[field], low, high, z),
         key: referenceKey + '|' + field,
       });
+      for (const fraction of cubes) if (pending) yield [0.86 + 0.11 * fraction, 'Rendering cubes'];
+      if (pending) yield [1, 'Ready'];
       download.disabled = !result.bins.length;
       return;
     }
@@ -563,11 +646,7 @@ export function createGridAnalysis({
     const g = setup(),
       left = 110,
       top = 65;
-    const x0 = Math.min(reference.ml0, ...result.bins.map((b) => b.col * result.step)),
-      x1 = Math.max(reference.ml1, ...result.bins.map((b) => (b.col + 1) * result.step));
-    const y0 = Math.min(reference.dv0, ...result.bins.map((b) => b.row * result.step)),
-      y1 = Math.max(reference.dv1, ...result.bins.map((b) => (b.row + 1) * result.step));
-    const unit = Math.min(980 / (x1 - x0), 640 / (y1 - y0));
+    const { x0, x1, y0, y1, unit } = sectionBounds(reference, result.bins, result.step);
     const X = (x) => left + (x - x0) * unit,
       Y = (y) => top + (y - y0) * unit;
     rect = {
@@ -603,14 +682,13 @@ export function createGridAnalysis({
     h.fillStyle = '#989898';
     for (let i = 0; i < 8; i++) h.fillRect(i, 7 - i, 1, 1);
     const pattern = g.createPattern(hatch, 'repeat');
+    const pixelEdge = (v) => Math.round(v * 2) / 2;
     for (const b of result.bins) {
       g.fillStyle = b.value === null ? pattern : paint(b[field], low, high, z);
-      g.fillRect(
-        X(b.col * result.step),
-        Y(b.row * result.step),
-        result.step * unit - 0.6,
-        result.step * unit - 0.6,
-      );
+      // Shared pixel edges prevent seams without filling unsampled squares.
+      const x = pixelEdge(X(b.col * step)),
+        y = pixelEdge(Y(b.row * step));
+      g.fillRect(x, y, pixelEdge(X((b.col + 1) * step)) - x, pixelEdge(Y((b.row + 1) * step)) - y);
     }
     if (outlines.checked) {
       g.fillStyle = 'rgba(255,255,255,.5)';
@@ -667,7 +745,7 @@ export function createGridAnalysis({
     g.stroke();
     g.setLineDash([]);
     g.font = '18px Arial';
-    g.fillText('Medial / midline', X(mid) + 8, top + 22);
+    if (mid >= x0 && mid <= x1) g.fillText('Medial / midline', X(mid) + 8, top + 22);
     for (let t = 0; t <= 4; t++) {
       g.fillText(
         fmt(x0 + ((x1 - x0) * t) / 4),
@@ -682,6 +760,7 @@ export function createGridAnalysis({
       'aria-label',
       `${context.gene}, coronal AP ${fmt(ap)} mm; ${metric.value === 'density' ? densityUnit : labels[metric.value]}, ${z ? 'Z-score' : 'raw values'}${outlines.checked ? ', with CCF anatomy outlines' : ''}. Dorsal above, ventral below, left hemisphere on left.`,
     );
+    if (pending) yield [1, 'Ready'];
     download.disabled = !result.bins.length;
   }
   function inspectCube(b) {
@@ -690,15 +769,19 @@ export function createGridAnalysis({
       .sort((a, b) => b[1] - a[1])
       .map(([id, n]) => `${byValue.get(id)?.name || id} (${n} cells)`)
       .join('; ');
-    picked.textContent = `${names}. Cube AP ${fmt(b.layer * result.step)}–${fmt((b.layer + 1) * result.step)} mm; ML ${fmt(b.col * result.step)}–${fmt((b.col + 1) * result.step)} mm; DV ${fmt(b.row * result.step)}–${fmt((b.row + 1) * result.step)} mm. ${b.n} measured cells; ${b.positive} above ${result.threshold}; density ${fmt(b.density)} sampled cells/CCF mm³; mean RNA ${fmt(b.mean)}; fraction ${fmt(b.fraction)}; Z ${fmt(b.z)}. Volume ${fmt(b.volume)} mm³.`;
+    picked.textContent = `${names}. Cube AP ${fmt(b.layer * result.step)}–${fmt((b.layer + 1) * result.step)} mm; ML ${fmt(b.col * result.step)}–${fmt((b.col + 1) * result.step)} mm; DV ${fmt(b.row * result.step)}–${fmt((b.row + 1) * result.step)} mm. ${b.n} measured cells; ${b.positive} above ${result.threshold}; density ${fmt(b.density)} sampled cells/CCF mm³; mean RNA ${fmt(b.mean)}; fraction ${fmt(b.fraction)}; Z ${fmt(b.z)}. Volume ${b.volume.toPrecision(4)} mm³.`;
   }
   function inspect(event) {
     if (!rect || !result) return;
     const r = heat.getBoundingClientRect(),
-      x = ((event.clientX - r.left) * heat.width) / r.width,
-      y = ((event.clientY - r.top) * heat.height) / r.height;
-    const col = Math.floor((rect.x0 + (x - rect.left) / rect.unit) / result.step),
-      row = Math.floor((rect.y0 + (y - rect.top) / rect.unit) / result.step);
+      x = ((event.clientX - r.left) * heat.width) / (2 * r.width),
+      y = ((event.clientY - r.top) * heat.height) / (2 * r.height);
+    const col = Math.floor(
+        (rect.x0 + ((Math.floor(x * 2) + 0.5) / 2 - rect.left) / rect.unit) / result.step,
+      ),
+      row = Math.floor(
+        (rect.y0 + ((Math.floor(y * 2) + 0.5) / 2 - rect.top) / rect.unit) / result.step,
+      );
     const b = rect.map.get(`${col},${row}`);
 
     const counts = b?.regionCounts;
@@ -725,48 +808,71 @@ export function createGridAnalysis({
   heat.onclick = inspect;
   download.onclick = () => {
     if (!result) return;
-    const rows = [
-      [
-        'dataset',
-        'gene',
-        'navigation_source_section',
-        'navigation_ap_mean_ccf_mm',
-        'region_filter',
-        'cell_type_level',
-        'cell_type_filter',
-        'metric',
-        'square_side_mm',
-        'min_cells',
-        'rna_threshold',
-        'ccf_ml_min_mm',
-        'ccf_dv_min_mm',
-        'projected_area_mm2',
-        'measured_cells',
-        'cells_above_threshold',
-        'fraction_above',
-        'mean_log2_rna',
-        'cells_per_projected_mm2',
-        'eligible',
-        'grid_value',
-        'reference_value',
-        'z_score',
-        'reference_mean',
-        'reference_sample_sd',
-        'reference_bin_count',
-        'reference_transform',
-        'reference_scope',
-        'source_region_counts',
-        'grid_dimensions',
-        'ccf_ap_min_mm',
-        'ccf_ap_max_mm',
-        'ccf_cube_volume_mm3',
-        'sampled_cells_per_ccf_mm3',
-        'source_section_ids',
-      ],
+    const header = [
+      'dataset',
+      'gene',
+      'navigation_source_section',
+      'navigation_ap_mean_ccf_mm',
+      'region_filter',
+      'cell_type_level',
+      'cell_type_filter',
+      'metric',
+      'square_side_mm',
+      'min_cells',
+      'rna_threshold',
+      'ccf_ml_min_mm',
+      'ccf_dv_min_mm',
+      'projected_area_mm2',
+      'measured_cells',
+      'cells_above_threshold',
+      'fraction_above',
+      'mean_log2_rna',
+      'cells_per_projected_mm2',
+      'eligible',
+      'grid_value',
+      'reference_value',
+      'z_score',
+      'reference_mean',
+      'reference_sample_sd',
+      'reference_bin_count',
+      'reference_transform',
+      'reference_scope',
+      'source_region_counts',
+      'grid_dimensions',
+      'ccf_ap_min_mm',
+      'ccf_ap_max_mm',
+      'ccf_cube_volume_mm3',
+      'sampled_cells_per_ccf_mm3',
+      'source_section_ids',
     ];
+    // Exclude columns for the other view, even when the values would be blank.
+    const excluded = spatial3D
+      ? [
+          'projected_area_mm2',
+          'cells_per_projected_mm2',
+          'navigation_source_section',
+          'navigation_ap_mean_ccf_mm',
+        ]
+      : ['ccf_ap_min_mm', 'ccf_ap_max_mm', 'ccf_cube_volume_mm3', 'sampled_cells_per_ccf_mm3'];
+    const keep = header.map((_, i) => i).filter((i) => !excluded.includes(header[i]));
+    if (spatial3D) header[header.indexOf('square_side_mm')] = 'cube_side_mm';
+    // A fine 3D grid can have nearly a million rows. Bound the working
+    // strings and avoid constructing a single browser-sized CSV string.
+    const chunks = [];
+    let lines = [];
+    function append(row) {
+      lines.push(
+        keep.map((i) => '"' + String(row[i] ?? '').replaceAll('"', '""') + '"').join(',') + '\n',
+      );
+      if (lines.length === 4096) {
+        chunks.push(new Blob(lines));
+        lines = [];
+      }
+    }
+    append(header);
     const stat = sectionStats[result.section];
     for (const b of result.bins)
-      rows.push([
+      append([
         metadata.dataset,
         context.gene,
         result.gridMode === 'volume' ? null : metadata.sections[result.section],
@@ -805,30 +911,7 @@ export function createGridAnalysis({
         result.gridMode === 'volume' ? b.density : null,
         [...b.sourceSections].map((i) => metadata.sections[i]).join(';'),
       ]);
-    // Exclude columns for the other view, even when the values would be blank.
-    const excluded = spatial3D
-      ? [
-          'projected_area_mm2',
-          'cells_per_projected_mm2',
-          'navigation_source_section',
-          'navigation_ap_mean_ccf_mm',
-        ]
-      : ['ccf_ap_min_mm', 'ccf_ap_max_mm', 'ccf_cube_volume_mm3', 'sampled_cells_per_ccf_mm3'];
-    const keep = rows[0].map((_, i) => i).filter((i) => !excluded.includes(rows[0][i]));
-    if (spatial3D) rows[0][rows[0].indexOf('square_side_mm')] = 'cube_side_mm';
-    const blob = new Blob(
-        [
-          rows
-            .map((r) =>
-              keep
-                .map((i) => r[i])
-                .map((v) => '"' + String(v ?? '').replaceAll('"', '""') + '"')
-                .join(','),
-            )
-            .join('\n'),
-        ],
-        { type: 'text/csv' },
-      ),
+    const blob = new Blob([...chunks, ...lines], { type: 'text/csv' }),
       url = URL.createObjectURL(blob),
       a = el('a');
     a.href = url;
@@ -850,6 +933,7 @@ export function createGridAnalysis({
       return !host.hidden;
     },
     update(next) {
+      cancel();
       context = next;
       result = null;
       download.disabled = true;
@@ -862,6 +946,7 @@ export function createGridAnalysis({
     setActive(active) {
       button.hidden = !active;
       if (!active) {
+        cancel();
         host.hidden = true;
         cubeViewer.show(false);
       }

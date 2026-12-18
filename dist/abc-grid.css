@@ -308,7 +308,7 @@
   #mouseAtlas .abc-grid-charts figure {
     display: grid;
     grid-template-columns: clamp(110px, 18%, 185px) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: max-content 1fr;
     column-gap: 16px;
     align-items: start;
   }
@@ -327,7 +327,7 @@
     width: 100%;
   }
   #mouseAtlas .abc-grid-charts figure > canvas {
-    max-height: clamp(265px, calc(100dvh - 245px), 800px);
+    max-height: clamp(265px, calc(100dvh - 210px), 800px);
   }
 }
 #mouseAtlas .abc-levels button[aria-current] {
@@ -437,10 +437,67 @@
   min-width: 0;
 }
 #mouseAtlas .abc-grid-volume-canvas {
-  height: clamp(280px, calc(100dvh - 345px), 665px);
+  height: clamp(280px, calc(100dvh - 260px), 880px);
 }
 @media (min-width: 960px) {
   #mouseAtlas .abc-levels canvas {
     max-height: clamp(42px, calc(20dvh - 80px), 115px);
   }
+}
+.abc-spacing {
+  border: 0;
+  padding: 0;
+  margin: 10px 0 14px;
+  min-width: 0;
+}
+.abc-spacing legend {
+  font-size: 12px;
+  color: #ddd;
+  padding: 0;
+  margin-bottom: 5px;
+}
+.abc-spacing > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#mouseAtlas #abcGridSize button {
+  min-height: 34px;
+  background: transparent;
+  color: #ddd;
+  border: 1px solid #555;
+  font-size: 13px;
+}
+#mouseAtlas #abcGridSize button[aria-pressed='true'] {
+  background: #eee;
+  border-color: #eee;
+  color: #000;
+}
+#mouseAtlas .abc-grid-workspace [hidden],
+#mouseAtlas .abc-grid-main p:empty {
+  display: none;
+}
+.abc-grid-loading {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(320px, 85%);
+  padding: 16px;
+  background: #090909;
+  border: 1px solid #666;
+  box-shadow: 0 5px 30px #000a;
+  color: #eee;
+  font-size: 13px;
+  pointer-events: none;
+}
+.abc-grid-loading progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 10px;
+  accent-color: #eee;
+}
+.abc-grid-main[aria-busy='true'] .abc-grid-charts {
+  opacity: 0.45;
 }

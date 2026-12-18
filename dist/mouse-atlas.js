@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=cell-id-1';
+import { createMouseCells } from './mouse-cells.js?v=wheel-1';
 import { createCutaway } from './mouse-cutaway.js?v=grid-9';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
@@ -289,7 +289,7 @@ function drawSlice() {
   selectedSlices[plane] = index;
   const width = shape[view.u],
     height = shape[view.v],
-    canvas = $('mouseSlice');
+    canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const selectionPixels = new Uint8Array(width * height);
@@ -328,20 +328,29 @@ function drawSlice() {
           image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
         }
   context.putImageData(image, 0, 0);
-  cells?.drawSlice(context, plane, index);
+  // The cutaway uses the original anatomy raster, never projected dots.
+  cutaway?.update(canvas);
+  const display = $('mouseSlice');
+  display.width = width * 6;
+  display.height = height * 6;
+  const ctx = display.getContext('2d');
+  ctx.scale(6, 6);
+  ctx.drawImage(canvas, 0, 0);
+  $('sliceRegion').textContent = selected?.name || 'Click the anatomy to identify a region';
+  $('mouseExpandSlice').disabled = false;
   if (point && point[view.axis] === index) {
     const x = point[view.u] + 0.5,
       y = height - 1 - point[view.v] + 0.5;
-    context.strokeStyle = '#ffffc2';
-    context.lineWidth = 0.8;
-    context.beginPath();
-    context.moveTo(x - 5, y);
-    context.lineTo(x + 5, y);
-    context.moveTo(x, y - 5);
-    context.lineTo(x, y + 5);
-    context.stroke();
+    ctx.strokeStyle = '#ffffc2';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y);
+    ctx.lineTo(x + 5, y);
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x, y + 5);
+    ctx.stroke();
   }
-  canvas.setAttribute(
+  display.setAttribute(
     'aria-label',
     `${plane} mouse brain slice ${index + 1} of ${shape[view.axis]}. Click to identify an Allen region.`,
   );
@@ -381,6 +390,11 @@ function pickSlice(event) {
   );
   if (!voxel) return;
   const value = labels[voxelOffset(voxel, metadata.preview_dimensions)];
+  if ($('sliceDialog').open && cells?.active) {
+    // Inspection must not silently restrict the 3D cells to the clicked region.
+    $('sliceRegion').textContent = byValue.get(value)?.name || 'Outside labeled tissue';
+    return;
+  }
   selectRegion(value ? byValue.get(value) : null, voxel);
 }
 function nearestVoxel(world, value) {
@@ -685,6 +699,14 @@ async function load() {
   };
   $('mousePlane').onchange = setPlane;
   $('mouseSlicePosition').oninput = drawSlice;
+  const dialog = $('sliceDialog');
+  $('sliceEnlarge').onclick = () => $('mouseExpandSlice').click();
+  $('mouseExpandSlice').onclick = () => {
+    dialog.append($('sliceContent'));
+    dialog.showModal();
+  };
+  $('closeSlice').onclick = () => dialog.close();
+  dialog.onclose = () => $('sliceDock').append($('sliceContent'));
   $('mouseShowLabels').onchange = drawSlice;
   $('mouseRegionSearch').oninput = renderRegionList;
   $('mouseBrowseRegions').onclick = () => {

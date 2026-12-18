@@ -71,3 +71,15 @@ test('cube region lookup intersects the same physical AP slab across source sect
     ],
   );
 });
+
+import { sectionBounds } from '../dist/abc-grid-anatomy.js';
+test('small sections zoom while retaining measured bins outside the anatomy', () => {
+  const ref = { ml0: 0, ml1: 10, dv0: 0, dv1: 8, width: 10, height: 8, ids: new Uint16Array(80) };
+  const full = sectionBounds(ref, [], 0.05);
+  ref.ids[34] = 1;
+  const view = sectionBounds(ref, [{ col: 240, row: 128 }], 0.025);
+  assert.ok(view.unit > full.unit);
+  assert.ok(view.x0 <= 4 && view.x1 >= 6.025 && view.y0 <= 3 && view.y1 >= 4);
+  assert.ok(Math.abs((view.x1 - view.x0) * view.unit - 980) < 1e-6);
+  assert.ok(Math.abs((view.y1 - view.y0) * view.unit - 640) < 1e-6);
+});

@@ -1,0 +1,126 @@
+{
+  "cell_sha256": "3bee3ecc523fa0f28fd8d49dc49a3fdf4b5df5f2539b5c9eab7cfe092c720cd1",
+  "supported": 937763,
+  "genes": {
+    "Met": {
+      "source": "e7368f074e7dd100cea5918a77ea213d5a43cbff2a98d5dda96da353f7982293",
+      "sha256": "c591e355cdc2637125f9feb660246bb652618716f344c1d49ad7c812d65bc3db",
+      "rmse": 0.16998688876628876,
+      "global_rmse": 0.17100714366919106
+    },
+    "Slc17a7": {
+      "source": "e72f31138911f185791bd512864f3b38adaa698dd78999eda396cf25c71d001a",
+      "sha256": "9e77d80b6a8ec1ae5c8f6f485132d9ab115b74404df0f92862ca9596cabb1ca3",
+      "rmse": 0.8878405690193176,
+      "global_rmse": 1.242871877079808
+    },
+    "Slc17a6": {
+      "source": "6963bfe8811ffee30fc1381e63d43e79d93b16b9e33b7d1ff3d07b738e1a59d8",
+      "sha256": "af3519d20ba7a56f43ecc4b074d8ab5f30c762cf1fafd1102c02813d339b37ac",
+      "rmse": 0.5490092635154724,
+      "global_rmse": 0.6225188680554115
+    },
+    "Slc32a1": {
+      "source": "ae54149becc56747b7cb9dc3d25eb03e1b1d0ba032ce9bef4382c0cf47b42da9",
+      "sha256": "dbc52ad8e4ca61c31b925bccbaa0345aa1afaa5012594f9109764914e10e8610",
+      "rmse": 0.8819196224212646,
+      "global_rmse": 1.0106156755705447
+    },
+    "Gad2": {
+      "source": "4f4fe7003cde796c00878e066b66fc0324b4f0f6a34e1a6c75e7b1c583a34859",
+      "sha256": "ddefa6e6bba87531b5dcc7c8344a1a46ade2670bc90b727814eb554e0a243c2c",
+      "rmse": 0.8411348462104797,
+      "global_rmse": 0.9494438089668668
+    },
+    "Pvalb": {
+      "source": "eaeef31d353b98a27351fb708e9321d7f3c8dfe6e2a892dfc88084e0c2fc0d80",
+      "sha256": "d000c4cbf3238c8f6e84f3319c572a42c94cf67425b7dfdfca60f508f39958d7",
+      "rmse": 0.6092430353164673,
+      "global_rmse": 0.7340053344876746
+    },
+    "Reln": {
+      "source": "1e5cd4da1a4792e81a574be3349ea24c8e1bd3cf5dbc3c634a7e619c27c9871d",
+      "sha256": "20a6c5e88f742f8941535fd8051d04771f4f7b7ba74073bc96b8ebdb30fdbb5e",
+      "rmse": 0.5924298763275146,
+      "global_rmse": 0.6507990242432753
+    },
+    "Aqp4": {
+      "source": "747c996af8b2e0cddd2f2a92299579de9aecb7147701c28cb522a665d46184bf",
+      "sha256": "b20ff019c94c41b76e6af4db6a6ddbbf9692c117360a3f9730abd9cceb5af4c7",
+      "rmse": 0.7916545867919922,
+      "global_rmse": 0.7979110810470115
+    },
+    "Aldh1l1": {
+      "source": "1bae490673d9f5f2facb9737fdc75bab89a4c5681fcc8070e359efb79d32df0e",
+      "sha256": "3b88bf5e118debfbab5c1f54602f9fade93e40232685ece0eadab50337aebb23",
+      "rmse": 0.7807416915893555,
+      "global_rmse": 0.7489591753302394
+    },
+    "Sox10": {
+      "source": "932154cf6e3ee3de217d52f6580e9c2134ccd882ef935aec8dd31312340a02d1",
+      "sha256": "0298e93cd7457cd6b1666332368b59bdb467ec324c276a3c2929a7c35e931a39",
+      "rmse": 1.247483253479004,
+      "global_rmse": 1.390023232392265
+    },
+    "Cux2": {
+      "source": "0997f7780e8550a1a1644a2d6fc7ead04c89dbac2297cfc8485b5edd1bc81edf",
+      "sha256": "b05f2c8e96e321d166135a6ae392fc518036deafa520cd804c108c99c992959f",
+      "rmse": 0.714576780796051,
+      "global_rmse": 0.7987418220079693
+    },
+    "Rorb": {
+      "source": "ee28520fa1a8535d506478b7fd1371ae8896194391e168b6f9074c6ee05c307c",
+      "sha256": "455a2ec38d096ae843d71fa4ede7caced6ff4a02ab11a0199f007ced931ad63b",
+      "rmse": 0.47699445486068726,
+      "global_rmse": 0.49234396365691996
+    },
+    "Calb1": {
+      "source": "431e912f980320bb3d415531b54ad3f0e252243bf02273757c7937d47e270d19",
+      "sha256": "8186e9e33365aad9f0773bae24ac7af0d14d1152949d26be671dc4089a0b10db",
+      "rmse": 0.5359198451042175,
+      "global_rmse": 0.6144960412015934
+    },
+    "Calb2": {
+      "source": "4bd3658ff8453effc826b1651819c633487b77f27c571c58ed250ba819154ad9",
+      "sha256": "db1fbb84fe769f31b9d692d252b511042eb505acc242f91f41adb2aac0708eaa",
+      "rmse": 0.789591908454895,
+      "global_rmse": 0.9929818916362784
+    },
+    "Chat": {
+      "source": "0fc9d8388c92411fafdd20ce21a0ad1782de6ec8101847a84d3528fb9c36eda5",
+      "sha256": "b60650720d2a1e9fa068415d47f32df49f8383d429fd1c6f6de88486c45d2911",
+      "rmse": 0.16201159358024597,
+      "global_rmse": 0.1570932720568901
+    },
+    "Th": {
+      "source": "b58b4e7a39462b04a9fd0a249344ba30766dfd229c392423b6690be70839a0e9",
+      "sha256": "183407d6750b0fb5664ee15aafcb5e40333800e45e66731206fed8b4aad16561",
+      "rmse": 0.41293638944625854,
+      "global_rmse": 0.48003437980929425
+    },
+    "Slc6a3": {
+      "source": "c5075cb3ec7edb29b9cce3498900b54afd3442e97e359ce149bd104bbce2a813",
+      "sha256": "5a346534bd34b23a69ca04237bddff7fcb46af0cd6230f021023179153bfb669",
+      "rmse": 0.16187362372875214,
+      "global_rmse": 0.16295225638707095
+    },
+    "Slc6a4": {
+      "source": "71b68ee43c64487d1bbfe7049ea1f5e32b7db8f7b679803b9b866bec8f64997e",
+      "sha256": "32cb1cdb00ce7adfea649e01c362db369d0d1fa42ea2547df4ea09fc0c4b8d53",
+      "rmse": 0.15437108278274536,
+      "global_rmse": 0.1651784419167565
+    },
+    "Drd1": {
+      "source": "03329a1e4f5b15bfedbb175e811b4af2fd3d4c35bd5b95baa66d63aad5396d11",
+      "sha256": "dd9a6dd8d8c1f91fae0e93926194efc0f6b5e11518f35429e6b47b8156488a17",
+      "rmse": 0.4382833242416382,
+      "global_rmse": 0.5087385340129298
+    },
+    "Drd2": {
+      "source": "6bf44058bcc896beb0215da2557c300a2419898d053ab030339ba7027df60317",
+      "sha256": "500e1d2227be2c93ae0fb69b56a82acca294e68db18a30c73d8d66e527ca3fb2",
+      "rmse": 0.3816366493701935,
+      "global_rmse": 0.42320376571156926
+    }
+  }
+}
