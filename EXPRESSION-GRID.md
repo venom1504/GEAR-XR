@@ -12,9 +12,9 @@ Each bin defaults to mean Allen log2-normalized RNA including zeros, with at lea
 
 Z-scores use the mean and sample SD across eligible bins for the selected gene and filters across all sampled sections. Each bin has equal weight. Density uses ln(1 + density) before standardization. The reference stays fixed during slice navigation. Scores require positive SD and at least two eligible bins. Colors saturate at ±3 SD. CSV exports preserve unclipped scores. These descriptive scores do not establish significance.
 
-## Experimental single-cell estimates
+## Offline research
 
-Run `python3 scripts/estimate_neighbors.py` here with NumPy and SciPy installed. The script verifies the registered cell file and the 20 packaged gene vectors, and writes separate files to `dist/assets/mouse-neighbors`. Select **Cell colors → Neighbor estimate** to display them in ABC gene mode. The cell inspector keeps the measurement visible. Summaries, grids and exports only use measurements.
+The main viewer uses measured RNA only. The offline experiment in `scripts/estimate_neighbors.py` writes to `research/mouse-neighbors`, outside the published site.
 
 For each target, use the unweighted mean of the nearest 3–8 other cell centers within 50 µm in 3D CCF coordinates, restricted to the same recorded section and parcellation index. Fewer than three neighbors gives NaN (gray). The neighborhood is fixed before display filters. The target's own expression never enters its prediction. This spatial baseline differs from methods that incorporate expression similarity or reference RNA sequencing, such as [SPRITE](https://academic.oup.com/bioinformatics/article/40/Supplement_1/i521/7700857).
 

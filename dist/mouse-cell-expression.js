@@ -61,27 +61,11 @@ export function createCellExpression({ cellMetadata, onChange }) {
     ),
     source,
   );
-  const modeLabel = el('label', 'Cell colors'),
-    mode = el('select');
-  modeLabel.htmlFor = mode.id = 'cellColorSource';
-  mode.append(
-    new Option('Measured RNA', 'measured'),
-    new Option('Neighbor estimate · experimental', 'estimate'),
-  );
-  const explanation = el(
-    'p',
-    'Mean RNA of 3–8 other cells within 50 µm in the same section and region. Gray dots lack support. Estimates can blur cell-type differences. Grids and summaries always use measurements.',
-  );
-  explanation.hidden = true;
-  let estimates = null;
   panel.append(
     heading,
     specimen,
     label,
     select,
-    modeLabel,
-    mode,
-    explanation,
     legend,
     scaleNote,
     status,
@@ -161,25 +145,7 @@ export function createCellExpression({ cellMetadata, onChange }) {
     ).arrayBuffer();
     return raw;
   }
-  async function loadEstimate(next) {
-    const base = 'assets/mouse-neighbors/';
-    const response = await fetch(base + 'metadata.json');
-    if (!response.ok) throw Error('Estimate metadata unavailable');
-    const m = await response.json(),
-      record = m.genes[next.symbol];
-    if (m.cell_sha256 !== cellMetadata.point_sha256 || record?.source !== next.sha256)
-      throw Error('Different source release');
-    const vector = new Float32Array(await fetchVector(base + next.file, record.sha256));
-    if (vector.length !== metadata.included_cells) throw Error('Estimate length mismatch');
-    return vector;
-  }
-  mode.onchange = () => loadGene(gene);
   async function loadGene(next) {
-    estimates = null;
-    explanation.hidden = mode.value !== 'estimate';
-    specimen.textContent =
-      'Zhuang-ABCA-2 · ' +
-      (explanation.hidden ? 'measured RNA' : 'experimental neighbor estimates');
     scaleNote.textContent =
       'Allen log2-normalized RNA · color limit fixed at the measured 99th percentile. Click a cell for its value.';
     const token = ++sequence;
@@ -200,19 +166,7 @@ export function createCellExpression({ cellMetadata, onChange }) {
       }
       if (token !== sequence) return;
       values = result;
-      if (mode.value === 'estimate') {
-        try {
-          const predicted = await loadEstimate(next);
-          if (token !== sequence) return;
-          estimates = predicted;
-          status.textContent =
-            next.symbol + ' · estimated from neighboring cells. Original RNA is shown on click.';
-        } catch (error) {
-          if (token !== sequence) return;
-          status.textContent = 'Estimates unavailable. ' + error.message;
-        }
-      } else
-        status.textContent = `${next.symbol} · measured RNA for ${result.length.toLocaleString()} / ${metadata.included_cells.toLocaleString()} displayed-source cells · exact cell-ID join`;
+      status.textContent = `${next.symbol} · measured RNA for ${result.length.toLocaleString()} / ${metadata.included_cells.toLocaleString()} displayed-source cells · exact cell-ID join`;
     } catch (e) {
       if (token !== sequence) return;
       status.textContent = `${next.symbol} expression unavailable: ${e.message}. Gray dots mean data unavailable, not zero.`;
@@ -259,12 +213,8 @@ export function createCellExpression({ cellMetadata, onChange }) {
         onChange();
       }
     },
-    get estimating() {
-      return mode.value === 'estimate';
-    },
     bin(index) {
-      const source = this.estimating ? estimates : values;
-      return source ? expressionBin(source[index], gene.color_max) : -1;
+      return values ? expressionBin(values[index], gene.color_max) : -1;
     },
     color(index) {
       const bin = this.bin(index);
@@ -272,11 +222,7 @@ export function createCellExpression({ cellMetadata, onChange }) {
     },
     describe(index) {
       return values
-        ? `${gene.symbol}: ${values[index].toFixed(6)} · ${metadata.units} (source log2p; not nTPM)` +
-            (this.estimating
-              ? ' · Neighbor estimate: ' +
-                (Number.isFinite(estimates?.[index]) ? estimates[index].toFixed(6) : 'unavailable')
-              : '')
+        ? `${gene.symbol}: ${values[index].toFixed(6)} · ${metadata.units} (source log2p; not nTPM)`
         : 'Measured RNA unavailable/loading; not a zero value.';
     },
     summarize(indices) {

@@ -2,7 +2,7 @@
 
 Jing Zhu requested categorical cell-type annotations in addition to continuous gene expression. This implementation uses the recommended **Zhuang-ABCA-2** specimen, distinct from the pre-existing Allen ISH expression demo. This ABC layer is now available in the production `dist/` viewer as well as the prototype.
 
-Open `index.html#mouse`, select **ABC cell types**, then choose class, subclass or neurotransmitter annotation. Search the legend, click a category, select an anatomical region, or click a 3D cell dot to inspect its source record. Use **2D slice** for anatomical reference without cell overlays. See [expression grid and estimates](EXPRESSION-GRID.md). The anatomical context becomes transparent and returns to the previous opacity when leaving cell mode.
+Open `index.html#mouse`, select **ABC cell types**, then choose class, subclass or neurotransmitter annotation. Search the legend, click a category, select an anatomical region, or click a 3D cell dot to inspect its source record. Use **2D slice** for anatomical reference without cell overlays. See [expression grid](EXPRESSION-GRID.md). The anatomical context becomes transparent and returns to the previous opacity when leaving cell mode.
 
 ## Where the cells came from
 

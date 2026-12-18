@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
-const read = (name) => readFileSync(new URL('../dist/assets/' + name, import.meta.url));
+const read = (name) =>
+  readFileSync(
+    new URL(
+      (name.startsWith('mouse-neighbors/') ? '../research/' : '../dist/assets/') + name,
+      import.meta.url,
+    ),
+  );
 test('estimate vectors are separate, hash-bound to measured genes, and reproduce spatial neighbors', () => {
   const meta = JSON.parse(read('mouse-cells/metadata.json'));
   const panel = JSON.parse(read('mouse-cell-expression/metadata.json'));

@@ -31,7 +31,7 @@ def neighbors(xyz, sections, regions):
 def main():
     cells = ASSETS / 'mouse-cells'
     expr = ASSETS / 'mouse-cell-expression'
-    out = ASSETS / 'mouse-neighbors'
+    out = Path(__file__).resolve().parents[1] / 'research/mouse-neighbors'
     out.mkdir(exist_ok=True)
     meta = json.loads((cells / 'metadata.json').read_text())
     panel = json.loads((expr / 'metadata.json').read_text())

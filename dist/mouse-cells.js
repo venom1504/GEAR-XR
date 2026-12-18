@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createGridAnalysis } from './abc-grid.js?v=wheel-1';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=fine-1';
+import { createCellExpression } from './mouse-cell-expression.js?v=measured-only-1';
 import { regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
@@ -617,7 +617,7 @@ export function createMouseCells({
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
     if (mode === 'genes')
-      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} ${cellExpression.estimating ? 'neighbor estimates' : 'RNA'} · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
+      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} measured RNA · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
     const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
     if (gridReferenceKey !== referenceKey) {
       gridReferenceKey = referenceKey;
@@ -639,9 +639,7 @@ export function createMouseCells({
     });
     note.textContent =
       colorKind === 'gene'
-        ? cellExpression.estimating
-          ? 'Experimental estimates · Gray dots lack a supported estimate. Click for measured RNA.'
-          : 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
+        ? 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
         : 'Category colors · all eligible registered cell centers. Recorded sections retain gaps and warping. Coverage can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
     legendEntries = entries;
     picked.hidden = true;
