@@ -700,6 +700,7 @@ async function load() {
   $('mousePlane').onchange = setPlane;
   $('mouseSlicePosition').oninput = drawSlice;
   const dialog = $('sliceDialog');
+  $('sliceEnlarge').onclick = () => $('mouseExpandSlice').click();
   $('mouseExpandSlice').onclick = () => {
     dialog.append($('sliceContent'));
     dialog.showModal();

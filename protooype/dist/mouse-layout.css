@@ -166,13 +166,13 @@
   background: #050505;
   color: #eee;
   border: 1px solid #444;
-  width: min(96vw, 1350px);
-  max-width: 96vw;
-  max-height: 96dvh;
+  width: 98vw;
+  max-width: 98vw;
+  max-height: 98dvh;
   line-height: 1.3;
   box-sizing: border-box;
   margin: auto;
-  padding: 16px 24px;
+  padding: 10px 16px;
   overflow: auto;
 }
 #sliceDialog::backdrop {
@@ -191,7 +191,8 @@
   cursor: pointer;
 }
 #sliceDialog .mouse-slice-frame {
-  height: clamp(240px, calc(94dvh - 240px), 900px);
+  height: max(220px, calc(98dvh - 200px));
+  padding: 16px;
   margin: 8px 0;
 }
 #sliceDialog p {
@@ -210,4 +211,88 @@
 #sliceDialog #mouseSlicePosition {
   margin: 4px 0;
   width: 100%;
+}
+
+/* Give the anatomy panel enough width to show the full coronal plane. */
+@media (min-width: 851px) {
+  #mouseAtlas {
+    grid-template-columns: clamp(180px, 17vw, 270px) minmax(0, 1fr) clamp(310px, 34vw, 590px);
+  }
+  #mouseAtlas .mouse-view-heading > div {
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 601px) and (max-width: 850px) {
+  #mouseAtlas {
+    grid-template-columns: minmax(0, 1fr) 48%;
+  }
+}
+#sliceDock {
+  margin-inline: -12px;
+}
+#sliceDock .sliceTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#sliceDock .sliceTools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 0 auto;
+}
+#sliceDock input[type='checkbox'] {
+  width: auto;
+  margin: 0;
+  accent-color: #ddd;
+}
+#sliceEnlarge {
+  padding: 6px 10px;
+  color: #eee;
+  font-size: 12px;
+  border: 1px solid #444;
+  background: transparent;
+  cursor: pointer;
+}
+#sliceEnlarge:hover {
+  background: #222;
+}
+#sliceDock .mouse-slice-frame {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.36;
+  box-sizing: border-box;
+  padding: 16px;
+  margin: 10px 0;
+}
+#sliceDock .mouse-slice-frame canvas {
+  min-width: 0;
+  min-height: 0;
+}
+#sliceContent label,
+#mouseSliceReadout,
+#mouseSliceCoordinate {
+  font-size: 12px;
+  margin: 6px 0;
+}
+#sliceContent #mouseSlicePosition {
+  height: 18px;
+  margin: 0;
+}
+
+@media (min-width: 851px) and (max-height: 800px) {
+  #mouseAtlas .mouse-region-header {
+    padding-block: 8px;
+    margin-bottom: 8px;
+  }
+  #mouseAtlas .mouse-region-info h3,
+  #mouseAtlas .mouse-region-info p {
+    margin-block: 4px;
+  }
+  #sliceDock .mouse-slice-frame {
+    max-height: max(220px, calc(100dvh - 430px));
+    margin-block: 5px;
+  }
 }
