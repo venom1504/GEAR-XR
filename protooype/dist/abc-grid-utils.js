@@ -1,3 +1,41 @@
+// Most fine bins have just one region and section. Allocate collections only
+// for mixed bins or when reading the details for inspection/export.
+class Bin {
+  referenceValue = null;
+  z = null;
+  value = null;
+  density = null;
+  volume = null;
+  fraction = null;
+  mean = null;
+  area = null;
+  constructor(section, layer, col, row, region) {
+    this.section = section;
+    this.layer = layer;
+    this.col = col;
+    this.row = row;
+    this.region = region;
+    this.sections = null;
+    this.regions = null;
+    this.n = this.positive = this.sum = 0;
+  }
+  get sourceSections() {
+    return this.sections ?? new Set([this.section]);
+  }
+  get regionCounts() {
+    return this.regions ?? new Map(this.region === undefined ? [] : [[this.region, this.n]]);
+  }
+  add(section, region, value, threshold) {
+    if (section !== this.section) (this.sections ??= new Set([this.section])).add(section);
+    if (this.regions || region !== this.region) {
+      this.regions ??= new Map([[this.region, this.n]]);
+      this.regions.set(region, (this.regions.get(region) || 0) + 1);
+    }
+    this.n++;
+    this.positive += value > threshold ? 1 : 0;
+    this.sum += value;
+  }
+}
 // CCF coordinates are AP, superior->inferior, left->right, in millimeters.
 // Section projections are not native tissue area or sampled tissue volume.
 export function sectionGrid({
@@ -5,8 +43,8 @@ export function sectionGrid({
   values,
   indices,
   section,
-  step = 0.2,
-  minCells = 10,
+  step = 0.05,
+  minCells = 1,
   threshold = 0,
   metric = 'mean',
   logDensity = true,
@@ -14,7 +52,7 @@ export function sectionGrid({
   apBin = null,
 }) {
   if (
-    ![0.1, 0.2, 0.5, 1].includes(step) ||
+    ![0.025, 0.05, 0.1, 0.2, 0.5, 1].includes(step) ||
     !Number.isInteger(minCells) ||
     minCells < 1 ||
     !Number.isFinite(threshold) ||
@@ -42,28 +80,15 @@ export function sectionGrid({
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       const col = Math.floor(x / step),
         row = Math.floor(y / step),
-        key = `${layer},${col},${row}`;
-      const b = bins.get(key) || {
-        section: points.sections[i],
-        layer,
-        sourceSections: new Set(),
-        regionCounts: new Map(),
-        col,
-        row,
-        n: 0,
-        positive: 0,
-        sum: 0,
-      };
-      b.n++;
-      b.sourceSections.add(points.sections[i]);
-      if (points.regions)
-        b.regionCounts.set(points.regions[i], (b.regionCounts.get(points.regions[i]) || 0) + 1);
-      b.positive += values[i] > threshold ? 1 : 0;
-      b.sum += values[i];
+        key = (layer * 2048 + col) * 2048 + row; // CCF spans < 600 bins per axis at 25 µm
+      const b = bins.get(key) || new Bin(points.sections[i], layer, col, row, points.regions?.[i]);
+      b.add(points.sections[i], points.regions?.[i], values[i], threshold);
       cells++;
       bins.set(key, b);
     }
-  const rows = [...bins.values()].sort((a, b) => a.row - b.row || a.col - b.col);
+  const rows = [...bins.values()];
+  bins.clear();
+  if (section !== null) rows.sort((a, b) => a.row - b.row || a.col - b.col);
   for (const b of rows) {
     b.area = step * step;
     b.mean = b.sum / b.n;
@@ -111,6 +136,12 @@ export function sectionGrid({
 // ML/DV squares across slices into one bin.
 export function geneGridReference(options) {
   const r = sectionGrid({ ...options, section: null, apBin: null });
+  const sections = new Set();
+  for (const b of r.bins)
+    if (b.value !== null) {
+      sections.add(b.section);
+      if (b.sections) for (const id of b.sections) sections.add(id);
+    }
   return {
     bins: r.bins,
     gridMode: r.gridMode,
@@ -123,8 +154,7 @@ export function geneGridReference(options) {
     sd: r.sd,
     count: r.eligible,
     max: r.bins.reduce((m, b) => (b.value === null ? m : Math.max(m, b.value)), 0),
-    sections: new Set(r.bins.filter((b) => b.value !== null).flatMap((b) => [...b.sourceSections]))
-      .size,
+    sections: sections.size,
     transform: r.referenceTransform,
   };
 }

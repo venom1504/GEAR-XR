@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=scale-copy-13';
+import { createGridAnalysis } from './abc-grid.js?v=fine-1';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=grid-context-2';
+import { createCellExpression } from './mouse-cell-expression.js?v=fine-1';
 import { planes, regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
@@ -623,7 +623,7 @@ export function createMouseCells({
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
     if (mode === 'genes')
-      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} RNA · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
+      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} ${cellExpression.estimating ? 'neighbor estimates' : 'RNA'} · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
     const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
     if (gridReferenceKey !== referenceKey) {
       gridReferenceKey = referenceKey;
@@ -645,7 +645,9 @@ export function createMouseCells({
     });
     note.textContent =
       colorKind === 'gene'
-        ? 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
+        ? cellExpression.estimating
+          ? 'Experimental estimates · Gray dots lack a supported estimate. Click for measured RNA.'
+          : 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
         : 'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
     legendEntries = entries;
     picked.hidden = true;
@@ -805,28 +807,65 @@ export function createMouseCells({
       if (!abcActive() || !pointCloud) return;
       const view = planes[plane],
         shape = template.preview_dimensions;
-      for (
-        let bucket = Math.max(0, index - 1);
-        bucket <= Math.min(shape[view.axis] - 1, index + 1);
-        bucket++
-      )
-        for (let i = sliceHeads[view.axis][bucket]; i !== -1; i = sliceNext[view.axis][i]) {
-          const o = i * 3;
-          if (!visibility[i] || Math.abs(voxels[o + view.axis] - index) > 1) continue;
-          context.fillStyle =
-            colorKind === 'gene'
-              ? cellExpression.color(i)
-              : data.clusters[points.clusters[i]][level + '_color'] || '#99aabb';
-          context.beginPath();
-          context.arc(
-            voxels[o + view.u],
-            shape[view.v] - 1 - voxels[o + view.v],
-            0.65,
-            0,
-            Math.PI * 2,
-          );
-          context.fill();
-        }
+      const projected = $('sliceMode').value === 'section';
+      const nearest = sectionStats.reduce(
+        (best, stat, i) =>
+          Math.abs(stat.sumCoronalVoxel / stat.count - index) <
+          Math.abs(sectionStats[best].sumCoronalVoxel / sectionStats[best].count - index)
+            ? i
+            : best,
+        0,
+      );
+      const stat = sectionStats[nearest];
+      const aligned = Math.abs(stat.sumCoronalVoxel / stat.count - index) <= 5;
+      let drawn = 0;
+      function dot(i) {
+        const o = i * 3;
+        drawn++;
+        context.fillStyle =
+          colorKind === 'gene'
+            ? cellExpression.color(i)
+            : data.clusters[points.clusters[i]][level + '_color'] || '#99aabb';
+        context.beginPath();
+        context.arc(
+          voxels[o + view.u] + 0.5,
+          shape[view.v] - 0.5 - voxels[o + view.v],
+          0.26,
+          0,
+          Math.PI * 2,
+        );
+        context.fill();
+      }
+      if (projected) {
+        if (!aligned) return 'No recorded section centered within 250 µm. Showing anatomy only.';
+        if (section !== null && section !== nearest)
+          return 'Outside the filtered section. Select all sections to browse other levels.';
+        for (const i of shown) if (points.sections[i] === nearest) dot(i);
+      } else {
+        for (
+          let bucket = Math.max(0, index - 1);
+          bucket <= Math.min(shape[view.axis] - 1, index + 1);
+          bucket++
+        )
+          for (let i = sliceHeads[view.axis][bucket]; i !== -1; i = sliceNext[view.axis][i])
+            if (visibility[i] && Math.abs(voxels[i * 3 + view.axis] - index) <= 1) dot(i);
+      }
+      const source = projected
+        ? 'Section mean AP ' +
+          (stat.sumAP / stat.count).toFixed(3) +
+          ' mm · projected onto nearby anatomy. Warped sections may cross outlines.'
+        : 'Cells within ±50 µm of this plane. A flat cut can intersect only part of a curved section.';
+      return (
+        count(drawn) +
+        ' cells · ' +
+        (colorKind === 'gene'
+          ? (cellExpression.gene?.symbol || '') +
+            (cellExpression.estimating ? ' neighbor estimates' : ' measured RNA')
+          : 'Cell types') +
+        ' · ' +
+        source +
+        ' Coverage is mainly one-sided. Blank areas do not indicate zero RNA.'
+      );
     },
   };
 }

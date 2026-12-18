@@ -1,6 +1,6 @@
 import { createCubeViewer } from './abc-grid-3d.js?v=grid-9';
 import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=grid-9';
-import { geneGridReference, gridView } from './abc-grid-utils.js?v=units-11';
+import { geneGridReference, gridView } from './abc-grid-utils.js?v=fine-1';
 import { sectionAnatomy } from './abc-grid-anatomy.js?v=volume-5';
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
@@ -92,17 +92,15 @@ export function createGridAnalysis({
   sectionSlider.setAttribute('aria-label', 'Recorded coronal section');
   section.parentElement.append(sectionSlider);
   const metric = select('Measurement', 'abcGridMetric', Object.entries(labels));
-  metric.value = 'density';
+  metric.value = 'mean';
   const scale = select('Color scale', 'abcGridScale', [
     ['z', 'Gene-specific Z-score'],
     ['raw', 'Measured grid value'],
   ]);
   scale.value = 'z';
   const size = select('Grid spacing', 'abcGridSize', [
-    ['0.2', '0.2 mm (200 µm)'],
-    ['0.1', '0.1 mm (100 µm)'],
-    ['0.5', '0.5 mm (500 µm)'],
-    ['1', '1 mm'],
+    ['0.05', '50 µm'],
+    ['0.025', '25 µm'],
   ]);
   function number(label, id, value, min, step) {
     const l = el('label', label),
@@ -131,7 +129,7 @@ export function createGridAnalysis({
     'abc-grid-small',
   );
   threshold.parentElement.append(thresholdHelp);
-  const minimum = number('Minimum measured cells per grid bin', 'abcGridMinimum', '10', '1', '1');
+  const minimum = number('Minimum measured cells per grid bin', 'abcGridMinimum', '1', '1', '1');
   const outlines = el('input');
   outlines.type = 'checkbox';
   outlines.checked = true;
@@ -139,12 +137,12 @@ export function createGridAnalysis({
   outlineLabel.prepend(outlines);
   const advanced = el('details', undefined, 'abc-grid-advanced');
   const settings = el('div', undefined, 'abc-grid-controls');
-  settings.append(size.parentElement, threshold.parentElement, minimum.parentElement, outlineLabel);
+  settings.append(threshold.parentElement, minimum.parentElement, outlineLabel);
   advanced.append(el('summary', 'Grid settings'), settings);
   const filterText = el('p', undefined, 'abc-grid-small');
   const referenceNote = el(
     'p',
-    'Gene-specific Z-score shows how many standard deviations a value falls above or below this gene’s average across sampled sections.',
+    'Z-score shows how far a bin is from this gene’s average across all sampled sections, in standard deviations. Grids always use measured RNA.',
     'abc-grid-small',
   );
   const measuredNote = el(
@@ -468,7 +466,7 @@ export function createGridAnalysis({
             : 'Blue shows lower values and red higher values.');
     coverageNote.textContent =
       'Gray shows reference anatomy without matching measurements. This dataset covers mainly one hemisphere. Gaps and filters can also leave areas gray. A measured zero still gets a color.';
-    baseline.textContent = `Reference: ${result.referenceCount} eligible ${binName} across ${result.referenceSections} sampled sections, ≥${min} measured cells each; ${context.gene}, current region/type filters. Mean ${fmt(result.mean)}; sample SD ${fmt(result.sd)} · ${result.referenceTransform === 'none' ? (metric.value === 'density' ? densityUnit : labels[metric.value]) : result.referenceTransform}.${z && !(result.sd > 0) ? ` Z-score unavailable: at least two ${binName} and nonzero variation are required.` : ''}`;
+    baseline.textContent = `Reference: ${result.referenceCount} eligible ${binName} across ${result.referenceSections} sampled sections, ≥${min} measured cell${min === 1 ? '' : 's'} each; ${context.gene}, current region/type filters. Mean ${fmt(result.mean)}; sample SD ${fmt(result.sd)} · ${result.referenceTransform === 'none' ? (metric.value === 'density' ? densityUnit : labels[metric.value]) : result.referenceTransform}.${z && !(result.sd > 0) ? ` Z-score unavailable: at least two ${binName} and nonzero variation are required.` : ''}`;
     coverage.textContent = spatial3D
       ? 'Recorded sections are separated by gaps.'
       : metadata.sections[gridSection] +
@@ -690,7 +688,7 @@ export function createGridAnalysis({
       .sort((a, b) => b[1] - a[1])
       .map(([id, n]) => `${byValue.get(id)?.name || id} (${n} cells)`)
       .join('; ');
-    picked.textContent = `${names}. Cube AP ${fmt(b.layer * result.step)}–${fmt((b.layer + 1) * result.step)} mm; ML ${fmt(b.col * result.step)}–${fmt((b.col + 1) * result.step)} mm; DV ${fmt(b.row * result.step)}–${fmt((b.row + 1) * result.step)} mm. ${b.n} measured cells; ${b.positive} above ${result.threshold}; density ${fmt(b.density)} sampled cells/CCF mm³; mean RNA ${fmt(b.mean)}; fraction ${fmt(b.fraction)}; Z ${fmt(b.z)}. Volume ${fmt(b.volume)} mm³.`;
+    picked.textContent = `${names}. Cube AP ${fmt(b.layer * result.step)}–${fmt((b.layer + 1) * result.step)} mm; ML ${fmt(b.col * result.step)}–${fmt((b.col + 1) * result.step)} mm; DV ${fmt(b.row * result.step)}–${fmt((b.row + 1) * result.step)} mm. ${b.n} measured cells; ${b.positive} above ${result.threshold}; density ${fmt(b.density)} sampled cells/CCF mm³; mean RNA ${fmt(b.mean)}; fraction ${fmt(b.fraction)}; Z ${fmt(b.z)}. Volume ${b.volume.toPrecision(4)} mm³.`;
   }
   function inspect(event) {
     if (!rect || !result) return;
@@ -725,48 +723,71 @@ export function createGridAnalysis({
   heat.onclick = inspect;
   download.onclick = () => {
     if (!result) return;
-    const rows = [
-      [
-        'dataset',
-        'gene',
-        'navigation_source_section',
-        'navigation_ap_mean_ccf_mm',
-        'region_filter',
-        'cell_type_level',
-        'cell_type_filter',
-        'metric',
-        'square_side_mm',
-        'min_cells',
-        'rna_threshold',
-        'ccf_ml_min_mm',
-        'ccf_dv_min_mm',
-        'projected_area_mm2',
-        'measured_cells',
-        'cells_above_threshold',
-        'fraction_above',
-        'mean_log2_rna',
-        'cells_per_projected_mm2',
-        'eligible',
-        'grid_value',
-        'reference_value',
-        'z_score',
-        'reference_mean',
-        'reference_sample_sd',
-        'reference_bin_count',
-        'reference_transform',
-        'reference_scope',
-        'source_region_counts',
-        'grid_dimensions',
-        'ccf_ap_min_mm',
-        'ccf_ap_max_mm',
-        'ccf_cube_volume_mm3',
-        'sampled_cells_per_ccf_mm3',
-        'source_section_ids',
-      ],
+    const header = [
+      'dataset',
+      'gene',
+      'navigation_source_section',
+      'navigation_ap_mean_ccf_mm',
+      'region_filter',
+      'cell_type_level',
+      'cell_type_filter',
+      'metric',
+      'square_side_mm',
+      'min_cells',
+      'rna_threshold',
+      'ccf_ml_min_mm',
+      'ccf_dv_min_mm',
+      'projected_area_mm2',
+      'measured_cells',
+      'cells_above_threshold',
+      'fraction_above',
+      'mean_log2_rna',
+      'cells_per_projected_mm2',
+      'eligible',
+      'grid_value',
+      'reference_value',
+      'z_score',
+      'reference_mean',
+      'reference_sample_sd',
+      'reference_bin_count',
+      'reference_transform',
+      'reference_scope',
+      'source_region_counts',
+      'grid_dimensions',
+      'ccf_ap_min_mm',
+      'ccf_ap_max_mm',
+      'ccf_cube_volume_mm3',
+      'sampled_cells_per_ccf_mm3',
+      'source_section_ids',
     ];
+    // Exclude columns for the other view, even when the values would be blank.
+    const excluded = spatial3D
+      ? [
+          'projected_area_mm2',
+          'cells_per_projected_mm2',
+          'navigation_source_section',
+          'navigation_ap_mean_ccf_mm',
+        ]
+      : ['ccf_ap_min_mm', 'ccf_ap_max_mm', 'ccf_cube_volume_mm3', 'sampled_cells_per_ccf_mm3'];
+    const keep = header.map((_, i) => i).filter((i) => !excluded.includes(header[i]));
+    if (spatial3D) header[header.indexOf('square_side_mm')] = 'cube_side_mm';
+    // A fine 3D grid can have nearly a million rows. Bound the working
+    // strings and avoid constructing a single browser-sized CSV string.
+    const chunks = [];
+    let lines = [];
+    function append(row) {
+      lines.push(
+        keep.map((i) => '"' + String(row[i] ?? '').replaceAll('"', '""') + '"').join(',') + '\n',
+      );
+      if (lines.length === 4096) {
+        chunks.push(new Blob(lines));
+        lines = [];
+      }
+    }
+    append(header);
     const stat = sectionStats[result.section];
     for (const b of result.bins)
-      rows.push([
+      append([
         metadata.dataset,
         context.gene,
         result.gridMode === 'volume' ? null : metadata.sections[result.section],
@@ -805,30 +826,7 @@ export function createGridAnalysis({
         result.gridMode === 'volume' ? b.density : null,
         [...b.sourceSections].map((i) => metadata.sections[i]).join(';'),
       ]);
-    // Exclude columns for the other view, even when the values would be blank.
-    const excluded = spatial3D
-      ? [
-          'projected_area_mm2',
-          'cells_per_projected_mm2',
-          'navigation_source_section',
-          'navigation_ap_mean_ccf_mm',
-        ]
-      : ['ccf_ap_min_mm', 'ccf_ap_max_mm', 'ccf_cube_volume_mm3', 'sampled_cells_per_ccf_mm3'];
-    const keep = rows[0].map((_, i) => i).filter((i) => !excluded.includes(rows[0][i]));
-    if (spatial3D) rows[0][rows[0].indexOf('square_side_mm')] = 'cube_side_mm';
-    const blob = new Blob(
-        [
-          rows
-            .map((r) =>
-              keep
-                .map((i) => r[i])
-                .map((v) => '"' + String(v ?? '').replaceAll('"', '""') + '"')
-                .join(','),
-            )
-            .join('\n'),
-        ],
-        { type: 'text/csv' },
-      ),
+    const blob = new Blob([...chunks, ...lines], { type: 'text/csv' }),
       url = URL.createObjectURL(blob),
       a = el('a');
     a.href = url;

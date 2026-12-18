@@ -273,3 +273,38 @@ test('heatmaps separate recorded sections while volume combines their cells by l
   assert.throws(() => gridView(cubes, 1));
   assert.throws(() => gridView(sections, null));
 });
+
+test('fine grids preserve mixed regions, source sections and one-cell measurements', () => {
+  const points = {
+    sections: [1, 2, 2],
+    regions: [4, 4, 7],
+    positions: new Float64Array([1.01, 0.01, 0.01, 1.01, 0.01, 0.02, 1.01, 0.01, 0.03]),
+  };
+  const input = {
+    points,
+    values: [0, 1, 2],
+    indices: [0, 1, 2],
+    section: null,
+    gridMode: 'volume',
+  };
+  const large = sectionGrid(input);
+  assert.equal(large.step, 0.05);
+  assert.equal(large.bins.length, 1);
+  assert.deepEqual(
+    [...large.bins[0].regionCounts],
+    [
+      [4, 2],
+      [7, 1],
+    ],
+  );
+  assert.deepEqual([...large.bins[0].sourceSections], [1, 2]);
+  const small = sectionGrid({ ...input, step: 0.025 });
+  assert.deepEqual(
+    small.bins.map((b) => b.value),
+    [0.5, 2],
+  );
+  close(small.bins[0].volume, 0.025 ** 3);
+  const flat = sectionGrid({ ...input, step: 0.025, gridMode: 'section', section: 1 });
+  assert.equal(flat.bins[0].value, 0);
+  assert.equal(flat.bins[0].volume, null);
+});
