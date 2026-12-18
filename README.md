@@ -97,15 +97,34 @@ and Playwright (installed locally or via the GEAR_PLAYWRIGHT path above).
 python3 scripts/audit_cell_ids.py --full
 ```
 
+For the deployed sites, use one of these commands:
+
+```sh
+python3 scripts/audit_cell_ids.py --live main --full
+python3 scripts/audit_cell_ids.py --live prototype --full
+```
+
+Live mode prints the target URL and captures the files served to a fresh Chrome
+session. It compares all eligible cell records with the pinned Allen CSVs.
+Both ABC modes get three reference ID searches, invalid input checks and six
+canvas clicks compared with search results. With --full, the checker also
+submits every ID to the deployed form in each mode, checking coordinates,
+section and ID, plus measured Met values in expression mode. This happens in
+the browser, with layout and scrolling suppressed for the batch. It does not
+send one server request per cell. Only local mode runs isolated 3D rays.
+Use --live main without --full to skip the exhaustive form loop.
+A network error or a release incompatible with the pinned data fails the run.
+There is no fallback to a local viewer.
+
 The initial run caches the two Allen CSVs (~375 MB) in ~/.cache/gear-abc.
 Use --cache PATH to reuse existing cells.csv and coords.csv. Later runs use the
 cached copies after checking their hashes. No model calls or API keys are needed.
-Omit --full for just the Python source comparison. Any failure exits nonzero.
+In local mode, omit --full for just the Python source comparison. Any failure exits nonzero.
 
 The audit reproduces the eligibility rules and compares every exported row
 in order, including the full ID, CCF position, region, section, cluster and
 confidence fields. It does not re-download the expression matrix.
-The browser test starts a temporary local server. In each mode it casts one
+The local browser test starts a temporary server. In each mode it casts one
 ray per isolated point, clicks six positions in the combined scene, then
 simulates each hit index and submits the search form to compare panel text.
 The exhaustive panel loop suppresses scrolling and layout. It checks the
