@@ -4,7 +4,7 @@ A browser-based 3D viewer for reference brain anatomy, measured RNA expression,
 and cell-type annotations. This is a student-developed research prototype; it is
 not a diagnostic tool or a validated model of autism or childhood development.
 
-[Open-source main viewer · AGPL-3.0-only](#licensing) · [Source code](dist/)
+[Open-source software · AGPL-3.0-only](#licensing) · [Main viewer](dist/) · [Prototype](protooype/)
 
 ## Current views
 
@@ -171,20 +171,23 @@ not clinical usefulness, causal claims or exact biological boundaries.
 
 Copyright © 2026 GEAR-XR contributors.
 
-The original main viewer software is licensed under the [GNU Affero General
-Public License, version 3 only](dist/LICENSE.txt) (AGPL-3.0-only). This covers
-the team's JavaScript, CSS and HTML code directly in [dist/](dist/).
-The browser runs these source files directly. The software comes without
-warranty to the extent permitted by law.
+All original GEAR-XR software published in this repository is licensed under
+the [GNU Affero General Public License, version 3 only](LICENSE)
+(AGPL-3.0-only), unless a file explicitly states otherwise. This includes
+the [main viewer](dist/), [prototype](protooype/), data-processing scripts,
+research software, verification tools and tests. Both viewers run directly
+from their browser source files. The software comes without warranty to
+the extent permitted by law.
 
 You may use, modify and redistribute the viewer code, including commercially,
 under the license terms. If you run a modified version over a network, prominently
 offer its users the corresponding source of that version at no charge. See
 sections 4–6 and 13 for source and notice obligations.
 
-This grant excludes the prototype (`protooype/`), scripts, tests, research
-materials, documentation, branding, scientific content and third-party works.
-It does not grant trademark rights. The [asset notices](dist/NOTICE.txt)
-describe separate terms for bundled materials, including the noncommercial
-[BigBrain license](dist/assets/BIGBRAIN_LICENSE.txt). Check those terms before
-using or redistributing the full bundle.
+The software license excludes scientific datasets, anatomical models,
+research records, documentation, branding and media. It grants no trademark
+rights. Third-party code and materials retain their own licenses. See the
+[main viewer notices](dist/NOTICE.txt) and [prototype notices](protooype/dist/NOTICE.txt).
+The [BigBrain license](dist/assets/BIGBRAIN_LICENSE.txt) includes a
+noncommercial restriction. Check the applicable terms before redistributing
+or commercially using the full bundle.

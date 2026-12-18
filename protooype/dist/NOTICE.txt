@@ -1,0 +1,39 @@
+GEAR-XR prototype
+Copyright © 2026 GEAR-XR contributors
+SPDX-License-Identifier: AGPL-3.0-only
+
+Original GEAR-XR software, including the main viewer, prototype, scripts,
+research software and tests, is licensed under GNU AGPL version 3 only.
+See LICENSE.txt for the full terms and warranty disclaimer.
+Source: https://github.com/venom1504/GEAR-XR/tree/main/protooype/dist
+
+The software license excludes scientific data, models, research records,
+documentation, branding and media. Third-party code and materials retain
+their own licenses. See methods.html for sources and attribution.
+
+Separate materials
+  BigBrain surfaces and labels: CC BY-NC-SA 4.0, assets/BIGBRAIN_LICENSE.txt
+  Zhuang-ABCA-2 MERFISH: Allen Brain Cell Atlas, CC BY 4.0
+  Human MRI: Asnaebsa, CC BY-SA 4.0, assets/human-brain-mri-source.json
+  Additional datasets and models: see methods.html and assets/ATLAS_REFERENCES.txt
+
+Three.js, OrbitControls and VRButton (MIT)
+Copyright 2010-2025 Three.js Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

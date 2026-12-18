@@ -43,3 +43,10 @@ Future prototype changes belong here, separate from root `dist/`. Include
 The Render build check must validate `protooype/dist/index.html`,
 `protooype/dist/assets/brain-v2.bin` and
 `protooype/dist/assets/mouse-ccf/annotation.json`.
+
+## Licensing
+
+The original prototype software is part of GEAR-XR and licensed under
+[GNU AGPL version 3 only](../LICENSE) (AGPL-3.0-only).
+See the [project licensing scope](../README.md#licensing) and
+[separate data and third-party notices](dist/NOTICE.txt).

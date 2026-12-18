@@ -2,15 +2,14 @@ GEAR-XR main viewer
 Copyright © 2026 GEAR-XR contributors
 SPDX-License-Identifier: AGPL-3.0-only
 
-The original main viewer software in JavaScript, CSS and HTML files directly
-in this directory is licensed under GNU AGPL version 3 only. See LICENSE.txt
-for the full terms and warranty disclaimer.
+Original GEAR-XR software, including the main viewer, prototype, scripts,
+research software and tests, is licensed under GNU AGPL version 3 only.
+See LICENSE.txt for the full terms and warranty disclaimer.
 Source: https://github.com/venom1504/GEAR-XR/tree/main/dist
 
-This grant excludes branding, scientific content, documentation, third-party
-works and the assets directory. See methods.html for sources and attribution.
-Other parts of the repository, including the prototype and research tools,
-are outside this grant.
+The software license excludes scientific data, models, research records,
+documentation, branding and media. Third-party code and materials retain
+their own licenses. See methods.html for sources and attribution.
 
 Separate materials
   BigBrain surfaces and labels: CC BY-NC-SA 4.0, assets/BIGBRAIN_LICENSE.txt

@@ -78,9 +78,8 @@ _Add screenshots and recordings of the actual working prototype here._
 
 ## Open Source and Licensing
 
-We aim to make the software development process open and accessible to the research community.
-
-Software, scientific datasets, anatomical models, and other third-party assets may have separate licensing and usage requirements. Their respective licenses and attribution requirements will be documented before redistribution.
+For current license terms, see the [project license](../LICENSE) and
+[software and asset scope](../README.md#licensing).
 
 ## Project Status
 

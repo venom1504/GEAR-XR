@@ -27,7 +27,7 @@ This is one adult wild-type male mouse, not human, childhood or autism-specific 
 
 The supplied Zeng notebook index links the dedicated Zhuang collection. The shared viewer state resolves to two metadata-colored views (MERSCOPE v1 - Imputed Genes and 10x scRNAseq whole brain), with no gene selected. It is not a Zhuang specimen. The data choice here follows Jing’s explicit Zhuang recommendation, while the two-view link informs the anatomy/categorical-display workflow.
 
-Sources, checksum manifest, coordinate audit, exclusions, limitations, licensing and access plans are in `dist/assets/mouse-cells/methods.html` and `metadata.json`. Source data are CC BY 4.0. The project-wide software license/asset review remains pending; no blanket open-source claim is made for third-party brain assets.
+Sources, checksum manifest, coordinate audit, exclusions, limitations, licensing and access plans are in `dist/assets/mouse-cells/methods.html` and `metadata.json`. Source data are CC BY 4.0. The [project software license](README.md#licensing) excludes these third-party assets.
 
 Rebuild:
 
