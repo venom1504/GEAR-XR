@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=verified-only-2';
+import { createMouseCells } from './mouse-cells.js?v=caption-1';
 import { createCutaway } from './mouse-cutaway.js?v=grid-9';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
@@ -155,15 +155,15 @@ function updateGeometry() {
   $('mouseIsolate').setAttribute('aria-pressed', String(isolated));
   $('mouseIsolate').textContent = isolated ? 'Show whole brain' : 'Isolate region';
   $('mouseSurfaceLabel').textContent = cells?.active
-    ? 'ABC Atlas · Zhuang-ABCA-2 · registered cell centers'
+    ? 'ABC Atlas · Zhuang-ABCA-2'
     : expression?.active
       ? `${expression.gene} · RNA source-region summaries (earlier boundaries)`
       : selected
         ? `${selected.abbreviation} · ${selected.name}`
         : 'Allen CCFv3 · labeled anatomy';
   document.querySelector('.mouse-surface-caption p').textContent = cells?.active
-    ? 'Recorded coronal sections: gaps and warped layers are retained. Round dots mark cell centers, not cell shapes. Gray is reference anatomy.'
-    : 'Allen CCFv3 anatomical region colors. Drag to rotate; +/− or Ctrl/⌘ + scroll to zoom.';
+    ? 'Dots mark cell centers. Gray shows reference anatomy.'
+    : 'Drag to rotate. Use +/− or Ctrl/⌘ + scroll to zoom.';
   if (outlinedRegion !== selected) {
     outlinedRegion = selected;
     selectionMask.geometry.setIndex(

@@ -296,3 +296,58 @@
     margin-block: 5px;
   }
 }
+
+/* Reserve a footer for the caption so it never covers the anatomy. */
+#mouseAtlas .mouse-workspace > .mouse-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+#mouseAtlas #mouseScene {
+  position: relative;
+  grid-area: 1 / 1 / 2 / -1;
+  min-height: 0;
+  min-width: 0;
+  border-bottom: 1px solid #303030;
+}
+#mouseAtlas .mouse-surface-caption {
+  position: static;
+  grid-area: 2 / 1;
+  align-self: center;
+  padding: 10px 12px 10px 16px;
+  color: #ededed;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#mouseAtlas .mouse-surface-caption p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #bcbcbc;
+  max-width: none;
+  text-wrap: pretty;
+}
+#mouseAtlas .mouse-fullscreen {
+  position: static;
+  grid-area: 2 / 2;
+  align-self: center;
+  margin: 8px 12px 8px 0;
+}
+#mouseAtlas #mouseCellCounts {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+  padding: 10px 0;
+  border-top: 1px solid #353535;
+  color: #bcbcbc;
+  font-size: 11px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#mouseCellCounts strong, #mouseCellCounts .cell-count-type {
+  color: #ededed;
+  font-size: 12px;
+  font-weight: 500;
+}

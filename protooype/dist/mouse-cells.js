@@ -183,7 +183,13 @@ export function createMouseCells({
   const categories = el('div', undefined, 'cell-type-list');
   categories.id = 'mouseCellLegend';
   categories.setAttribute('aria-label', 'Cell type legend and filters');
-  const summary = el('p', '');
+  const summary = el('div');
+  const displayCount = el('strong');
+  function updateDisplayCount() {
+    const unit = shown.length === 1 ? 'cell center' : 'cell centers';
+    displayCount.textContent =
+      count(shown.length) + ' ' + unit + (clippingPlane ? ' before cutaway' : ' displayed');
+  }
   summary.id = 'mouseCellCounts';
   summary.setAttribute('aria-live', 'polite');
   const picked = el('div', undefined, 'cell-picked');
@@ -219,7 +225,7 @@ export function createMouseCells({
   };
   const note = el(
     'p',
-    'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.',
+    'Category colors · all eligible registered cell centers. Recorded sections retain gaps and warping. Coverage can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.',
     'cell-explanation',
   );
   const details = el('details');
@@ -641,14 +647,18 @@ export function createMouseCells({
       lastColorLevel = colorKind === 'gene' ? 'gene' : level;
     }
     const entries = aggregateTypes(data, level, regionSet, points, section),
-      total = entries.reduce((n, e) => n + e.count, 0),
-      filtered = type ? entries.find((e) => e.name === type)?.count || 0 : total;
-    summary.textContent = `${selected && scope.checked ? selected.name : 'All covered regions'}: ${count(filtered)} source cells${type ? ' · ' + type : ''}. ${count(shown.length)} cell centers ${clippingPlane ? 'match filters (cutaway hides some)' : 'displayed'}; ${count(total)} source cells across all types in this scope.`;
+      total = entries.reduce((n, e) => n + e.count, 0);
+    const scopeName = selected && scope.checked ? selected.name : 'All covered regions';
+    const sectionName = section === null ? '' : ' · Section ' + data.sections[section];
+    updateDisplayCount();
+    summary.replaceChildren(el('span', scopeName + sectionName));
+    if (type) summary.append(el('span', type, 'cell-count-type'));
+    summary.append(displayCount);
+    if (type) summary.append(el('span', count(total) + ' across all cell types'));
     sectionHelp.textContent =
       section === null
         ? `${data.sections.length} registered coronal sections. Bands and gaps follow source sampling and registration; no cells are filled between sections. Dots mark centers, not cell shapes.`
         : `${data.sections[section]} · ${count(sectionStats[section].count)} eligible source cells before region/type filters. Registered AP range ${sectionStats[section].minAP.toFixed(3)}–${sectionStats[section].maxAP.toFixed(3)} mm. Sections can be warped, not flat; the 2D slice is centered at this section’s mean position.`;
-    if (section !== null) summary.textContent += ' Section: ' + data.sections[section] + '.';
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
     if (mode === 'genes')
@@ -677,7 +687,7 @@ export function createMouseCells({
         ? cellExpression.estimating
           ? 'Experimental estimates · Gray dots lack a supported estimate. Click for measured RNA.'
           : 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
-        : 'Category colors · all eligible registered cell centers. Coverage is uneven and can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
+        : 'Category colors · all eligible registered cell centers. Recorded sections retain gaps and warping. Coverage can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
     legendEntries = entries;
     picked.hidden = true;
     lookupInput.value = '';
@@ -804,15 +814,7 @@ export function createMouseCells({
     },
     setClippingPlane(plane) {
       clippingPlane = plane;
-      summary.textContent = plane
-        ? summary.textContent.replace(
-            'cell centers displayed;',
-            'cell centers match filters (cutaway hides some);',
-          )
-        : summary.textContent.replace(
-            'cell centers match filters (cutaway hides some);',
-            'cell centers displayed;',
-          );
+      if (pointCloud) updateDisplayCount();
       if (!pointCloud) return;
       const material = pointCloud.material;
       if ((material.clippingPlanes?.length || 0) !== (plane ? 1 : 0)) material.needsUpdate = true;
