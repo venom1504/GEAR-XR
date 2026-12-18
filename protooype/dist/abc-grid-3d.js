@@ -53,7 +53,7 @@ export function createCubeViewer({ template, frame, onPick }) {
     shell,
     selected,
     bins = [],
-    currentStep = 0.2,
+    currentStep = 0.05,
     raf = 0,
     active = false,
     allKey = null;
@@ -276,7 +276,7 @@ export function createCubeViewer({ template, frame, onPick }) {
           );
           mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
           const matrix = new THREE.Matrix4(),
-            scale = step * template.display_scale_world_units_per_mm * 0.94;
+            scale = step * template.display_scale_world_units_per_mm;
           bins.forEach((b, i) => {
             const c = cubeWorldCenter(b, step, frame, template);
             matrix.makeScale(scale, scale, scale);

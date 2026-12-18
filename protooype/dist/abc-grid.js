@@ -1,7 +1,7 @@
-import { createCubeViewer } from './abc-grid-3d.js?v=grid-9';
+import { createCubeViewer } from './abc-grid-3d.js?v=spacing-3';
 import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=grid-9';
 import { geneGridReference, gridView } from './abc-grid-utils.js?v=fine-1';
-import { sectionAnatomy } from './abc-grid-anatomy.js?v=volume-5';
+import { sectionAnatomy, sectionBounds } from './abc-grid-anatomy.js?v=spacing-3';
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
   if (text !== undefined) e.textContent = text;
@@ -98,10 +98,27 @@ export function createGridAnalysis({
     ['raw', 'Measured grid value'],
   ]);
   scale.value = 'z';
-  const size = select('Grid spacing', 'abcGridSize', [
-    ['0.05', '50 µm'],
-    ['0.025', '25 µm'],
-  ]);
+  const spacing = el('fieldset', undefined, 'abc-spacing');
+  spacing.id = 'abcGridSize';
+  spacing.append(el('legend', 'Grid settings'));
+  const choices = el('div');
+  let step = 0.05;
+  for (const microns of [25, 50]) {
+    const option = el('button', microns + ' µm');
+    option.type = 'button';
+    option.value = String(microns / 1000);
+    option.setAttribute('aria-pressed', String(microns === 50));
+    option.onclick = () => {
+      if (step === Number(option.value)) return;
+      step = Number(option.value);
+      for (const item of choices.children)
+        item.setAttribute('aria-pressed', String(item === option));
+      main.scrollTop = 0;
+      render();
+    };
+    choices.append(option);
+  }
+  spacing.append(choices);
   function number(label, id, value, min, step) {
     const l = el('label', label),
       s = el('input'),
@@ -138,7 +155,7 @@ export function createGridAnalysis({
   const advanced = el('details', undefined, 'abc-grid-advanced');
   const settings = el('div', undefined, 'abc-grid-controls');
   settings.append(threshold.parentElement, minimum.parentElement, outlineLabel);
-  advanced.append(el('summary', 'Grid settings'), settings);
+  advanced.append(el('summary', 'Advanced settings'), settings);
   const filterText = el('p', undefined, 'abc-grid-small');
   const referenceNote = el(
     'p',
@@ -157,7 +174,7 @@ export function createGridAnalysis({
   source.rel = 'noreferrer';
   const jumps = el('div', undefined, 'abc-grid-jumps');
   jumps.append(back);
-  sidebar.append(jumps, title, controls, advanced, filterText, source);
+  sidebar.append(jumps, title, spacing, controls, advanced, filterText, source);
   const status = el('p');
   status.setAttribute('role', 'status');
   const caption = el('p', undefined, 'abc-grid-caption');
@@ -231,10 +248,7 @@ export function createGridAnalysis({
   kim.target = '_blank';
   kim.rel = 'noreferrer';
   details.append(paper, el('p', 'Coronal layout adapted from '));
-  details.lastChild.append(
-    kim,
-    '. These maps use Zhuang MERFISH RNA and the grid settings above. Kim et al. counted labeled interneurons in 100 µm diameter spheres.',
-  );
+  details.lastChild.append(kim, '. These maps use Zhuang MERFISH RNA and the grid settings above.');
 
   const viewHeader = el('div', undefined, 'abc-grid-view-header');
   viewHeader.append(switcher, status);
@@ -306,7 +320,7 @@ export function createGridAnalysis({
   gene.onchange = () => onGene(gene.value);
   section.onchange = () => chooseSection(Number(section.value));
   sectionSlider.oninput = () => chooseSection(Number(sectionSlider.value));
-  for (const s of [metric, scale, size, threshold, minimum, outlines]) s.onchange = () => render();
+  for (const s of [metric, scale, threshold, minimum, outlines]) s.onchange = () => render();
   function paint(v, min, max, z) {
     if (v === null) return '#393939';
     const t = Math.max(0, Math.min(1, (v - min) / (max - min || 1)));
@@ -376,6 +390,7 @@ export function createGridAnalysis({
     heat.hidden = spatial3D;
     if (!spatial3D) cubeViewer.show(false);
     section.parentElement.hidden = spatial3D;
+    outlineLabel.hidden = spatial3D;
     metric.querySelector('option[value="density"]').textContent = spatial3D
       ? 'Density · sampled cells/CCF mm³'
       : labels.density;
@@ -386,7 +401,7 @@ export function createGridAnalysis({
       points,
       values: context.values,
       indices: context.referenceIndices,
-      step: Number(size.value),
+      step,
       minCells: min,
       threshold: th,
       metric: metric.value,
@@ -395,7 +410,7 @@ export function createGridAnalysis({
       context.gene,
       context.referenceKey,
       metric.value,
-      size.value,
+      step,
       minimum.value,
       threshold.value,
     ].join('|');
@@ -523,7 +538,8 @@ export function createGridAnalysis({
         chooseSection(plane.layer);
         heat.tabIndex = -1;
         heat.focus({ preventScroll: true });
-        heat.scrollIntoView({ block: 'nearest' });
+        main.scrollTop = 0;
+        if (body.clientHeight) body.scrollTop = main.offsetTop;
       };
       levels.append(tile);
     }
@@ -561,11 +577,7 @@ export function createGridAnalysis({
     const g = setup(),
       left = 110,
       top = 65;
-    const x0 = Math.min(reference.ml0, ...result.bins.map((b) => b.col * result.step)),
-      x1 = Math.max(reference.ml1, ...result.bins.map((b) => (b.col + 1) * result.step));
-    const y0 = Math.min(reference.dv0, ...result.bins.map((b) => b.row * result.step)),
-      y1 = Math.max(reference.dv1, ...result.bins.map((b) => (b.row + 1) * result.step));
-    const unit = Math.min(980 / (x1 - x0), 640 / (y1 - y0));
+    const { x0, x1, y0, y1, unit } = sectionBounds(reference, result.bins, result.step);
     const X = (x) => left + (x - x0) * unit,
       Y = (y) => top + (y - y0) * unit;
     rect = {
@@ -603,11 +615,14 @@ export function createGridAnalysis({
     const pattern = g.createPattern(hatch, 'repeat');
     for (const b of result.bins) {
       g.fillStyle = b.value === null ? pattern : paint(b[field], low, high, z);
+      // Shared pixel edges prevent seams without filling unsampled squares.
+      const x = Math.round(X(b.col * step)),
+        y = Math.round(Y(b.row * step));
       g.fillRect(
-        X(b.col * result.step),
-        Y(b.row * result.step),
-        result.step * unit - 0.6,
-        result.step * unit - 0.6,
+        x,
+        y,
+        Math.round(X((b.col + 1) * step)) - x,
+        Math.round(Y((b.row + 1) * step)) - y,
       );
     }
     if (outlines.checked) {
@@ -665,7 +680,7 @@ export function createGridAnalysis({
     g.stroke();
     g.setLineDash([]);
     g.font = '18px Arial';
-    g.fillText('Medial / midline', X(mid) + 8, top + 22);
+    if (mid >= x0 && mid <= x1) g.fillText('Medial / midline', X(mid) + 8, top + 22);
     for (let t = 0; t <= 4; t++) {
       g.fillText(
         fmt(x0 + ((x1 - x0) * t) / 4),
@@ -695,8 +710,8 @@ export function createGridAnalysis({
     const r = heat.getBoundingClientRect(),
       x = ((event.clientX - r.left) * heat.width) / r.width,
       y = ((event.clientY - r.top) * heat.height) / r.height;
-    const col = Math.floor((rect.x0 + (x - rect.left) / rect.unit) / result.step),
-      row = Math.floor((rect.y0 + (y - rect.top) / rect.unit) / result.step);
+    const col = Math.floor((rect.x0 + (Math.floor(x) + 0.5 - rect.left) / rect.unit) / result.step),
+      row = Math.floor((rect.y0 + (Math.floor(y) + 0.5 - rect.top) / rect.unit) / result.step);
     const b = rect.map.get(`${col},${row}`);
 
     const counts = b?.regionCounts;
