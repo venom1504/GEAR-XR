@@ -4,19 +4,20 @@ import {
   expressionBin,
   expressionSummary,
 } from './mouse-cell-expression-utils.js';
-const BASE = 'assets/mouse-cell-expression/';
+
 const el = (tag, text) => {
   const e = document.createElement(tag);
   if (text !== undefined) e.textContent = text;
   return e;
 };
-export function createCellExpression({ cellMetadata, onChange }) {
+export function createCellExpression({ cellMetadata, onChange, root = 'assets/', signal }) {
+  const BASE = root + 'mouse-cell-expression/';
   const panel = el('section');
   panel.id = 'mouseCellGenePanel';
   panel.className = 'cell-gene-panel';
   panel.hidden = true;
   const heading = el('h3', 'ABC gene expression'),
-    specimen = el('p', 'Zhuang-ABCA-2 · adult mouse · measured RNA');
+    specimen = el('p', cellMetadata.dataset + ' · adult mouse · measured RNA');
   const searchLabel = el('label', 'Search the measured gene panel'),
     search = el('input');
   search.id = 'mouseCellGeneSearch';
@@ -49,7 +50,10 @@ export function createCellExpression({ cellMetadata, onChange }) {
   const summary = el('p');
   summary.id = 'mouseCellGeneSummary';
   const source = el('a', 'Measured matrix and processing ↗');
-  source.href = 'assets/mouse-cells/methods.html#expression';
+  source.href =
+    cellMetadata.dataset === 'Zhuang-ABCA-1'
+      ? cellMetadata.source_url
+      : 'assets/mouse-cells/methods.html#expression';
   source.target = '_blank';
   source.rel = 'noreferrer';
   const details = el('details');
@@ -104,7 +108,7 @@ export function createCellExpression({ cellMetadata, onChange }) {
   async function init() {
     if (pendingInit) return pendingInit;
     pendingInit = (async () => {
-      const response = await fetch(BASE + 'metadata.json');
+      const response = await fetch(BASE + 'metadata.json', { signal });
       if (!response.ok) throw Error('Expression metadata HTTP ' + response.status);
       metadata = await response.json();
       if (
@@ -148,7 +152,7 @@ export function createCellExpression({ cellMetadata, onChange }) {
         : `No matching gene in this mouse's measured panel. Unavailable is not zero; no values are inferred. The displayed gene remains ${gene.symbol}.`;
   }
   async function fetchVector(url, sha256) {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal });
     if (!response.ok) throw Error('Expression HTTP ' + response.status);
     const compressed = await response.arrayBuffer();
     const hash = Array.from(
@@ -162,8 +166,8 @@ export function createCellExpression({ cellMetadata, onChange }) {
     return raw;
   }
   async function loadEstimate(next) {
-    const base = 'assets/mouse-neighbors/';
-    const response = await fetch(base + 'metadata.json');
+    const base = root + 'mouse-neighbors/';
+    const response = await fetch(base + 'metadata.json', { signal });
     if (!response.ok) throw Error('Estimate metadata unavailable');
     const m = await response.json(),
       record = m.genes[next.symbol];
@@ -178,7 +182,8 @@ export function createCellExpression({ cellMetadata, onChange }) {
     estimates = null;
     explanation.hidden = mode.value !== 'estimate';
     specimen.textContent =
-      'Zhuang-ABCA-2 · ' +
+      cellMetadata.dataset +
+      ' · ' +
       (explanation.hidden ? 'measured RNA' : 'experimental neighbor estimates');
     scaleNote.textContent =
       'Allen log2-normalized RNA · color limit fixed at the measured 99th percentile. Click a cell for its value.';
@@ -258,6 +263,9 @@ export function createCellExpression({ cellMetadata, onChange }) {
         status.textContent = 'Expression unavailable: ' + e.message;
         onChange();
       }
+    },
+    get displayValues() {
+      return this.estimating ? estimates : values;
     },
     get estimating() {
       return mode.value === 'estimate';

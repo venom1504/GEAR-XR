@@ -374,3 +374,40 @@
   font-size: 12px;
   font-weight: 500;
 }
+
+#mouseCellControls > .abc-specimens {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-basis: 100%;
+}
+.abc-specimens .cell-toolbar-label {
+  margin-right: 6px;
+}
+#mouseAtlas .abc-specimens button {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 5px 10px;
+  border: 1px solid #454545;
+  background: #090909;
+  color: #bcbcbc;
+  cursor: pointer;
+}
+#mouseAtlas .abc-specimens button:hover {
+  border-color: #aaa;
+}
+#mouseAtlas .abc-specimens button[aria-pressed='true'] {
+  color: #fff;
+  background: #272727;
+  border-color: #aaa;
+}
+
+#mouseGeneQuickPanel > .cell-reset {
+  margin: 0 0 10px;
+  background: #111;
+  color: #ddd;
+  border: 1px solid #444;
+  padding: 6px 10px;
+  cursor: pointer;
+}

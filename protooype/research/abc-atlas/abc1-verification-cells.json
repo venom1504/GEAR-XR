@@ -1,0 +1,727 @@
+[
+  {
+    "cell_id": "279188231176674916153557883151535132132",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.022",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 1335,
+      "subclass_confidence_score": 0.9916279651069524,
+      "cluster_confidence_score": 0.6073696499928893,
+      "high_quality_transfer": true,
+      "x": 1.4331648499999998,
+      "y": 3.21802905,
+      "z": 4.35354575,
+      "parcellation_index": 213
+    },
+    "display_record": [
+      "279188231176674916153557883151535132132",
+      1.433165,
+      3.218029,
+      4.353546,
+      1289,
+      213,
+      12,
+      0.9916,
+      0.6074,
+      true
+    ]
+  },
+  {
+    "cell_id": "119285965221806772680319862393184643169",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.033",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 171,
+      "subclass_confidence_score": 0.9999674475943638,
+      "cluster_confidence_score": 0.6345651182539762,
+      "high_quality_transfer": true,
+      "x": 2.4301328000000004,
+      "y": 3.8857263750000004,
+      "z": 3.704851075,
+      "parcellation_index": 318
+    },
+    "display_record": [
+      "119285965221806772680319862393184643169",
+      2.430133,
+      3.885726,
+      3.704851,
+      165,
+      318,
+      23,
+      1.0,
+      0.6346,
+      true
+    ]
+  },
+  {
+    "cell_id": "63884632007278343148642464781772459878",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.055",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5243,
+      "subclass_confidence_score": 0.9903472377982744,
+      "cluster_confidence_score": 0.9903472377982744,
+      "high_quality_transfer": true,
+      "x": 4.680160325,
+      "y": 3.14517895,
+      "z": 3.5581661500000004,
+      "parcellation_index": 662
+    },
+    "display_record": [
+      "63884632007278343148642464781772459878",
+      4.68016,
+      3.145179,
+      3.558166,
+      4812,
+      662,
+      45,
+      0.9903,
+      0.9903,
+      true
+    ]
+  },
+  {
+    "cell_id": "313610307661696164370336208255847974344",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.057",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 14945,
+      "subclass_confidence_score": 0.9952394439965454,
+      "cluster_confidence_score": 0.8273322826253408,
+      "high_quality_transfer": true,
+      "x": 4.835595625,
+      "y": 3.945221,
+      "z": 5.7252936,
+      "parcellation_index": 554
+    },
+    "display_record": [
+      "313610307661696164370336208255847974344",
+      4.835596,
+      3.945221,
+      5.725294,
+      4917,
+      554,
+      47,
+      0.9952,
+      0.8273,
+      true
+    ]
+  },
+  {
+    "cell_id": "310577596817476286659933049928545779407",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.068",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 230,
+      "subclass_confidence_score": 0.9999792427724186,
+      "cluster_confidence_score": 0.5417505719560549,
+      "high_quality_transfer": true,
+      "x": 5.871711400000001,
+      "y": 1.14877135,
+      "z": 2.8878879499999996,
+      "parcellation_index": 440
+    },
+    "display_record": [
+      "310577596817476286659933049928545779407",
+      5.871711,
+      1.148771,
+      2.887888,
+      221,
+      440,
+      58,
+      1.0,
+      0.5418,
+      true
+    ]
+  },
+  {
+    "cell_id": "74487368195833301261362242796881584737",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.079",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5231,
+      "subclass_confidence_score": 0.9999793837487884,
+      "cluster_confidence_score": 0.9656221491146376,
+      "high_quality_transfer": true,
+      "x": 6.761161775,
+      "y": 3.3826451499999997,
+      "z": 2.96506975,
+      "parcellation_index": 999
+    },
+    "display_record": [
+      "74487368195833301261362242796881584737",
+      6.761162,
+      3.382645,
+      2.96507,
+      4802,
+      999,
+      68,
+      1.0,
+      0.9656,
+      true
+    ]
+  },
+  {
+    "cell_id": "305867886694985598501385327453241041561",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.064",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5203,
+      "subclass_confidence_score": 0.815842412982717,
+      "cluster_confidence_score": 0.7179320172073677,
+      "high_quality_transfer": true,
+      "x": 5.55656735,
+      "y": 2.9253641750000003,
+      "z": 5.45954445,
+      "parcellation_index": 251
+    },
+    "display_record": [
+      "305867886694985598501385327453241041561",
+      5.556567,
+      2.925364,
+      5.459544,
+      4786,
+      251,
+      54,
+      0.8158,
+      0.7179,
+      true
+    ]
+  },
+  {
+    "cell_id": "233031725502419364048647346559082540970",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.041",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 232,
+      "subclass_confidence_score": 0.996662718927088,
+      "cluster_confidence_score": 0.5462707666296657,
+      "high_quality_transfer": true,
+      "x": 3.315581625,
+      "y": 4.448327775,
+      "z": 3.8984313000000004,
+      "parcellation_index": 402
+    },
+    "display_record": [
+      "233031725502419364048647346559082540970",
+      3.315582,
+      4.448328,
+      3.898431,
+      223,
+      402,
+      31,
+      0.9967,
+      0.5463,
+      true
+    ]
+  },
+  {
+    "cell_id": "232829031104468642151702641925913230296",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.052",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 574,
+      "subclass_confidence_score": 0.9999890619030984,
+      "cluster_confidence_score": 0.5369434710941028,
+      "high_quality_transfer": true,
+      "x": 4.3496514,
+      "y": 7.190234875,
+      "z": 4.552088025,
+      "parcellation_index": 744
+    },
+    "display_record": [
+      "232829031104468642151702641925913230296",
+      4.349651,
+      7.190235,
+      4.552088,
+      563,
+      744,
+      42,
+      1.0,
+      0.5369,
+      true
+    ]
+  },
+  {
+    "cell_id": "270039060890890693819854008937983265230",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.050",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 1076,
+      "subclass_confidence_score": 0.9999899272053436,
+      "cluster_confidence_score": 0.8334725603458738,
+      "high_quality_transfer": true,
+      "x": 4.1579725000000005,
+      "y": 4.997733125,
+      "z": 4.930724925000001,
+      "parcellation_index": 51
+    },
+    "display_record": [
+      "270039060890890693819854008937983265230",
+      4.157973,
+      4.997733,
+      4.930725,
+      1041,
+      51,
+      40,
+      1.0,
+      0.8335,
+      true
+    ]
+  },
+  {
+    "cell_id": "90782897502611944944162456660368506400",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.072",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5231,
+      "subclass_confidence_score": 0.9999564834022276,
+      "cluster_confidence_score": 0.6327277887432297,
+      "high_quality_transfer": true,
+      "x": 6.246358949999999,
+      "y": 4.281838175,
+      "z": 3.29528415,
+      "parcellation_index": 1011
+    },
+    "display_record": [
+      "90782897502611944944162456660368506400",
+      6.246359,
+      4.281838,
+      3.295284,
+      4802,
+      1011,
+      62,
+      1.0,
+      0.6327,
+      true
+    ]
+  },
+  {
+    "cell_id": "146057514291109161736140845262073851416",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.077",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5255,
+      "subclass_confidence_score": 0.999988829062298,
+      "cluster_confidence_score": 0.5458824628361085,
+      "high_quality_transfer": true,
+      "x": 6.4740366,
+      "y": 5.091034175,
+      "z": 5.843370725,
+      "parcellation_index": 174
+    },
+    "display_record": [
+      "146057514291109161736140845262073851416",
+      6.474037,
+      5.091034,
+      5.843371,
+      4819,
+      174,
+      66,
+      1.0,
+      0.5459,
+      true
+    ]
+  },
+  {
+    "cell_id": "179359128960629841407137542931349681045",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.076",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5231,
+      "subclass_confidence_score": 0.9999784528989488,
+      "cluster_confidence_score": 0.8776359355936814,
+      "high_quality_transfer": true,
+      "x": 6.336783625,
+      "y": 6.60195755,
+      "z": 3.930563200000001,
+      "parcellation_index": 393
+    },
+    "display_record": [
+      "179359128960629841407137542931349681045",
+      6.336784,
+      6.601958,
+      3.930563,
+      4802,
+      393,
+      65,
+      1.0,
+      0.8776,
+      true
+    ]
+  },
+  {
+    "cell_id": "58100071875131566162297104455781694704",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.103",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 72,
+      "subclass_confidence_score": 0.9999218255505632,
+      "cluster_confidence_score": 0.7732566866305388,
+      "high_quality_transfer": true,
+      "x": 8.991592825,
+      "y": 1.3709205500000001,
+      "z": 3.477329575,
+      "parcellation_index": 29
+    },
+    "display_record": [
+      "58100071875131566162297104455781694704",
+      8.991593,
+      1.370921,
+      3.47733,
+      70,
+      29,
+      91,
+      0.9999,
+      0.7733,
+      true
+    ]
+  },
+  {
+    "cell_id": "248616577659412565235287658352528067761",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.085",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 328,
+      "subclass_confidence_score": 0.9999886629450442,
+      "cluster_confidence_score": 0.6416906456601686,
+      "high_quality_transfer": true,
+      "x": 7.2608973500000005,
+      "y": 1.6169739499999998,
+      "z": 4.5238087,
+      "parcellation_index": 405
+    },
+    "display_record": [
+      "248616577659412565235287658352528067761",
+      7.260897,
+      1.616974,
+      4.523809,
+      318,
+      405,
+      74,
+      1.0,
+      0.6417,
+      true
+    ]
+  },
+  {
+    "cell_id": "50476859522199672976280202706254604219",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.085",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 329,
+      "subclass_confidence_score": 0.9999818122216496,
+      "cluster_confidence_score": 0.6507559980785946,
+      "high_quality_transfer": true,
+      "x": 7.241835325,
+      "y": 2.116449675,
+      "z": 5.283616175,
+      "parcellation_index": 397
+    },
+    "display_record": [
+      "50476859522199672976280202706254604219",
+      7.241835,
+      2.11645,
+      5.283616,
+      319,
+      397,
+      74,
+      1.0,
+      0.6508,
+      true
+    ]
+  },
+  {
+    "cell_id": "202799906029646342156967392923936364608",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.105",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 232,
+      "subclass_confidence_score": 0.871192248504976,
+      "cluster_confidence_score": 0.7288735171905142,
+      "high_quality_transfer": true,
+      "x": 9.1827446,
+      "y": 1.214229325,
+      "z": 2.444410175,
+      "parcellation_index": 811
+    },
+    "display_record": [
+      "202799906029646342156967392923936364608",
+      9.182745,
+      1.214229,
+      2.44441,
+      223,
+      811,
+      93,
+      0.8712,
+      0.7289,
+      true
+    ]
+  },
+  {
+    "cell_id": "16307670492511099930727377004067579096",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.109",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5254,
+      "subclass_confidence_score": 0.9999788128943016,
+      "cluster_confidence_score": 0.7690254993315314,
+      "high_quality_transfer": true,
+      "x": 9.5408578,
+      "y": 2.09729405,
+      "z": 5.827147975,
+      "parcellation_index": 23
+    },
+    "display_record": [
+      "16307670492511099930727377004067579096",
+      9.540858,
+      2.097294,
+      5.827148,
+      4818,
+      23,
+      97,
+      1.0,
+      0.769,
+      true
+    ]
+  },
+  {
+    "cell_id": "334530228437936102784210492221675152620",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.134",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5158,
+      "subclass_confidence_score": 0.9999897163310644,
+      "cluster_confidence_score": 0.9999897163310644,
+      "high_quality_transfer": true,
+      "x": 11.899842825,
+      "y": 2.809704225,
+      "z": 4.17503915,
+      "parcellation_index": 997
+    },
+    "display_record": [
+      "334530228437936102784210492221675152620",
+      11.899843,
+      2.809704,
+      4.175039,
+      4785,
+      997,
+      121,
+      1.0,
+      1.0,
+      true
+    ]
+  },
+  {
+    "cell_id": "118956409985100192668454134403112205408",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.107",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 14939,
+      "subclass_confidence_score": 0.9998827789167584,
+      "cluster_confidence_score": 0.9998827789167584,
+      "high_quality_transfer": true,
+      "x": 9.41789035,
+      "y": 5.01087135,
+      "z": 2.4975622250000002,
+      "parcellation_index": 492
+    },
+    "display_record": [
+      "118956409985100192668454134403112205408",
+      9.41789,
+      5.010871,
+      2.497562,
+      4916,
+      492,
+      95,
+      0.9999,
+      0.9999,
+      true
+    ]
+  },
+  {
+    "cell_id": "322465031048946060683479314472555695936",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.084",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5067,
+      "subclass_confidence_score": 0.9999882916565888,
+      "cluster_confidence_score": 0.5836911254505498,
+      "high_quality_transfer": true,
+      "x": 7.2560577749999995,
+      "y": 4.4985672249999995,
+      "z": 3.937039075,
+      "parcellation_index": 723
+    },
+    "display_record": [
+      "322465031048946060683479314472555695936",
+      7.256058,
+      4.498567,
+      3.937039,
+      4698,
+      723,
+      73,
+      1.0,
+      0.5837,
+      true
+    ]
+  },
+  {
+    "cell_id": "91905276400496846368515906704199567273",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.107",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5231,
+      "subclass_confidence_score": 0.9999828747092588,
+      "cluster_confidence_score": 0.9321607313220936,
+      "high_quality_transfer": true,
+      "x": 9.476367,
+      "y": 5.792695825,
+      "z": 3.886280150000001,
+      "parcellation_index": 761
+    },
+    "display_record": [
+      "91905276400496846368515906704199567273",
+      9.476367,
+      5.792696,
+      3.88628,
+      4802,
+      761,
+      95,
+      1.0,
+      0.9322,
+      true
+    ]
+  },
+  {
+    "cell_id": "84004631205955323803210018102637316227",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.130",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5283,
+      "subclass_confidence_score": 0.9999948506073988,
+      "cluster_confidence_score": 0.9999948506073988,
+      "high_quality_transfer": true,
+      "x": 11.148122874999999,
+      "y": 5.3367259,
+      "z": 3.699981625,
+      "parcellation_index": 784
+    },
+    "display_record": [
+      "84004631205955323803210018102637316227",
+      11.148123,
+      5.336726,
+      3.699982,
+      4841,
+      784,
+      117,
+      1.0,
+      1.0,
+      true
+    ]
+  },
+  {
+    "cell_id": "74511511320189615359275199863851526072",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.115",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5243,
+      "subclass_confidence_score": 0.9656429930573308,
+      "cluster_confidence_score": 0.8603028110516657,
+      "high_quality_transfer": true,
+      "x": 10.396663025,
+      "y": 5.31000035,
+      "z": 5.143936275,
+      "parcellation_index": 1082
+    },
+    "display_record": [
+      "74511511320189615359275199863851526072",
+      10.396663,
+      5.31,
+      5.143936,
+      4812,
+      1082,
+      102,
+      0.9656,
+      0.8603,
+      true
+    ]
+  },
+  {
+    "cell_id": "182547366715158870661437509350734295645",
+    "source": {
+      "brain_section_label": "Zhuang-ABCA-1.109",
+      "donor_label": "Zhuang-ABCA-1",
+      "donor_genotype": "wt/wt",
+      "donor_sex": "F",
+      "cluster_alias": 5260,
+      "subclass_confidence_score": 0.9999869753534676,
+      "cluster_confidence_score": 0.8984787254908664,
+      "high_quality_transfer": true,
+      "x": 9.71619975,
+      "y": 7.120829500000001,
+      "z": 5.251090675,
+      "parcellation_index": 831
+    },
+    "display_record": [
+      "182547366715158870661437509350734295645",
+      9.7162,
+      7.12083,
+      5.251091,
+      4824,
+      831,
+      97,
+      1.0,
+      0.8985,
+      true
+    ]
+  }
+]

@@ -1,7 +1,8 @@
+import { createStream } from './abc-stream.js';
 import * as THREE from 'three';
-import { createGridAnalysis } from './abc-grid.js?v=verified-only-2';
+import { createGridAnalysis } from './abc-grid.js?v=abc1-1';
 import { readMeasuredStream, prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=verified-only-2';
+import { createCellExpression } from './mouse-cell-expression.js?v=abc1-1';
 import { regionValues } from './mouse-annotation-utils.js';
 import {
   decodeCellPoints,
@@ -12,8 +13,7 @@ import {
   cellMarkerSettings,
   roundCellFragment,
 } from './mouse-cells-utils.js?v=verified-only-2';
-const $ = (id) => document.getElementById(id),
-  BASE = 'assets/mouse-cells/';
+const $ = (id) => document.getElementById(id);
 const count = (n) => n.toLocaleString();
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -30,6 +30,7 @@ function link(text, url) {
 }
 export function createMouseCells({
   scene,
+  camera,
   template,
   anatomy,
   regions,
@@ -38,6 +39,10 @@ export function createMouseCells({
   onRender = onChange,
   onEnterABC,
 }) {
+  let dataset = 'Zhuang-ABCA-2',
+    stream,
+    controller;
+  const abc1 = () => dataset === 'Zhuang-ABCA-1';
   let data,
     points,
     pointCloud,
@@ -50,6 +55,7 @@ export function createMouseCells({
     priorOpacity = null,
     visibility,
     lastColorLevel,
+    lastFilter,
     section = null,
     sectionStats,
     legendEntries = [],
@@ -70,7 +76,33 @@ export function createMouseCells({
   const panelTitle = el('h2', 'ABC cell types');
   const toolbar = $('mouseCellControls'),
     panel = $('mouseCellsPanel');
-  toolbar.replaceChildren(el('span', 'View data', 'cell-toolbar-label'));
+  const datasetRow = el('div', undefined, 'abc-specimens');
+  datasetRow.setAttribute('role', 'group');
+  datasetRow.setAttribute('aria-label', 'MERFISH dataset');
+  datasetRow.append(el('span', 'MERFISH dataset', 'cell-toolbar-label'));
+  for (const name of ['Zhuang-ABCA-2', 'Zhuang-ABCA-1']) {
+    const button = el('button', name);
+    button.type = 'button';
+    button.title =
+      name === 'Zhuang-ABCA-1'
+        ? 'Adult female · 2,563,364 labeled cells · 129 sections'
+        : 'Adult male · 1,035,684 labeled cells · 54 sections';
+    button.setAttribute('aria-pressed', String(name === dataset));
+    button.onclick = () => {
+      if (dataset === name && abcActive()) return;
+      if (dataset !== name) {
+        unload();
+        dataset = name;
+        for (const b of datasetRow.querySelectorAll('button'))
+          b.setAttribute('aria-pressed', String(b === button));
+        lookupInput.placeholder = 'Paste a ' + name + ' cell ID';
+        onEnterABC();
+      }
+      setMode(abcActive() ? mode : 'genes');
+    };
+    datasetRow.append(button);
+  }
+  toolbar.replaceChildren(datasetRow);
   const group = el('div', undefined, 'cell-mode-buttons');
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', 'Mouse data display');
@@ -115,6 +147,9 @@ export function createMouseCells({
     lastProgressKey = '';
   function progress(stage, done = null, total = null) {
     loadStage = stage;
+    if (abc1() && stage === 'download' && done > 0)
+      loadingNote.textContent =
+        'Spatial preview · Rotate or zoom now. Cell search and grids unlock after verification.';
     loading.hidden = !abcActive() || stage === 'ready' || stage === 'idle';
     retry.hidden = stage !== 'error';
     loadingBar.hidden = stage === 'error';
@@ -255,42 +290,133 @@ export function createMouseCells({
   contextLabel.append(contextToggle, document.createTextNode('Show anatomical context'));
   const selection = el('details');
   selection.id = 'mouseCellSelectionCriteria';
-  selection.append(el('summary', 'Why 1.9 million in Allen’s source, but 1.04 million here?'));
+
+  function unload() {
+    modeRequest++;
+    controller?.abort();
+    gridAnalysis?.dispose();
+    cellExpression?.setEnabled(false);
+    if (stream) {
+      scene.remove(stream.group);
+      stream.dispose();
+    } else if (pointCloud) {
+      scene.remove(pointCloud);
+      pointCloud.geometry.dispose();
+      pointCloud.material.dispose();
+    }
+    stream =
+      points =
+      pointCloud =
+      pending =
+      cellExpression =
+      gridAnalysis =
+      data =
+      lookup =
+      visibility =
+      sectionStats =
+      gridReferenceIndices =
+      gridReferenceKey =
+        undefined;
+    lastFilter = null;
+    shown = [];
+    legendEntries = [];
+    section = type = lastColorLevel = null;
+    level = levelSelect.value = 'class';
+    search.value = lookupInput.value = '';
+    contextToggle.checked = true;
+    markerSize.value = '1.5';
+    markerReadout.textContent = '1.5 px';
+    picked.hidden = true;
+    details.replaceChildren(el('summary', 'Dataset, confidence & limitations'));
+    sectionSelect.replaceChildren();
+    selection.replaceChildren();
+    panel.replaceChildren(status);
+    geneHost.replaceChildren(el('p', 'Loading ABC measured gene expression…'));
+    lastProgressKey = '';
+    loadStage = 'idle';
+  }
+  function paintStream() {
+    stream.color({
+      level,
+      gene: colorKind === 'gene',
+      rna: cellExpression?.displayValues,
+      maximum: cellExpression?.gene?.color_max,
+    });
+  }
 
   async function load() {
     if (pending) return pending;
+    controller = new AbortController();
+    const { signal } = controller;
+    const report = (...args) => {
+      if (!signal.aborted) progress(...args);
+    };
+    const root = abc1() ? 'assets/abc1/' : 'assets/';
+    const BASE = root + 'mouse-cells/';
     pending = (async () => {
-      progress('metadata');
+      report('metadata');
       await yieldToPage();
-      status.textContent = 'Loading official Zhuang-ABCA-2 cell annotations…';
-      const response = await fetch(BASE + 'metadata.json?v=black-1');
+      signal.throwIfAborted();
+      status.textContent = 'Loading official ' + dataset + ' cell annotations…';
+      loadingNote.textContent = abc1()
+        ? 'Preview first. Rotate or zoom as cells load. Full counts and grids follow verification.'
+        : 'Loading the full cell dataset.';
+      const response = await fetch(BASE + 'metadata.json?v=black-1', { signal });
       if (!response.ok) throw Error(`Metadata HTTP ${response.status}`);
-      data = await response.json();
-      const r = await fetch(BASE + data.point_file);
-      if (!r.ok) throw Error(`Cell positions HTTP ${r.status}`);
-      const compressed = await readMeasuredStream(
-        r.body,
-        data.point_compressed_bytes,
-        (done, total) => progress('download', done, total),
-      );
-      progress('verify');
-      await yieldToPage();
-      const digest = await crypto.subtle.digest('SHA-256', compressed),
-        hash = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, '0')).join('');
-      if (hash !== data.point_sha256)
-        throw Error('Cell download checksum does not match metadata.');
-      progress('unpack');
-      await yieldToPage();
-      const raw = await readMeasuredStream(
-        new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip')),
-        data.uncompressed_bytes,
-        (done, total) => progress('unpack', done, total),
-      );
-      progress('validate');
-      await yieldToPage();
-      points = decodeCellPoints(raw, data);
-      const geometry = new THREE.BufferGeometry(),
-        positions = new Float32Array(points.length * 3),
+      const meta = await response.json();
+      signal.throwIfAborted();
+      if (meta.dataset !== dataset) throw Error('Wrong MERFISH specimen');
+      data = meta;
+      cellExpression = createCellExpression({
+        cellMetadata: data,
+        root,
+        signal,
+        onChange() {
+          if (signal.aborted) return;
+          lastColorLevel = null;
+          if (stream && !pointCloud) paintStream();
+          else refresh();
+        },
+      });
+      if (abc1()) {
+        stream = createStream(data, template, camera, onRender);
+        scene.add(stream.group);
+        stream.group.material.clippingPlanes = clippingPlane ? [clippingPlane] : [];
+        paintStream();
+        if (mode === 'genes') void cellExpression.setEnabled(true);
+        report('download', 0, data.point_compressed_bytes);
+        const result = await stream.load(BASE, signal, report);
+        signal.throwIfAborted();
+        points = result;
+      } else {
+        const r = await fetch(BASE + data.point_file, { signal });
+        if (!r.ok) throw Error(`Cell positions HTTP ${r.status}`);
+        const compressed = await readMeasuredStream(
+          r.body,
+          data.point_compressed_bytes,
+          (done, total) => report('download', done, total),
+        );
+        report('verify');
+        await yieldToPage();
+        const digest = await crypto.subtle.digest('SHA-256', compressed),
+          hash = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, '0')).join(
+            '',
+          );
+        if (hash !== data.point_sha256)
+          throw Error('Cell download checksum does not match metadata.');
+        report('unpack');
+        await yieldToPage();
+        const raw = await readMeasuredStream(
+          new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip')),
+          data.uncompressed_bytes,
+          (done, total) => report('unpack', done, total),
+        );
+        report('validate');
+        await yieldToPage();
+        signal.throwIfAborted();
+        points = decodeCellPoints(raw, data);
+      }
+      const positions = stream ? null : new Float32Array(points.length * 3),
         affine = data.coordinate_frame.ras_affine_from_ccf_mm,
         center = template.display_ras_center_mm,
         scale = template.display_scale_world_units_per_mm,
@@ -306,6 +432,7 @@ export function createMouseCells({
       await prepareBatches(
         points.length,
         (start, end) => {
+          signal.throwIfAborted();
           for (let i = start; i < end; i++) {
             const o = i * 3,
               x = points.positions[o],
@@ -314,9 +441,11 @@ export function createMouseCells({
             const rx = affine[0][0] * x + affine[0][1] * y + affine[0][2] * z + affine[0][3],
               ry = affine[1][0] * x + affine[1][1] * y + affine[1][2] * z + affine[1][3],
               rz = affine[2][0] * x + affine[2][1] * y + affine[2][2] * z + affine[2][3];
-            positions[o] = (rx - center[0]) * scale;
-            positions[o + 1] = (rz - center[2]) * scale;
-            positions[o + 2] = -(ry - center[1]) * scale;
+            if (positions) {
+              positions[o] = (rx - center[0]) * scale;
+              positions[o + 1] = (rz - center[2]) * scale;
+              positions[o + 2] = -(ry - center[1]) * scale;
+            }
             const stat = sectionStats[points.sections[i]];
             stat.count++;
             stat.sumAP += x;
@@ -325,34 +454,33 @@ export function createMouseCells({
             stat.sumCoronalVoxel += (ry - preview[1][3]) / preview[1][1];
           }
         },
-        (done, total) => progress('prepare', done, total),
+        (done, total) => report('prepare', done, total),
       );
-      progress('render');
+      report('render');
       await yieldToPage();
-      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geometry.setAttribute(
-        'color',
-        new THREE.BufferAttribute(new Float32Array(points.length * 3), 3),
-      );
-      geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(points.length), 1));
-      geometry.computeBoundingSphere();
-      const material = new THREE.PointsMaterial(cellMarkerSettings());
-      material.onBeforeCompile = (shader) => {
-        shader.fragmentShader = roundCellFragment(shader.fragmentShader);
-      };
-      material.clippingPlanes = clippingPlane ? [clippingPlane] : [];
-      material.customProgramCacheKey = () => 'round-depth-cells-v1';
-      pointCloud = new THREE.Points(geometry, material);
-      pointCloud.renderOrder = 2;
-      pointCloud.visible = abcActive();
-      scene.add(pointCloud);
-      cellExpression = createCellExpression({
-        cellMetadata: data,
-        onChange() {
-          lastColorLevel = null;
-          refresh();
-        },
-      });
+      signal.throwIfAborted();
+      if (stream) pointCloud = stream.group;
+      else {
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute(
+          'color',
+          new THREE.BufferAttribute(new Float32Array(points.length * 3), 3),
+        );
+        geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(points.length), 1));
+        geometry.computeBoundingSphere();
+        const material = new THREE.PointsMaterial(cellMarkerSettings());
+        material.onBeforeCompile = (shader) => {
+          shader.fragmentShader = roundCellFragment(shader.fragmentShader);
+        };
+        material.clippingPlanes = clippingPlane ? [clippingPlane] : [];
+        material.customProgramCacheKey = () => 'round-depth-cells-v1';
+        pointCloud = new THREE.Points(geometry, material);
+        pointCloud.renderOrder = 2;
+        pointCloud.visible = abcActive();
+        scene.add(pointCloud);
+      }
+      selection.replaceChildren(el('summary', 'Which ' + dataset + ' cells are included?'));
       gridAnalysis = createGridAnalysis({
         points,
         metadata: data,
@@ -371,19 +499,23 @@ export function createMouseCells({
         },
       });
       toolbar.append(gridAnalysis.button);
-      $('mouseSlicePosition').addEventListener('input', () => {
-        if (!gridAnalysis.isOpen || gridAnalysis.isVolume || !sectionStats) return;
-        const voxel = Number($('mouseSlicePosition').value);
-        const nearest = sectionStats.reduce(
-          (best, stat, i) =>
-            Math.abs(stat.sumCoronalVoxel / stat.count - voxel) <
-            Math.abs(sectionStats[best].sumCoronalVoxel / sectionStats[best].count - voxel)
-              ? i
-              : best,
-          0,
-        );
-        gridAnalysis.setSection(nearest);
-      });
+      $('mouseSlicePosition').addEventListener(
+        'input',
+        () => {
+          if (!gridAnalysis.isOpen || gridAnalysis.isVolume || !sectionStats) return;
+          const voxel = Number($('mouseSlicePosition').value);
+          const nearest = sectionStats.reduce(
+            (best, stat, i) =>
+              Math.abs(stat.sumCoronalVoxel / stat.count - voxel) <
+              Math.abs(sectionStats[best].sumCoronalVoxel / sectionStats[best].count - voxel)
+                ? i
+                : best,
+            0,
+          );
+          gridAnalysis.setSection(nearest);
+        },
+        { signal },
+      );
       const catalog = el('details', undefined, 'source-catalog');
       const range = el('p'),
         list = el('div'),
@@ -420,7 +552,7 @@ export function createMouseCells({
       catalog.ontoggle = () => {
         if (catalog.open) showPage();
       };
-      const jump = el('button', 'Find or browse cells');
+      const jump = el('button', 'Find or browse cells', 'cell-reset');
       jump.onclick = () => {
         lookupInput.focus();
         lookupForm.scrollIntoView({ block: 'center' });
@@ -428,7 +560,7 @@ export function createMouseCells({
       geneHost.replaceChildren(jump, cellExpression.panel);
       syncModeControls();
       panel.replaceChildren(
-        el('div', 'Zhuang-ABCA-2', 'eyebrow'),
+        el('div', dataset, 'eyebrow'),
         panelTitle,
         status,
         note,
@@ -459,7 +591,7 @@ export function createMouseCells({
         ),
         el(
           'p',
-          'Choose categorical cell-type colors or measured gene-expression colors on the same Zhuang-ABCA-2 cells. Each dot marks a cell center, not its shape. The separate ISH mode comes from other specimens.',
+          'Choose categorical cell-type colors or measured gene-expression colors on the same registered cells. Each dot marks a cell center, not its shape. The separate ISH mode comes from other specimens.',
         ),
         el(
           'p',
@@ -476,6 +608,18 @@ export function createMouseCells({
         ),
       );
       for (const text of data.limitations) details.append(el('p', text));
+      const download = el('button', 'Download all eligible cell records (binary)', 'cell-reset');
+      download.type = 'button';
+      download.onclick = () => {
+        const a = el('a');
+        a.download = dataset + '-cells.bin';
+        const url = URL.createObjectURL(
+          new Blob([points.ids.buffer], { type: 'application/octet-stream' }),
+        );
+        a.href = url;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      };
       details.append(
         link('Official dataset', data.source_url),
         document.createTextNode(' · '),
@@ -488,9 +632,14 @@ export function createMouseCells({
         ),
         link('Metadata, counts & source checksums', BASE + 'metadata.json'),
         document.createTextNode(' · '),
-        link('Download all eligible cell records (binary)', BASE + data.point_file),
+        abc1()
+          ? download
+          : link('Download all eligible cell records (binary)', BASE + data.point_file),
         document.createTextNode(' · '),
-        link('Methods & access plans', 'assets/mouse-cells/methods.html'),
+        link(
+          'Methods & access plans',
+          abc1() ? 'methods.html#abc1' : 'assets/mouse-cells/methods.html',
+        ),
       );
       selection.append(
         el(
@@ -505,10 +654,13 @@ export function createMouseCells({
       thead.append(head);
       const tbody = el('tbody');
       for (const [stage, n] of [
-        ['Allen: segmented cells passing initial quality control', '≈2,100,000'],
-        ['Allen: after removing one fractured tissue section', '≈2,000,000'],
-        ['Allen: spatially processed expression-matrix set', '≈1,900,000'],
-        ['Allen: subclass label-confidence filter', '≈1,500,000'],
+        [
+          'Allen: segmented cells passing initial quality control',
+          abc1() ? '≈4,800,000' : '≈2,100,000',
+        ],
+        ['Allen: after removing fractured tissue sections', abc1() ? '≈4,700,000' : '≈2,000,000'],
+        ['Allen: spatially processed expression-matrix set', abc1() ? '≈4,200,000' : '≈1,900,000'],
+        ['Allen: subclass label-confidence filter', abc1() ? '≈3,400,000' : '≈1,500,000'],
         ['Allen: cluster label-confidence filter → released metadata', count(data.metadata_cells)],
         [
           'Prototype: metadata joined by cell ID to supplied CCF coordinates',
@@ -528,7 +680,7 @@ export function createMouseCells({
         table,
         el(
           'p',
-          `${count(data.metadata_without_registered_coordinates)} metadata cells lack a registered-coordinate match; ${count(data.background_or_unmatched_cells)} further registered cells have no usable anatomical label. We apply no extra expression, autism, or confidence cutoff and no display sampling. Numeric confidence thresholds are not specified on the linked description.`,
+          `${count(data.metadata_without_registered_coordinates)} metadata cells lack a registered-coordinate match; ${count(data.background_or_unmatched_cells)} further registered cells have no usable anatomical label. We apply no extra expression, autism, or confidence cutoff. Numeric confidence thresholds are not specified on the linked description.`,
         ),
         link('Allen’s original count and filtering explanation', data.source_url),
       );
@@ -575,8 +727,17 @@ export function createMouseCells({
       refresh();
       if (!document.hidden)
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      progress('ready');
+      signal.throwIfAborted();
+      report('ready');
     })().catch((error) => {
+      if (signal.aborted) throw error;
+      controller.abort();
+      if (stream) {
+        scene.remove(stream.group);
+        stream.dispose();
+        stream = null;
+        pointCloud = null;
+      }
       pending = null;
       progress('error');
       loadingText.textContent = 'ABC loading failed: ' + error.message;
@@ -617,36 +778,48 @@ export function createMouseCells({
   function refresh() {
     if (!data || !pointCloud) return;
     const regionSet = values();
-    shown = matchingCellIndices(points, data.clusters, level, type, regionSet, section);
-    visibility.fill(0);
-    for (const i of shown) visibility[i] = 1;
-    pointCloud.geometry.index.array.set(shown);
-    pointCloud.geometry.index.needsUpdate = true;
-    pointCloud.geometry.setDrawRange(0, shown.length);
-    if (lastColorLevel !== (colorKind === 'gene' ? 'gene' : level)) {
-      const palette = data.clusters.map((c) => new THREE.Color(c[level + '_color'] || '#99aabb')),
-        colors = pointCloud.geometry.attributes.color.array;
-      const expressionColors = cellExpression.palette.map(
-          (c) => new THREE.Color(`rgb(${c.join(',')})`),
-        ),
-        missing = new THREE.Color('#7e8991');
-      for (let i = 0; i < points.length; i++) {
-        const bin = colorKind === 'gene' ? cellExpression.bin(i) : -1,
-          rgb =
-            colorKind === 'gene'
-              ? bin < 0
-                ? missing
-                : expressionColors[bin]
-              : palette[points.clusters[i]],
-          o = i * 3;
-        colors[o] = rgb.r;
-        colors[o + 1] = rgb.g;
-        colors[o + 2] = rgb.b;
-      }
-      pointCloud.geometry.attributes.color.needsUpdate = true;
-      lastColorLevel = colorKind === 'gene' ? 'gene' : level;
+    const key = JSON.stringify([scope.checked ? selected?.value : null, level, type, section]);
+    const filterChanged = !stream || key !== lastFilter;
+    if (filterChanged) {
+      lastFilter = key;
+      shown = matchingCellIndices(points, data.clusters, level, type, regionSet, section);
+      visibility.fill(0);
+      for (const i of shown) visibility[i] = 1;
     }
-    const entries = aggregateTypes(data, level, regionSet, points, section),
+    if (stream) {
+      if (filterChanged) stream.filter(visibility);
+      paintStream();
+    } else {
+      pointCloud.geometry.index.array.set(shown);
+      pointCloud.geometry.index.needsUpdate = true;
+      pointCloud.geometry.setDrawRange(0, shown.length);
+      if (lastColorLevel !== (colorKind === 'gene' ? 'gene' : level)) {
+        const palette = data.clusters.map((c) => new THREE.Color(c[level + '_color'] || '#99aabb')),
+          colors = pointCloud.geometry.attributes.color.array;
+        const expressionColors = cellExpression.palette.map(
+            (c) => new THREE.Color(`rgb(${c.join(',')})`),
+          ),
+          missing = new THREE.Color('#7e8991');
+        for (let i = 0; i < points.length; i++) {
+          const bin = colorKind === 'gene' ? cellExpression.bin(i) : -1,
+            rgb =
+              colorKind === 'gene'
+                ? bin < 0
+                  ? missing
+                  : expressionColors[bin]
+                : palette[points.clusters[i]],
+            o = i * 3;
+          colors[o] = rgb.r;
+          colors[o + 1] = rgb.g;
+          colors[o + 2] = rgb.b;
+        }
+        pointCloud.geometry.attributes.color.needsUpdate = true;
+        lastColorLevel = colorKind === 'gene' ? 'gene' : level;
+      }
+    }
+    const entries = filterChanged
+        ? aggregateTypes(data, level, regionSet, points, section)
+        : legendEntries,
       total = entries.reduce((n, e) => n + e.count, 0);
     const scopeName = selected && scope.checked ? selected.name : 'All covered regions';
     const sectionName = section === null ? '' : ' · Section ' + data.sections[section];
@@ -662,7 +835,7 @@ export function createMouseCells({
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
     if (mode === 'genes')
-      help.textContent = `Showing ${cellExpression.gene?.symbol || 'Met'} ${cellExpression.estimating ? 'neighbor estimates' : 'RNA'} · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
+      help.textContent = `${dataset} · Showing ${cellExpression.gene?.symbol || 'Met'} ${cellExpression.estimating ? 'neighbor estimates' : 'RNA'} · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
     const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
     if (gridReferenceKey !== referenceKey) {
       gridReferenceKey = referenceKey;
@@ -686,7 +859,7 @@ export function createMouseCells({
       colorKind === 'gene'
         ? cellExpression.estimating
           ? 'Experimental estimates · Gray dots lack a supported estimate. Click for measured RNA.'
-          : 'Continuous measured RNA colors · same registered Zhuang-ABCA-2 cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
+          : 'Continuous measured RNA colors · same registered cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
         : 'Category colors · all eligible registered cell centers. Recorded sections retain gaps and warping. Coverage can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
     legendEntries = entries;
     picked.hidden = true;
@@ -712,6 +885,7 @@ export function createMouseCells({
   async function setMode(next) {
     const request = ++modeRequest;
     const wasABC = abcActive();
+    if (pending && !pointCloud && next !== 'genes' && next !== 'cells') unload();
     mode = next;
     colorKind = mode === 'genes' ? 'gene' : 'category';
     lastColorLevel = null;
@@ -728,6 +902,7 @@ export function createMouseCells({
     $('mouseBrainOpacityValue').textContent = $('mouseBrainOpacity').value + '%';
     expression?.setActive(mode === 'expression');
     if (pointCloud) pointCloud.visible = abcActive();
+    if (stream && !pointCloud) paintStream();
     if (mode !== 'genes') cellExpression?.setEnabled(false);
     document.querySelector('.mouse-view-heading .eyebrow').textContent =
       mode === 'genes'
@@ -737,9 +912,9 @@ export function createMouseCells({
           : 'CLICK A REGION TO IDENTIFY IT';
     help.textContent =
       mode === 'genes'
-        ? 'Measured RNA · Zhuang-ABCA-2 MERFISH. Choose a gene at the top of the right panel.'
+        ? 'Measured RNA · ' + dataset + ' MERFISH. Choose a gene at the top of the right panel.'
         : mode === 'cells'
-          ? 'Cell-type categories · Zhuang-ABCA-2 MERFISH. Click a dot for its source annotation.'
+          ? 'Cell-type categories · ' + dataset + ' MERFISH. Click a dot for its source annotation.'
           : mode === 'expression'
             ? 'Earlier Allen ISH experiments · regional RNA summaries from separate specimens.'
             : 'Anatomical region colors · Allen CCFv3 reference.';
@@ -753,10 +928,11 @@ export function createMouseCells({
     try {
       await load();
       if (request !== modeRequest) return;
-      if (mode === 'genes') await cellExpression.setEnabled(true);
-      if (request === modeRequest) refresh();
+      if (mode === 'genes' && !cellExpression.enabled) await cellExpression.setEnabled(true);
+      else if (request === modeRequest) refresh();
     } catch (error) {
-      if (request === modeRequest && mode === 'genes')
+      if (request !== modeRequest) return;
+      if (mode === 'genes')
         geneHost.replaceChildren(el('p', 'ABC expression unavailable: ' + error.message));
       console.error(error);
     }
@@ -790,6 +966,12 @@ export function createMouseCells({
     picked.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   return {
+    get dataset() {
+      return dataset;
+    },
+    updateDetail(moving) {
+      if (abcActive()) stream?.detail(moving);
+    },
     get active() {
       return abcActive();
     },
@@ -815,8 +997,8 @@ export function createMouseCells({
     setClippingPlane(plane) {
       clippingPlane = plane;
       if (pointCloud) updateDisplayCount();
-      if (!pointCloud) return;
-      const material = pointCloud.material;
+      const material = (pointCloud || stream?.group)?.material;
+      if (!material) return;
       if ((material.clippingPlanes?.length || 0) !== (plane ? 1 : 0)) material.needsUpdate = true;
       material.clippingPlanes = plane ? [plane] : [];
     },
@@ -824,14 +1006,15 @@ export function createMouseCells({
       if (!abcActive() || !pointCloud) return false;
       ray.params.Points.threshold = 0.008;
       const hit = ray
-        .intersectObject(pointCloud, false)
+        .intersectObject(pointCloud, Boolean(stream))
         .find(
           (h) =>
             h.distance <= maxDistance + 0.008 &&
             (!clippingPlane || clippingPlane.distanceToPoint(h.point) >= -1e-6),
         );
       if (!hit) return false;
-      showCell(pointAt(points, hit.index), hit.index);
+      const index = hit.index + (hit.object.userData.start || 0);
+      showCell(pointAt(points, index), index);
       return true;
     },
   };

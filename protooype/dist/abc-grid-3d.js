@@ -45,7 +45,9 @@ export function createCubeViewer({ template, frame, onPick }) {
   help.textContent =
     'Scroll over the grid, pinch or use +/− to zoom. Drag to rotate. Click a cube for its measurements. Scroll outside the grid to move down the page.';
   host.append(toolbar, mount, info, help);
-  let renderer,
+  let observer,
+    disposed = false,
+    renderer,
     scene,
     camera,
     controls,
@@ -200,13 +202,15 @@ export function createCubeViewer({ template, frame, onPick }) {
     );
     selected.visible = false;
     scene.add(selected);
-    new ResizeObserver(resize).observe(mount);
+    observer = new ResizeObserver(resize);
+    observer.observe(mount);
     fetch('assets/mouse-ccf/' + template.surface_file)
       .then((r) => {
         if (!r.ok) throw Error('Reference surface unavailable');
         return r.arrayBuffer();
       })
       .then((b) => {
+        if (disposed) return;
         const g = new THREE.BufferGeometry();
         g.setAttribute(
           'position',
@@ -244,6 +248,19 @@ export function createCubeViewer({ template, frame, onPick }) {
   }
   return {
     host,
+    dispose() {
+      disposed = true;
+      active = false;
+      cancelAnimationFrame(raf);
+      observer?.disconnect();
+      controls?.dispose();
+      scene?.traverse((obj) => {
+        obj.geometry?.dispose();
+        obj.material?.dispose();
+        if (obj.isInstancedMesh) obj.dispose();
+      });
+      renderer?.dispose();
+    },
     show(yes) {
       active = yes;
       host.hidden = !yes;

@@ -29,15 +29,24 @@ def neighbors(xyz, sections, regions):
 
 
 def main():
-    cells = ASSETS / 'mouse-cells'
-    expr = ASSETS / 'mouse-cell-expression'
-    out = ASSETS / 'mouse-neighbors'
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--abc1-cache', type=Path)
+    cache = parser.parse_args().abc1_cache
+    assets = ASSETS / ('abc1' if cache else '')
+    cells = assets / 'mouse-cells'
+    expr = assets / 'mouse-cell-expression'
+    out = assets / 'mouse-neighbors'
     out.mkdir(exist_ok=True)
     meta = json.loads((cells / 'metadata.json').read_text())
     panel = json.loads((expr / 'metadata.json').read_text())
     if panel['cell_point_sha256'] != meta['point_sha256']:
         raise ValueError('Wrong cell release')
-    raw = checked(cells / 'cells.bin.gz', meta['point_sha256'])
+    if cache:
+        raw = gzip.decompress((cache/'cells.bin.gz').read_bytes())
+        assert hashlib.sha256(raw).hexdigest() == meta['point_sha256']
+    else:
+        raw = checked(cells / 'cells.bin.gz', meta['point_sha256'])
 
     def field(name):
         f = meta['point_layout'][name]

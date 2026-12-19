@@ -1,0 +1,126 @@
+{
+  "cell_sha256": "1f65d50b4a45b1164f78d4b56d60aa74f9e677632807326899e517d7b9c07d9c",
+  "supported": 2347268,
+  "genes": {
+    "Met": {
+      "source": "3352917537fedd799c526bbd6fdb42e94c0e612bde9d0e970edb8d2519c869e3",
+      "sha256": "b75000a5a4274707fcfd4f1ec5b99b1ea784dc5c431191f162800b77d148e82e",
+      "rmse": 0.1442970484495163,
+      "global_rmse": 0.1435978271247578
+    },
+    "Slc17a7": {
+      "source": "7657f020200499de8ceb06cbfde1c41d48a9ed1c75500051c1bee3f5edce2e70",
+      "sha256": "86d5985b703bdc8822fd60155754b1f37202228e76d71e8493caaea08ee2036b",
+      "rmse": 0.910966694355011,
+      "global_rmse": 1.3746670950398499
+    },
+    "Slc17a6": {
+      "source": "807df10484d0df69e76aacadb4d3bb84770982e84ae809ca9727f8b5a59adfba",
+      "sha256": "4c063331924f76fa73c817842330400157cbbbe3f83cbb4e89e480909337fe96",
+      "rmse": 0.4826941192150116,
+      "global_rmse": 0.5495424581325746
+    },
+    "Slc32a1": {
+      "source": "f7736c93403a429c12b68f7ba31c48cd81b08bfb81eafe3d354cb8db2bc3d844",
+      "sha256": "4a462355b176433b44b47e95e4ab8ac63f693491847532af3865aefb2c9ebd76",
+      "rmse": 0.958664059638977,
+      "global_rmse": 1.1038754293956148
+    },
+    "Gad2": {
+      "source": "13888da13fd9dbcecaee4df0ab3e5efd7ab891e497bfe2eb5cb4cacfe4e2d1d2",
+      "sha256": "cabda0f34648ad87c7874709ec130b889ef1d8c11f2c2c8cebb34785a91638f3",
+      "rmse": 0.7053899765014648,
+      "global_rmse": 0.789175880199864
+    },
+    "Pvalb": {
+      "source": "a7b97ff6d458a38c209bf2f1e24ad15066efa1908cb0be8d89e7023fa01e9782",
+      "sha256": "b2dcd70003253a89c2e44b8c3091e0eaa420d8c732799f0fe93f1d165f403527",
+      "rmse": 0.6450109481811523,
+      "global_rmse": 0.8691423115874551
+    },
+    "Reln": {
+      "source": "caca20511b9df69038dce9c3c9231087cc0952363e63a3c66cc8e4e89106f270",
+      "sha256": "bf5f87e6900b8aa8d6ab7002b63ae0cd4f63ad2f9e6c107f9bf3aaa66d6f8bab",
+      "rmse": 0.6071332693099976,
+      "global_rmse": 0.6685612418611615
+    },
+    "Aqp4": {
+      "source": "8aa322b2585bbd4147732127b5a23b8cda2fd7a9b26d85e2bcc3cd8d167b72da",
+      "sha256": "53e2d2160536ab86c51144b49e944b7c745dd4fa77dea582a8fe938168fd523c",
+      "rmse": 0.7515180110931396,
+      "global_rmse": 0.7576827031953635
+    },
+    "Aldh1l1": {
+      "source": "8ea0a0ea1b617784b591e92d0e176f04dd3c319f2b572157562209fec95e03a4",
+      "sha256": "68b68be39c9fc41865d380b7b0bd48ad497d16145d703fac2284b3cf7013da51",
+      "rmse": 0.7920689582824707,
+      "global_rmse": 0.7697898877540097
+    },
+    "Sox10": {
+      "source": "55d337e4d53ddce825f372388f3acfbd599dcdee0c8fd5b06bb88ff10d172691",
+      "sha256": "cd43b38a2a45ae8b6e87aba2fc0cee5455dc5d60a9f5547250a0a4450e99569b",
+      "rmse": 1.2090089321136475,
+      "global_rmse": 1.3857726876316754
+    },
+    "Cux2": {
+      "source": "c6969c4eb3e4ee868343b839bea5ff6547ce5ce1410985b48dce71759be3ceee",
+      "sha256": "1d72ef2dddec5de8f038f725e907e546ba388121a4a6f77f67df21150c310c03",
+      "rmse": 0.7685267329216003,
+      "global_rmse": 0.8842894390162859
+    },
+    "Rorb": {
+      "source": "62dc0bc865eab193391cc528abd6365d0e5a7c47919255f87ee1069ee779fd22",
+      "sha256": "7d6ba1ebd02c3cf600ae3ba6b83c5922b86b6df93bf534e96c011f85e677f51b",
+      "rmse": 0.4391832947731018,
+      "global_rmse": 0.4703513009272073
+    },
+    "Calb1": {
+      "source": "d46fc93d4af336e320a6c202fff1d5c20d99d1b6681fa8d1cfdda4568f5152ea",
+      "sha256": "37904e911e0ede85c6948d85282dd69cf6802c4700b2aa3c6d50c9ea23976f73",
+      "rmse": 0.5652004480361938,
+      "global_rmse": 0.666011707842129
+    },
+    "Calb2": {
+      "source": "2341f8ea3341d52013cd4d8120d3bc81ad44661b8efa5c7438d1d03db4097ad5",
+      "sha256": "97057f00dd966583267c84944954d459363828d24eeeb839bc77760cd29a48f3",
+      "rmse": 0.6859618425369263,
+      "global_rmse": 0.8644686383880948
+    },
+    "Chat": {
+      "source": "7603d69bd6c4540dd58b86691411fee6fe20cc46136c510d12cb5f358d96175a",
+      "sha256": "2f5dea1ff03aac4b32b477f4b5b29aaf893b025269c12591b530467cc0440d3c",
+      "rmse": 0.15472331643104553,
+      "global_rmse": 0.1524779752104659
+    },
+    "Th": {
+      "source": "07d74668b94e2f62baca8b5368658a7cd1354b7643e8651bcb9fc1c2e80470b6",
+      "sha256": "855fc6617d2be3c350b24c78ee7cc8c3e72d918bdb9bc242fffb342f4851beaf",
+      "rmse": 0.3753928542137146,
+      "global_rmse": 0.4559726183916762
+    },
+    "Slc6a3": {
+      "source": "30200e1fe4a288e385c4647b58dcec6a2ef7bab427b0492f99061083b8abe994",
+      "sha256": "0ce18dfd03a9fe53d293bb0d28926fbdbc8c43bb2c5bb3f12570ba677a3b0f72",
+      "rmse": 0.1575789600610733,
+      "global_rmse": 0.15882178088693766
+    },
+    "Slc6a4": {
+      "source": "3065df92213ba67b8832426ca95e3b86819f26f092cd69fb2901d491badb5345",
+      "sha256": "d47bd59fff62c942a4537a2424da619f359d1d36e940341bc638241aba736a55",
+      "rmse": 0.1399587094783783,
+      "global_rmse": 0.14702992196464656
+    },
+    "Drd1": {
+      "source": "95c830791315edc81fe927fc44168039953f8ca511281b6f46ab7b0a810cbb25",
+      "sha256": "22d75803e4feebde3e1c98a6d7dc031577948f0af03d7ce1b8b281a6d4ede9b7",
+      "rmse": 0.4101888835430145,
+      "global_rmse": 0.48725588678148024
+    },
+    "Drd2": {
+      "source": "4f0b740700e239749e45e3c2715b188d93ceeb9d9d73cb439200322269f1b873",
+      "sha256": "6768160eb6fd1ad9a6249d7689ca09977e9c565213dadd0d87310055a2ef8ad0",
+      "rmse": 0.39450803399086,
+      "global_rmse": 0.45953054158792184
+    }
+  }
+}

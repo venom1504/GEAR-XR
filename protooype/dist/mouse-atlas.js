@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitDistance, wheelZoomRequested } from './viewer-utils.js?v=black-1';
 import { selectedSurfaceIndices, isSelectionBorder } from './mouse-selection.js';
-import { createMouseCells } from './mouse-cells.js?v=caption-1';
+import { createMouseCells } from './mouse-cells.js?v=abc1-1';
 import { createCutaway } from './mouse-cutaway.js?v=grid-9';
 import { corticalLayers } from './mouse-cutaway-utils.js';
 import { applyBrainOpacity } from './brain-display.js?v=2';
@@ -155,7 +155,7 @@ function updateGeometry() {
   $('mouseIsolate').setAttribute('aria-pressed', String(isolated));
   $('mouseIsolate').textContent = isolated ? 'Show whole brain' : 'Isolate region';
   $('mouseSurfaceLabel').textContent = cells?.active
-    ? 'ABC Atlas · Zhuang-ABCA-2'
+    ? 'ABC Atlas · ' + cells.dataset
     : expression?.active
       ? `${expression.gene} · RNA source-region summaries (earlier boundaries)`
       : selected
@@ -433,6 +433,7 @@ function animate() {
       renderer.render(selectionScene, camera);
       renderer.setRenderTarget(null);
     }
+    cells?.updateDetail(moved);
     renderer.render(scene, camera);
     if (selected && selectionMask.visible) {
       renderer.autoClear = false;
@@ -728,6 +729,7 @@ async function load() {
   expression = await createMouseExpression(regions, updateGeometry);
   cells = createMouseCells({
     scene,
+    camera,
     template: metadata,
     anatomy: { labels, volume },
     regions,

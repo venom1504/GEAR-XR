@@ -1,4 +1,4 @@
-import { createCubeViewer } from './abc-grid-3d.js?v=wheel-1';
+import { createCubeViewer } from './abc-grid-3d.js?v=abc1-1';
 import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=progress-1';
 import { gridReferenceSteps, gridView } from './abc-grid-utils.js?v=progress-1';
 import { sectionAnatomy, sectionBounds } from './abc-grid-anatomy.js?v=progress-1';
@@ -236,7 +236,9 @@ export function createGridAnalysis({
     ),
     el(
       'p',
-      'Source: Zhuang-ABCA-2, one adult wild-type mouse. Allen removed cells across the unregistered hemisphere’s midline; anterior/posterior sections without 3D CCF registration are not in this registered viewer. Coverage gaps do not mean the gene is absent.',
+      'Source: ' +
+        metadata.dataset +
+        ', one adult wild-type mouse. Allen removed cells across the unregistered hemisphere’s midline; anterior/posterior sections without 3D CCF registration are not in this registered viewer. Coverage gaps do not mean the gene is absent.',
     ),
   );
   const paper = el('a', 'Zhang et al. (2023) · tissue preparation and registration');
@@ -255,7 +257,8 @@ export function createGridAnalysis({
   main.append(
     el(
       'p',
-      'Verified cells only · Measured RNA from cells with registered coordinates and a known brain region. No neighbor estimates.',
+      metadata.dataset +
+        ' · Verified cells only · Measured RNA from cells with registered coordinates and a known brain region. No neighbor estimates.',
       'abc-grid-small abc-grid-verified',
     ),
     caption,
@@ -524,7 +527,7 @@ export function createGridAnalysis({
       ),
     );
     title.textContent = `${context.gene} · expression grid`;
-    status.textContent = `Recorded section · AP ${fmt(ap)} mm (CCF) · ${fmt(result.cells)} measured cells · ${result.eligible} eligible squares`;
+    status.textContent = `Recorded section · AP ${fmt(ap)} mm (CCF) · ${fmt(result.cells)} measured cells · ${result.eligible.toLocaleString()} eligible squares`;
     filterText.textContent = `${context.region} · ${context.cellType}. Change region/type filters in the 3D view; the same filters apply here.`;
     threshold.parentElement.hidden = metric.value === 'mean';
     const um = fmt(result.step * 1000);
@@ -924,12 +927,18 @@ export function createGridAnalysis({
       a = el('a');
     a.href = url;
     const location = spatial3D ? 'full-volume' : metadata.sections[result.section];
-    a.download = `ABC-${context.gene}-${location}-grid.csv`;
+    a.download = `${metadata.dataset}-${context.gene}-${location}-grid.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return {
     button,
+    dispose() {
+      cancel();
+      cubeViewer.dispose();
+      button.remove();
+      host.remove();
+    },
     resetLocation,
     setSection(index) {
       if (gridSection !== index) chooseSection(index, false);
