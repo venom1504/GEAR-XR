@@ -200,7 +200,11 @@ export function gridView(ref, section) {
   const volume = ref.gridMode === 'volume';
   if (volume ? section !== null : !Number.isInteger(section))
     throw Error('Grid dimension mismatch');
-  const bins = volume ? ref.bins : ref.bins.filter((b) => b.layer === section);
+  const bins = volume
+    ? ref.bins
+    : ref.bins.forSection
+      ? ref.bins.forSection(section)
+      : ref.bins.filter((b) => b.layer === section);
   return {
     ...ref,
     section,

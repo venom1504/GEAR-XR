@@ -327,7 +327,7 @@
     width: 100%;
   }
   #mouseAtlas .abc-grid-charts figure > canvas {
-    max-height: clamp(265px, calc(100dvh - 210px), 800px);
+    max-height: clamp(265px, calc(100dvh - 240px), 800px);
   }
 }
 #mouseAtlas .abc-levels button[aria-current] {
@@ -437,7 +437,7 @@
   min-width: 0;
 }
 #mouseAtlas .abc-grid-volume-canvas {
-  height: clamp(280px, calc(100dvh - 260px), 880px);
+  height: clamp(280px, calc(100dvh - 280px), 880px);
 }
 @media (min-width: 960px) {
   #mouseAtlas .abc-levels canvas {
@@ -477,27 +477,57 @@
   display: none;
 }
 .abc-grid-loading {
-  position: absolute;
-  z-index: 5;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(320px, 85%);
-  padding: 16px;
-  background: #090909;
-  border: 1px solid #666;
-  box-shadow: 0 5px 30px #000a;
-  color: #eee;
+  flex: 1;
+  min-width: 0;
+  max-width: 640px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 12px;
   font-size: 13px;
-  pointer-events: none;
+  color: #e3e8ec;
+}
+.abc-grid-loading strong {
+  font-variant-numeric: tabular-nums;
+  color: #a3d6ef;
 }
 .abc-grid-loading progress {
-  display: block;
+  grid-column: 1 / -1;
   width: 100%;
-  height: 10px;
-  margin-top: 10px;
-  accent-color: #eee;
+  height: 5px;
+  border: none;
+  background: #26333c;
+  accent-color: #95d4f4;
+  border-radius: 3px;
+  overflow: hidden;
+  appearance: none;
 }
-.abc-grid-main[aria-busy='true'] .abc-grid-charts {
-  opacity: 0.45;
+.abc-grid-loading progress::-webkit-progress-bar {
+  background: #26333c;
+}
+.abc-grid-loading progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #4787c0, #9cecf5);
+}
+.abc-grid-loading progress::-moz-progress-bar {
+  background: #9cecf5;
+}
+@media (max-width: 950px) {
+  .abc-grid-loading {
+    width: 100%;
+    max-width: none;
+  }
+}
+@media (min-width: 960px) {
+  #mouseAtlas .abc-grid-charts figure > .abc-grid-volume,
+  #mouseAtlas .abc-grid-charts figure > canvas {
+    grid-column: 2;
+  }
+}
+
+.abc-grid-legend.abc-placeholder {
+  visibility: hidden;
+  height: 56px;
+}
+.abc-grid-legend.abc-placeholder:has(.abc-coverage-key:not([hidden])) {
+  height: 80px;
 }

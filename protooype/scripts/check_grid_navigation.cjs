@@ -32,6 +32,8 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
       assert.match(msg, /1,035,684 cell centers displayed/);
     }
     async function checkCsv(volume) {
+      await loc('.abc-grid-loading').waitFor({ state: 'hidden' });
+      const step = Number(await loc('#abcGridSize [aria-pressed="true"]').getAttribute('value'));
       const [download] = await Promise.all([
         p.waitForEvent('download'),
         p.getByText('Download grid values (CSV)', { exact: true }).click(),
@@ -51,7 +53,7 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
       assert(!cols.includes(volume ? 'cells_per_projected_mm2' : 'sampled_cells_per_ccf_mm3'));
       for (const line of data) {
         const row = parse(line);
-        assert(Math.abs(Number(row[dimension]) - (volume ? 0.008 : 0.04)) < 1e-9);
+        assert(Math.abs(Number(row[dimension]) - step ** (volume ? 3 : 2)) < 1e-9);
         assert(Math.abs(row[positive] / row[dimension] - row[density]) < 1e-6);
       }
       console.log('Verified CSV', cols[density], data.length);
@@ -129,6 +131,8 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
     await tiles.nth(2).click();
     assert(await loc('.abc-grid-charts figure > canvas').isVisible());
     assert.equal(await loc('.abc-levels [aria-current]').count(), 1);
+    await select('#abcGridMetric', 'density');
+    await loc('.abc-grid-loading').waitFor({ state: 'hidden' });
     await select('#abcGridScale', 'raw');
     console.log(await loc('.abc-grid-legend').innerText());
     assert.equal(await loc('#abcGridSample,#abcGridSlab').count(), 0);
@@ -151,6 +155,7 @@ const { chromium } = require(process.env.GEAR_PLAYWRIGHT || 'playwright'),
     assert(bounds && bounds.y >= 0 && bounds.y < 60, '3D grid switch stays pinned');
     await click('#abcGridVolume');
     await cube.waitFor();
+    await loc('.abc-grid-loading').waitFor({ state: 'hidden' });
     assert.equal(await loc('.abc-grid-main').evaluate((el) => el.scrollTop), 0);
     assert(await loc('.abc-grid-charts figure > canvas').isHidden());
     assert.match(

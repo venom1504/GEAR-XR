@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './assets/OrbitControls.js';
-import { cubeWorldCenter, visibleCubes } from './abc-grid-3d-utils.js';
+import { cubeWorldCenter } from './abc-grid-3d-utils.js';
+import { gridScore } from './abc-grid-packed.js';
 import { ccfToRas, rasToWorld } from './mouse-cells-utils.js';
 
 export function createCubeViewer({ template, frame, onPick }) {
@@ -51,14 +52,49 @@ export function createCubeViewer({ template, frame, onPick }) {
     scene,
     camera,
     controls,
-    mesh,
+    preview,
+    current,
+    restore,
     shell,
     selected,
-    bins = [],
-    currentStep = 0.05,
+    total = 0,
     raf = 0,
     active = false,
     allKey = null;
+  const blocks = [];
+  function dropPreview() {
+    if (!preview) return;
+    scene.remove(preview);
+    preview.geometry.dispose();
+    preview.material.dispose();
+    preview = null;
+  }
+  function release() {
+    clearTimeout(restore);
+    dropPreview();
+    for (const block of blocks) {
+      scene.remove(block);
+      block.dispose();
+      block.material.dispose();
+      block.geometry.dispose();
+    }
+    blocks.length = 0;
+    if (selected) selected.visible = false;
+    allKey = current = null;
+    total = 0;
+  }
+  function motion() {
+    // Each batch spans the entire cohort. Drop detail only during motion.
+    if (blocks.length > 6) {
+      for (let i = 0; i < blocks.length; i++) blocks[i].visible = i < 6;
+      clearTimeout(restore);
+      restore = setTimeout(() => {
+        for (const mesh of blocks) mesh.visible = true;
+        request();
+      }, 140);
+    }
+    request();
+  }
   const clip = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0),
     ray = new THREE.Raycaster(),
     pointer = new THREE.Vector2();
@@ -109,25 +145,28 @@ export function createCubeViewer({ template, frame, onPick }) {
   const cutReadout = document.createElement('span');
   toolbar.append(cutReadout);
   function applyCut() {
-    if (!mesh) return;
+    if (!scene) return;
     const ap =
       ((Number(cut.value) / 100) * template.preview_dimensions[1] * template.preview_spacing_um) /
       1000;
     const z = rasToWorld(ccfToRas([ap, 0, 0], frame), template)[2];
     clip.constant = -z;
     const planes = Number(cut.value) > 0 ? [clip] : [];
-    for (const object of [mesh, shell, selected])
+    for (const object of [...blocks, preview, shell, selected])
       if (object) {
+        const changed = (object.material.clippingPlanes?.length || 0) !== planes.length;
         object.material.clippingPlanes = planes;
-        object.material.needsUpdate = true;
+        if (changed) object.material.needsUpdate = true;
       }
-    const retained = bins.filter(
-      (b) => Number(cut.value) === 0 || (b.layer + 1) * currentStep > ap,
-    ).length;
-    cutReadout.textContent =
-      Number(cut.value) > 0
+    let retained = 0;
+    if (total && Number(cut.value) > 0)
+      for (const [layer, n] of current.table.layerCounts)
+        if ((layer + 1) * current.step > ap) retained += n;
+    cutReadout.textContent = !allKey
+      ? ''
+      : Number(cut.value) > 0
         ? `Keeping posterior to AP ${ap.toFixed(2)} mm · ${retained.toLocaleString()} intersecting cubes`
-        : `${bins.length.toLocaleString()} cubes · no cut`;
+        : `${total.toLocaleString()} cubes · no cut`;
     request();
   }
   cut.oninput = applyCut;
@@ -171,12 +210,12 @@ export function createCubeViewer({ template, frame, onPick }) {
     controls.enableZoom = true;
     controls.minDistance = 0.1;
     controls.maxDistance = 18;
-    controls.addEventListener('change', request);
+    controls.addEventListener('change', motion);
     reset();
     let down;
     renderer.domElement.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
     renderer.domElement.addEventListener('pointerup', (e) => {
-      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+      if (!allKey || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
       const r = renderer.domElement.getBoundingClientRect();
       pointer.set(
         ((e.clientX - r.left) / r.width) * 2 - 1,
@@ -184,10 +223,15 @@ export function createCubeViewer({ template, frame, onPick }) {
       );
       ray.setFromCamera(pointer, camera);
       const hit = ray
-        .intersectObject(mesh, false)
+        .intersectObjects(
+          blocks.filter((b) => b.visible),
+          false,
+        )
         .find((h) => Number(cut.value) === 0 || clip.distanceToPoint(h.point) >= -1e-6);
       if (!hit) return;
-      const bin = bins[hit.instanceId];
+      const mesh = hit.object;
+      const { pass, stride } = mesh.userData;
+      const bin = current.bin(current.table.order[pass + hit.instanceId * stride]);
       onPick(bin);
       const matrix = new THREE.Matrix4();
       mesh.getMatrixAt(hit.instanceId, matrix);
@@ -250,6 +294,7 @@ export function createCubeViewer({ template, frame, onPick }) {
     host,
     dispose() {
       disposed = true;
+      release();
       active = false;
       cancelAnimationFrame(raf);
       observer?.disconnect();
@@ -273,62 +318,114 @@ export function createCubeViewer({ template, frame, onPick }) {
         request();
       }
     },
-    *update(options) {
+    resetData: release,
+    has(key) {
+      return key === allKey;
+    },
+    preview({ points, indices, values }) {
+      active = true;
+      host.hidden = false;
+      release();
+      try {
+        init();
+        resize();
+        const stride = Math.max(1, Math.ceil(indices.length / 64000));
+        const positions = new Float32Array(Math.ceil(indices.length / stride) * 3);
+        let n = 0;
+        for (let k = 0; k < indices.length; k += stride) {
+          const i = indices[k];
+          if (!Number.isFinite(values[i])) continue;
+          const p = i * 3;
+          const xyz = ccfToRas(
+            [points.positions[p], points.positions[p + 1], points.positions[p + 2]],
+            frame,
+          );
+          positions.set(rasToWorld(xyz, template), n++ * 3);
+        }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute(
+          'position',
+          new THREE.BufferAttribute(positions.subarray(0, n * 3), 3),
+        );
+        preview = new THREE.Points(
+          geometry,
+          new THREE.PointsMaterial({ color: 0x97a7b6, size: 1.4, sizeAttenuation: false }),
+        );
+        scene.add(preview);
+        info.textContent =
+          'Preview of sampled cell positions. Rotate or zoom while the grid loads.';
+        applyCut();
+      } catch (e) {
+        info.textContent = '3D preview unavailable. Choose 2D heatmaps to inspect a section.';
+      }
+    },
+    *update({ result, field, color, key }) {
       active = true;
       host.hidden = false;
       try {
         init();
-        const { sourceBins, step, color, field, key } = options;
-        currentStep = step;
-        const rebuild = allKey !== key;
-        if (rebuild) {
-          const nextBins = visibleCubes(sourceBins, field);
-          const nextMesh = new THREE.InstancedMesh(
-            new THREE.BoxGeometry(1, 1, 1),
-            new THREE.MeshLambertMaterial({ vertexColors: false }),
-            nextBins.length,
+        if (allKey !== key) {
+          release();
+          current = result;
+          const { step, table: t } = result,
+            z = field === 'z';
+          total = z && !(t.sd > 0) ? 0 : t.count;
+          const stride = Math.ceil(total / 32768);
+          // Transform the three grid basis vectors once instead of rebuilding
+          // a Matrix4 and applying the CCF affine for every single instance.
+          const origin = cubeWorldCenter({ layer: 0, row: 0, col: 0 }, step, frame, template);
+          const axes = ['layer', 'row', 'col'].map((axis) =>
+            cubeWorldCenter({ layer: 0, row: 0, col: 0, [axis]: 1 }, step, frame, template).map(
+              (x, k) => x - origin[k],
+            ),
           );
-          nextMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-          const matrix = new THREE.Matrix4(),
-            scale = step * template.display_scale_world_units_per_mm;
+          const scale = step * template.display_scale_world_units_per_mm;
           const colors = new Map();
-          for (let i = 0; i < nextBins.length; i++) {
-            if (i % 16384 === 0) yield i / nextBins.length;
-            const b = nextBins[i];
-            const c = cubeWorldCenter(b, step, frame, template);
-            matrix.makeScale(scale, scale, scale);
-            matrix.setPosition(...c);
-            nextMesh.setMatrixAt(i, matrix);
-            const value = b[field];
-            let rgb = colors.get(value);
-            if (!rgb) {
-              rgb = new THREE.Color(color(b));
-              if (colors.size < 4096) colors.set(value, rgb);
+          info.textContent = 'Showing a subset of the final cubes. Rotate or zoom as detail loads.';
+          for (let pass = 0; pass < stride; pass++) {
+            const count = Math.ceil((total - pass) / stride);
+            const mesh = new THREE.InstancedMesh(
+              new THREE.BoxGeometry(1, 1, 1),
+              new THREE.MeshLambertMaterial(),
+              count,
+            );
+            mesh.userData = { pass, stride };
+            const m = mesh.instanceMatrix.array;
+            for (let i = 0; i < count; i++) {
+              const j = t.order[pass + i * stride],
+                offset = i * 16;
+              m[offset] = m[offset + 5] = m[offset + 10] = scale;
+              for (let k = 0; k < 3; k++)
+                m[offset + 12 + k] =
+                  origin[k] +
+                  t.layer[j] * axes[0][k] +
+                  t.row[j] * axes[1][k] +
+                  t.col[j] * axes[2][k];
+              const v = gridScore(t, j, z);
+              let rgb = colors.get(v);
+              if (!rgb) {
+                rgb = new THREE.Color(color(v));
+                if (colors.size < 8192) colors.set(v, rgb);
+              }
+              mesh.setColorAt(i, rgb);
             }
-            nextMesh.setColorAt(i, rgb);
+            mesh.computeBoundingSphere();
+            mesh.material.clippingPlanes = Number(cut.value) > 0 ? [clip] : [];
+            blocks.push(mesh);
+            scene.add(mesh);
+            request();
+            yield (pass + 1) / stride;
           }
-          nextMesh.instanceMatrix.needsUpdate = true;
-          if (nextMesh.instanceColor) nextMesh.instanceColor.needsUpdate = true;
-          nextMesh.computeBoundingSphere();
-          if (mesh) {
-            scene.remove(mesh);
-            mesh.dispose();
-            mesh.geometry.dispose();
-            mesh.material.dispose();
-          }
-          bins = nextBins;
-          mesh = nextMesh;
-          scene.add(mesh);
-          selected.visible = false;
           allKey = key;
         }
-        info.textContent = `${bins.length.toLocaleString()} eligible 3D cubes · ${step} mm sides · ${(step ** 3).toPrecision(3)} mm³ per cube. No missing cubes are filled. Reference shell is an approximate template surface.`;
+        info.textContent = `${total.toLocaleString()} eligible 3D cubes · ${result.step} mm sides · ${(result.step ** 3).toPrecision(3)} mm³ per cube. Full detail returns after motion. Missing cubes stay empty.`;
         applyCut();
         resize();
         request();
       } catch (e) {
+        release();
         info.textContent =
-          '3D view unavailable: ' + e.message + '. Choose a coronal preview to open a 2D heatmap.';
+          '3D view unavailable: ' + e.message + '. Choose 2D heatmaps to open a section.';
       }
     },
   };

@@ -1,6 +1,7 @@
-import { createCubeViewer } from './abc-grid-3d.js?v=abc1-1';
+import { createCubeViewer } from './abc-grid-3d.js?v=stream-1';
 import { coronalLevels, drawCoronal } from './abc-grid-series.js?v=progress-1';
-import { gridReferenceSteps, gridView } from './abc-grid-utils.js?v=progress-1';
+import { gridView } from './abc-grid-utils.js?v=stream-1';
+import { gridLoader } from './abc-grid-loader.js';
 import { sectionAnatomy, sectionBounds } from './abc-grid-anatomy.js?v=progress-1';
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
@@ -278,14 +279,15 @@ export function createGridAnalysis({
   loading.hidden = true;
   progress.max = 100;
   progress.setAttribute('aria-label', 'Grid calculation');
-  loading.setAttribute('role', 'status');
-  loading.append(message, progress);
-  host.append(viewHeader, body, loading);
+  const percent = el('strong');
+  message.setAttribute('aria-live', 'polite');
+  loading.append(message, percent, progress);
+  viewHeader.append(loading);
+  host.append(viewHeader, body);
   document.getElementById('mouseAtlas').append(host);
   let context = null,
     result = null,
     rect = null,
-    timer,
     reference = null,
     referenceIndex = null,
     sectionRef = null,
@@ -326,15 +328,31 @@ export function createGridAnalysis({
     // The grid has its own section selection. Never narrow the 3D cell filter.
     let index = context?.section ?? gridSection;
     if (index === null) {
-      const counts = new Map();
-      for (const i of context.referenceIndices)
-        counts.set(points.sections[i], (counts.get(points.sections[i]) || 0) + 1);
-      index = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
+      const counts = new Uint32Array(metadata.sections.length);
+      const order = [];
+      for (const i of context.referenceIndices) {
+        const id = points.sections[i];
+        if (!counts[id]++) order.push(id);
+      }
+      index = order.sort((a, b) => counts[b] - counts[a])[0] ?? 0;
     }
     chooseSection(index);
     back.focus();
   };
-  gene.onchange = () => onGene(gene.value);
+  let geneRequest = 0,
+    fetching = false;
+  gene.onchange = async () => {
+    const request = ++geneRequest;
+    fetching = true;
+    try {
+      await onGene(gene.value);
+    } finally {
+      if (request === geneRequest) {
+        fetching = false;
+        if (!host.hidden && !context?.values) render();
+      }
+    }
+  };
   section.onchange = () => chooseSection(Number(section.value));
   sectionSlider.oninput = () => chooseSection(Number(sectionSlider.value));
   for (const s of [metric, scale, threshold, minimum, outlines]) s.onchange = () => render();
@@ -368,6 +386,7 @@ export function createGridAnalysis({
     result = null;
     rect = null;
     cubeViewer.show(false);
+    cubeViewer.resetData();
     heat.hidden = true;
     setup();
     status.textContent = message;
@@ -380,49 +399,46 @@ export function createGridAnalysis({
     anatomyCaption.textContent = '';
     download.disabled = true;
   }
-  let revision = 0;
+  let activeJob, previewKey;
   const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   function setBusy(busy) {
+    status.hidden = busy;
     loading.hidden = !busy;
     main.setAttribute('aria-busy', String(busy));
-    for (const node of [controls, advanced, main, switcher]) node.inert = busy;
     download.disabled = busy || !result?.bins.length;
   }
+  function report(fraction, label) {
+    const text = context.gene + ' · ' + Math.round(step * 1000) + ' µm · ' + label;
+    if (message.textContent !== text) message.textContent = text;
+    if (fraction === null) {
+      progress.removeAttribute('value');
+      percent.textContent = '';
+    } else {
+      const value = Math.min(100, Math.round(fraction * 100));
+      if (value !== progress.value || !progress.hasAttribute('value')) progress.value = value;
+      if (percent.textContent !== value + '%') percent.textContent = value + '%';
+    }
+    if (loading.hidden) setBusy(true);
+  }
   function cancel() {
-    revision++;
-    clearTimeout(timer);
+    activeJob?.abort();
     setBusy(false);
   }
   async function render() {
-    const job = ++revision;
+    cancel();
+    activeJob = new AbortController();
+    const { signal } = activeJob;
     try {
-      const work = renderSteps();
-      let started = performance.now();
-      let state = work.next();
-      if (state.done) return;
-      setBusy(true);
-      while (!state.done) {
-        const [fraction, label] = state.value;
-        progress.value = Math.round(fraction * 100);
-        message.textContent =
-          Math.round(step * 1000) + ' µm · ' + label + ' · ' + progress.value + '%';
-        if (fraction === 0 || performance.now() - started >= 12 || fraction >= 0.98) {
-          await nextFrame();
-          if (fraction === 0 || fraction >= 0.98) await nextFrame();
-          if (job !== revision) return;
-          started = performance.now();
-        }
-        state = work.next();
-      }
+      await renderGrid(signal);
     } catch (error) {
-      if (job === revision) clear('Unable to update grid. ' + error.message);
+      if (signal.aborted) return;
+      clear('Unable to update grid. ' + error.message);
       console.error(error);
     } finally {
-      if (job === revision) setBusy(false);
+      if (!signal.aborted && !(fetching && !context?.values)) setBusy(false);
     }
   }
-  function* renderSteps() {
-    clearTimeout(timer);
+  async function renderGrid(signal) {
     if (host.hidden || !context) return;
     gridLink.setAttribute('aria-pressed', String(spatial3D));
     mapLink.setAttribute('aria-pressed', String(!spatial3D));
@@ -437,7 +453,15 @@ export function createGridAnalysis({
       th = Number(threshold.value);
     if (!Number.isInteger(min) || min < 1 || !Number.isFinite(th) || th < 0)
       return clear('Enter a positive whole-number minimum and a non-negative RNA threshold.');
-    if (!context.values) return clear(`Loading ${context.gene} measured RNA…`);
+    if (!context.values) {
+      clear(
+        fetching
+          ? ''
+          : `Unable to load ${context.gene} RNA. Try another gene or check the connection.`,
+      );
+      if (fetching) report(null, 'Loading measured RNA');
+      return;
+    }
     if (gridSection === null)
       return clear('Select one recorded section. Sections are never pooled.');
     section.value = sectionSlider.value = String(gridSection);
@@ -473,30 +497,12 @@ export function createGridAnalysis({
       minimum.value,
       threshold.value,
     ].join('|');
-    // Thumbnails always represent real sections, including next to the 3D grid.
-    const rebuild = geneReferenceKey !== referenceKey;
-    const pending = rebuild || (spatial3D && !volumeRef);
-    if (pending) yield [0, 'Preparing grid'];
-    function* compute(gridMode, start, end, label) {
-      const work = gridReferenceSteps({ ...options, gridMode });
-      let item;
-      while (!(item = work.next()).done) yield [start + (end - start) * item.value, label];
-      return item.value;
-    }
-    if (rebuild) {
-      volumeRef = sectionRef = geneReferenceKey = null;
-      sectionRef = yield* compute(
-        'section',
-        0,
-        spatial3D ? 0.36 : 0.84,
-        'Grouping cells by section',
-      );
+    if (geneReferenceKey !== referenceKey) {
+      sectionRef = volumeRef = result = previewKey = null;
+      levels.replaceChildren();
+      cubeViewer.resetData();
       geneReferenceKey = referenceKey;
     }
-    if (spatial3D && !volumeRef)
-      volumeRef = yield* compute('volume', rebuild ? 0.36 : 0, 0.75, 'Building 3D bins');
-    if (pending) yield [0.85, 'Drawing maps'];
-    result = gridView(spatial3D ? volumeRef : sectionRef, spatial3D ? null : gridSection);
     if (!spatial3D && referenceIndex !== gridSection) {
       reference = sectionAnatomy({
         template,
@@ -508,9 +514,147 @@ export function createGridAnalysis({
     }
     const z = scale.value === 'z',
       field = z ? 'z' : 'value';
+    const volumeKey = referenceKey + '|' + field;
+    const pending = !sectionRef || (spatial3D && (!volumeRef || !cubeViewer.has(volumeKey)));
+    title.textContent = `${context.gene} · expression grid`;
+    if (pending) {
+      result = rect = null;
+      picked.textContent =
+        baseline.textContent =
+        coverage.textContent =
+        coverageNote.textContent =
+        anatomyCaption.textContent =
+          '';
+      status.textContent = '';
+      caption.textContent = spatial3D
+        ? 'Cell positions only · Rotate or zoom while measurements load.'
+        : 'Recorded section · Coverage preview while measurements load.';
+      // Reserve the scale's space so the controls stay under the pointer
+      // when the gray preview is replaced by the completed measurements.
+      legend.hidden = false;
+      legend.classList.add('abc-placeholder');
+      legend.setAttribute('aria-hidden', 'true');
+      series.hidden = false;
+      if (!sectionRef) heading.textContent = 'Preparing sections…';
+      report(0, 'Preparing grid');
+      if (spatial3D) cubeViewer.preview(options);
+      else {
+        const samples = [];
+        for (const i of options.indices) {
+          if (points.sections[i] === gridSection && Number.isFinite(options.values[i]))
+            samples.push({
+              col: Math.floor(points.positions[3 * i + 2] / step),
+              row: Math.floor(points.positions[3 * i + 1] / step),
+            });
+        }
+        drawHeat(samples);
+        heat.setAttribute('aria-label', 'Cell coverage preview. Measurements are loading.');
+      }
+      await nextFrame();
+      signal.throwIfAborted();
+    }
+    async function drawSections() {
+      series.hidden = false;
+      const planes = coronalLevels(
+        sectionRef.table.eligibleSections.map((layer) => ({ layer, value: 0 })),
+        (i) => sectionStats[i].sumAP / sectionStats[i].count,
+      );
+      const mapHigh = z ? 3 : Math.max(sectionRef.max, metric.value === 'fraction' ? 1 : 0.001);
+      heading.textContent = planes.length ? '2D sections · AP (mm)' : 'No eligible section squares';
+      if (spatial3D && planes.length)
+        heading.append(
+          el(
+            'div',
+            z
+              ? 'Section Z · −3 to +3'
+              : '0–' +
+                  fmt(mapHigh) +
+                  ' ' +
+                  (metric.value === 'density' ? 'cells/mm²' : labels[metric.value]),
+          ),
+        );
+      const tileKey = [referenceKey, field, outlines.checked].join('|');
+      if (previewKey !== tileKey) {
+        previewKey = null;
+        levels.replaceChildren();
+        for (const plane of planes) {
+          if (pending && !spatial3D)
+            report(0.8 + levels.children.length * 0.035, 'Drawing sections');
+          const tile = el('button');
+          tile.type = 'button';
+          const preview = el('canvas');
+          const ref = sectionAnatomy({
+            template,
+            ...anatomy,
+            frame: metadata.coordinate_frame.ras_affine_from_ccf_mm,
+            ap: plane.ap,
+          });
+          drawCoronal(
+            preview,
+            ref,
+            sectionRef.bins.forSection(plane.layer).filter((b) => b.value !== null),
+            step,
+            (b) => paint(b[field], z ? -3 : 0, mapHigh, z),
+            outlines.checked,
+          );
+          tile.append(preview, el('span', 'AP ' + fmt(plane.ap)));
+          tile.setAttribute('aria-label', 'Enlarge coronal map at AP ' + fmt(plane.ap) + ' mm');
+          tile.dataset.layer = String(plane.layer);
+          tile.onclick = () => {
+            spatial3D = false;
+            chooseSection(plane.layer);
+            heat.tabIndex = -1;
+            heat.focus({ preventScroll: true });
+            main.scrollTop = 0;
+            if (body.clientHeight) body.scrollTop = main.offsetTop;
+          };
+          levels.append(tile);
+          if (pending) {
+            await nextFrame();
+            signal.throwIfAborted();
+          }
+        }
+        previewKey = tileKey;
+      }
+      for (const tile of levels.children) {
+        if (!spatial3D && Number(tile.dataset.layer) === gridSection)
+          tile.setAttribute('aria-current', 'true');
+        else tile.removeAttribute('aria-current');
+      }
+    }
+    const needSections = !sectionRef;
+    if (needSections || (spatial3D && !volumeRef)) {
+      const loader = gridLoader(options, signal);
+      try {
+        if (needSections) {
+          const squares = await loader.calculate('section', (fraction) =>
+            report(fraction * (spatial3D ? 0.35 : 0.8), 'Calculating section values'),
+          );
+          signal.throwIfAborted();
+          sectionRef = squares;
+        }
+        if (spatial3D && !volumeRef) {
+          const start = needSections ? 0.35 : 0;
+          const [cubes] = await Promise.all([
+            loader.calculate('volume', (fraction) =>
+              report(start + fraction * (0.82 - start), 'Calculating cube values'),
+            ),
+            drawSections(),
+          ]);
+          signal.throwIfAborted();
+          volumeRef = cubes;
+        } else await drawSections();
+      } finally {
+        loader.close();
+      }
+    } else await drawSections();
+    signal.throwIfAborted();
+    result = gridView(spatial3D ? volumeRef : sectionRef, spatial3D ? null : gridSection);
     const low = z ? -3 : 0,
       high = z ? 3 : Math.max(result.referenceMax || 0, metric.value === 'fraction' ? 1 : 0.001);
     legend.hidden = false;
+    legend.classList.remove('abc-placeholder');
+    legend.removeAttribute('aria-hidden');
     colorbar.style.background = z
       ? 'linear-gradient(to right,rgb(69,117,180),rgb(238,238,238),rgb(210,55,45))'
       : 'linear-gradient(to right,rgb(44,43,132),rgb(141,37,117),rgb(255,64,36))';
@@ -526,7 +670,6 @@ export function createGridAnalysis({
         el('span', t),
       ),
     );
-    title.textContent = `${context.gene} · expression grid`;
     status.textContent = `Recorded section · AP ${fmt(ap)} mm (CCF) · ${fmt(result.cells)} measured cells · ${result.eligible.toLocaleString()} eligible squares`;
     filterText.textContent = `${context.region} · ${context.cellType}. Change region/type filters in the 3D view; the same filters apply here.`;
     threshold.parentElement.hidden = metric.value === 'mean';
@@ -567,57 +710,6 @@ export function createGridAnalysis({
         ' mm.';
     picked.textContent =
       'Click a square to inspect its source regions, measured value and Z-score.';
-    series.hidden = false;
-    const planes = coronalLevels(
-      sectionRef.bins,
-      (i) => sectionStats[i].sumAP / sectionStats[i].count,
-    );
-    const mapHigh = z ? 3 : Math.max(sectionRef.max, metric.value === 'fraction' ? 1 : 0.001);
-    heading.textContent = planes.length ? '2D sections · AP (mm)' : 'No eligible section squares';
-    if (spatial3D && planes.length)
-      heading.append(
-        el(
-          'div',
-          z
-            ? 'Section Z · −3 to +3'
-            : '0–' +
-                fmt(mapHigh) +
-                ' ' +
-                (metric.value === 'density' ? 'cells/mm²' : labels[metric.value]),
-        ),
-      );
-    levels.replaceChildren();
-    for (const plane of planes) {
-      const tile = el('button');
-      tile.type = 'button';
-      const preview = el('canvas');
-      const ref = sectionAnatomy({
-        template,
-        ...anatomy,
-        frame: metadata.coordinate_frame.ras_affine_from_ccf_mm,
-        ap: plane.ap,
-      });
-      drawCoronal(
-        preview,
-        ref,
-        plane.bins,
-        result.step,
-        (b) => paint(b[field], low, mapHigh, z),
-        outlines.checked,
-      );
-      tile.append(preview, el('span', 'AP ' + fmt(plane.ap)));
-      tile.setAttribute('aria-label', 'Enlarge coronal map at AP ' + fmt(plane.ap) + ' mm');
-      if (!spatial3D && plane.layer === gridSection) tile.setAttribute('aria-current', 'true');
-      tile.onclick = () => {
-        spatial3D = false;
-        chooseSection(plane.layer);
-        heat.tabIndex = -1;
-        heat.focus({ preventScroll: true });
-        main.scrollTop = 0;
-        if (body.clientHeight) body.scrollTop = main.offsetTop;
-      };
-      levels.append(tile);
-    }
     if (spatial3D) {
       rect = null;
       status.textContent =
@@ -637,34 +729,53 @@ export function createGridAnalysis({
       anatomyCaption.textContent = '';
       picked.textContent = 'Click a cube to inspect its regions and measurements.';
       const cubes = cubeViewer.update({
-        sourceBins: result.bins,
-        step: result.step,
+        result,
         field,
-        color: (b) => paint(b[field], low, high, z),
-        key: referenceKey + '|' + field,
+        color: (v) => paint(v, low, high, z),
+        key: volumeKey,
       });
-      for (const fraction of cubes) if (pending) yield [0.86 + 0.11 * fraction, 'Rendering cubes'];
-      if (pending) yield [1, 'Ready'];
-      download.disabled = !result.bins.length;
+      let last = performance.now(),
+        first = true;
+      for (const fraction of cubes) {
+        report(0.82 + 0.18 * fraction, 'Drawing cubes');
+        if (first || performance.now() - last >= 8 || fraction === 1) {
+          await nextFrame();
+          signal.throwIfAborted();
+          first = false;
+          last = performance.now();
+        }
+      }
       return;
     }
     anatomyCaption.textContent = outlines.checked
       ? 'White outlines show Allen reference regions. Region names come from the recorded cells.'
       : '';
+    drawHeat(result.bins, (b) => paint(b[field], low, high, z));
+    heat.setAttribute(
+      'aria-label',
+      `${context.gene}, coronal AP ${fmt(ap)} mm; ${metric.value === 'density' ? densityUnit : labels[metric.value]}, ${z ? 'Z-score' : 'raw values'}${outlines.checked ? ', with CCF anatomy outlines' : ''}. Dorsal above, ventral below, left hemisphere on left.`,
+    );
+    if (pending) {
+      report(1, 'Heatmap ready');
+      await nextFrame();
+    }
+  }
+  function drawHeat(bins, color) {
     const g = setup(),
       left = 110,
       top = 65;
-    const { x0, x1, y0, y1, unit } = sectionBounds(reference, result.bins, result.step);
+    const { x0, x1, y0, y1, unit } = sectionBounds(reference, bins, step);
     const X = (x) => left + (x - x0) * unit,
       Y = (y) => top + (y - y0) * unit;
-    rect = {
-      left,
-      top,
-      x0,
-      y0,
-      unit,
-      map: new Map(result.bins.map((b) => [`${b.col},${b.row}`, b])),
-    };
+    if (color)
+      rect = {
+        left,
+        top,
+        x0,
+        y0,
+        unit,
+        map: new Map(bins.map((b) => [`${b.col},${b.row}`, b])),
+      };
     const ref = document.createElement('canvas');
     ref.width = reference.width;
     ref.height = reference.height;
@@ -691,8 +802,8 @@ export function createGridAnalysis({
     for (let i = 0; i < 8; i++) h.fillRect(i, 7 - i, 1, 1);
     const pattern = g.createPattern(hatch, 'repeat');
     const pixelEdge = (v) => Math.round(v * 2) / 2;
-    for (const b of result.bins) {
-      g.fillStyle = b.value === null ? pattern : paint(b[field], low, high, z);
+    for (const b of bins) {
+      g.fillStyle = !color ? '#97a7b6' : b.value === null ? pattern : color(b);
       // Shared pixel edges prevent seams without filling unsampled squares.
       const x = pixelEdge(X(b.col * step)),
         y = pixelEdge(Y(b.row * step));
@@ -733,7 +844,7 @@ export function createGridAnalysis({
     g.stroke();
     g.font = '20px Arial';
     g.textAlign = 'right';
-    g.fillText(`1 mm · ${fmt(1 / result.step)} squares`, barRight, 25);
+    g.fillText(`1 mm · ${fmt(1 / step)} squares`, barRight, 25);
     g.textAlign = 'left';
     g.font = '23px Arial';
     g.lineWidth = 1;
@@ -764,15 +875,9 @@ export function createGridAnalysis({
     }
     g.fillText('CCF ML (mm)', left + ((x1 - x0) * unit) / 2 - 50, top + (y1 - y0) * unit + 50);
     g.fillText('DV (mm)', 8, top - 25);
-    heat.setAttribute(
-      'aria-label',
-      `${context.gene}, coronal AP ${fmt(ap)} mm; ${metric.value === 'density' ? densityUnit : labels[metric.value]}, ${z ? 'Z-score' : 'raw values'}${outlines.checked ? ', with CCF anatomy outlines' : ''}. Dorsal above, ventral below, left hemisphere on left.`,
-    );
-    if (pending) yield [1, 'Ready'];
-    download.disabled = !result.bins.length;
   }
   function inspectCube(b) {
-    if (!result || !b) return;
+    if (!loading.hidden || !result || !b) return;
     const names = [...b.regionCounts]
       .sort((a, b) => b[1] - a[1])
       .map(([id, n]) => `${id ? byValue.get(id)?.name || id : 'Unverified region'} (${n} cells)`)
@@ -780,7 +885,7 @@ export function createGridAnalysis({
     picked.textContent = `${names}. Cube AP ${fmt(b.layer * result.step)}–${fmt((b.layer + 1) * result.step)} mm; ML ${fmt(b.col * result.step)}–${fmt((b.col + 1) * result.step)} mm; DV ${fmt(b.row * result.step)}–${fmt((b.row + 1) * result.step)} mm. ${b.n} measured cells; ${b.positive} above ${result.threshold}; density ${fmt(b.density)} sampled cells/CCF mm³; mean RNA ${fmt(b.mean)}; fraction ${fmt(b.fraction)}; Z ${fmt(b.z)}. Volume ${b.volume.toPrecision(4)} mm³.`;
   }
   function inspect(event) {
-    if (!rect || !result) return;
+    if (!loading.hidden || !rect || !result) return;
     const r = heat.getBoundingClientRect(),
       x = ((event.clientX - r.left) * heat.width) / (2 * r.width),
       y = ((event.clientY - r.top) * heat.height) / (2 * r.height);
@@ -955,10 +1060,7 @@ export function createGridAnalysis({
       result = null;
       download.disabled = true;
       button.disabled = !next.values;
-      if (!host.hidden) {
-        clearTimeout(timer);
-        timer = setTimeout(render, 60);
-      }
+      if (!host.hidden) render();
     },
     setActive(active) {
       button.hidden = !active;
