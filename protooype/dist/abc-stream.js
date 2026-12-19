@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { assemble, sha256, unpack, validateBlocks } from './abc-block.js';
+import { assemble, sha256, unpack, validateBlocks } from './abc-block.js?v=abc2-stream-1';
 import { cellMarkerSettings, roundCellFragment, decodeCellPoints } from './mouse-cells-utils.js';
 import { expressionPalette } from './mouse-cell-expression-utils.js';
 
@@ -79,11 +79,13 @@ export function createStream(meta, template, camera, requestRender) {
     idleTimer,
     slow = 0;
   function paint(mesh) {
-    const { start, count } = mesh.userData,
+    const { start, count, rows } = mesh.userData,
       { level, rna, gene } = state;
     const { color, abcValue } = mesh.geometry.attributes;
     if (gene) {
-      if (rna) abcValue.array.set(rna.subarray(start, start + count));
+      if (rna && rows) {
+        for (let i = 0; i < count; i++) abcValue.array[i] = rna[rows[i]];
+      } else if (rna) abcValue.array.set(rna.subarray(start, start + count));
       else abcValue.array.fill(-1);
       abcValue.needsUpdate = true;
     } else if (mesh.userData.level !== level) {
@@ -93,12 +95,13 @@ export function createStream(meta, template, camera, requestRender) {
           meta.clusters.map((c) => new THREE.Color(c[level + '_color'] || '#99aabb')),
         );
       const colors = palette.get(level);
-      for (let i = 0; i < count; i++) colors[clusters[start + i]].toArray(color.array, i * 3);
+      for (let i = 0; i < count; i++)
+        colors[clusters[rows ? rows[i] : start + i]].toArray(color.array, i * 3);
       mesh.userData.level = level;
       color.needsUpdate = true;
     }
   }
-  function add(block, world) {
+  function add(block, world, rows) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(world, 3));
     geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(world.length), 3));
@@ -114,7 +117,7 @@ export function createStream(meta, template, camera, requestRender) {
         mesh.onAfterRender = () => {};
       };
     }
-    mesh.userData = { start: block.start, count: block.count, matched: block.count };
+    mesh.userData = { rows, start: block.start, count: block.count, matched: block.count };
     paint(mesh);
     mesh.renderOrder = 2;
     group.add(mesh);
@@ -171,8 +174,8 @@ export function createStream(meta, template, camera, requestRender) {
         signal.throwIfAborted();
         const { raw, world } = await d.read(bytes, block, frame);
         signal.throwIfAborted();
-        assemble(target, meta, block, raw);
-        add(block, world);
+        const rows = assemble(target, meta, block, raw);
+        add(block, world, rows);
         if (!done) performance.mark('abc-first-block');
         done += block.bytes;
         progress('download', done, meta.point_compressed_bytes);
@@ -201,10 +204,11 @@ export function createStream(meta, template, camera, requestRender) {
     },
     filter(visibility) {
       for (const mesh of group.children) {
-        const { start, count } = mesh.userData;
+        const { start, count, rows } = mesh.userData;
         const index = mesh.geometry.index;
         let n = 0;
-        for (let i = 0; i < count; i++) if (visibility[start + i]) index.array[n++] = i;
+        for (let i = 0; i < count; i++)
+          if (visibility[rows ? rows[i] : start + i]) index.array[n++] = i;
         index.needsUpdate = true;
         mesh.userData.matched = n;
         mesh.geometry.setDrawRange(0, n);

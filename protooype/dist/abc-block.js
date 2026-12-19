@@ -26,18 +26,27 @@ export function validateBlocks(meta) {
     throw Error('Incomplete spatial block index');
 }
 export function assemble(target, meta, block, raw) {
+  // Indexed blocks end with the original viewer rows, possibly unaligned.
+  const rows = meta.indexed ? new Uint32Array(raw.slice(-4 * block.count)) : null;
+  if (rows) for (const row of rows) if (row >= meta.rendered_cells) throw Error('Invalid cell row');
   let offset = 0;
   for (const field of Object.values(meta.point_layout)) {
     const stride = field.bytes / meta.rendered_cells,
       length = block.count * stride;
     if (!Number.isInteger(stride) || offset + length > raw.byteLength)
       throw Error('Invalid block length');
-    new Uint8Array(target, field.offset + block.start * stride, length).set(
-      new Uint8Array(raw, offset, length),
-    );
+    const src = new Uint8Array(raw, offset, length);
+    const dst = new Uint8Array(target, field.offset, field.bytes);
+    if (rows) {
+      for (let i = 0; i < block.count; i++) {
+        const to = rows[i] * stride;
+        for (let k = 0; k < stride; k++) dst[to + k] = src[i * stride + k];
+      }
+    } else dst.set(src, block.start * stride);
     offset += length;
   }
-  if (offset !== raw.byteLength) throw Error('Unexpected block data');
+  if (offset + (rows?.byteLength || 0) !== raw.byteLength) throw Error('Unexpected block data');
+  return rows;
 }
 export async function unpack(bytes, block, template) {
   if (bytes.byteLength !== block.bytes || (await sha256(bytes)) !== block.sha256)

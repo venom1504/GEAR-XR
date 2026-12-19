@@ -30,12 +30,13 @@ async function run() {
     await page.route(origin + '/assets/**', async (route) => {
       const url = new URL(route.request().url());
       const key = wanted.find((k) => url.pathname === '/assets/' + k);
-      if (!key) return route.continue();
+      if (!key && !/\/assets\/mouse-cells\/(stream\.json|block-\d+\.bin\.gz)$/.test(url.pathname))
+        return route.continue();
       try {
         const response = await route.fetch({ timeout: 90000, maxRedirects: 0 });
         assert(response.ok(), key + ' HTTP ' + response.status());
         const body = await response.body();
-        files.set(key, body);
+        files.set(key || url.pathname.split('/').pop(), body);
         await route.fulfill({ response, body });
       } catch (error) {
         errors.push(error.message);
@@ -59,6 +60,36 @@ async function run() {
           .filter({ hasText: 'Met · measured RNA' })
           .waitFor();
       if (!gene) {
+        if (files.has('stream.json')) {
+          const { assemble, validateBlocks } = await import('../protooype/dist/abc-block.js');
+          const source = JSON.parse(files.get(wanted[0]));
+          const index = JSON.parse(files.get('stream.json'));
+          assert.equal(index.source_sha256, source.point_sha256);
+          assert.equal(index.rendered_cells, source.rendered_cells);
+          validateBlocks(index);
+          const target = new ArrayBuffer(source.uncompressed_bytes);
+          for (const block of index.chunks) {
+            const body = files.get(block.file);
+            assert.equal(digest(body), block.sha256);
+            const raw = gunzipSync(body);
+            assemble(
+              target,
+              { ...source, indexed: true },
+              block,
+              raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length),
+            );
+          }
+          // The Python source audit expects the pinned gzip container. Only reuse
+          // it after comparing every reconstructed byte from the live responses.
+          const original = fs.readFileSync(path.join(__dirname, '../dist/assets', wanted[1]));
+          assert.ok(
+            gunzipSync(original).equals(Buffer.from(target)),
+            'Live stream differs from pinned cells',
+          );
+          files.set(wanted[1], original);
+
+          console.log('Verified all live ABCA-2 blocks against the original cell file');
+        }
         for (const key of wanted.slice(0, 3)) {
           assert(files.has(key), 'Missing live download: ' + key);
           const dest = path.join(output, key);
