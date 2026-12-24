@@ -34,8 +34,11 @@ test('estimate vectors are separate, hash-bound to measured genes, and reproduce
     }
     return [i, neighbors.sort((a, b) => a.distance - b.distance).slice(0, 8)];
   });
-  for (const g of panel.genes) {
-    const record = info.genes[g.symbol];
+  // The research estimates cover the original marker subset only.
+  assert.equal(Object.keys(info.genes).length, 20);
+  for (const [symbol, record] of Object.entries(info.genes)) {
+    const g = panel.genes.find((gene) => gene.symbol === symbol);
+    assert.ok(g, symbol);
     assert.equal(record.source, g.sha256);
     const blob = read('mouse-neighbors/' + g.file);
     assert.equal(createHash('sha256').update(blob).digest('hex'), record.sha256);

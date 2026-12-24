@@ -12,7 +12,10 @@ const packed=gunzipSync(readFileSync(new URL('../dist/assets/mouse-cells/'+cells
 test('ABC expression uses the recommended mouse and measured, checksum-pinned panel',()=>{
  assert.equal(meta.dataset,'Zhuang-ABCA-2');assert.equal(meta.sources.matrix.file_hash,'e8dc53358c1f5d6abaaf7f7c7a88ef2a');
  assert.equal(meta.matrix_cells,1915594);assert.equal(meta.matrix_genes,1122);assert.equal(meta.source_normalization,'log2p');
- assert.equal(meta.matched_cells,cells.rendered_cells);assert.equal(meta.cell_point_sha256,cells.point_sha256);assert.equal(meta.genes.length,20);
+ assert.equal(meta.matched_cells,cells.rendered_cells);assert.equal(meta.cell_point_sha256,cells.point_sha256);assert.equal(meta.genes.length,1122);
+ assert.equal(fixtures.length,1122);
+ assert.deepEqual(new Set(meta.genes.map(g=>g.symbol)),new Set(meta.panel.map(g=>g.gene_symbol)));
+ assert.deepEqual(new Set(meta.genes.map(g=>g.identifier)),new Set(meta.panel.map(g=>g.gene_identifier)));
  const panel=new Set(meta.panel.map(g=>g.gene_symbol));assert.equal(panel.size,1122);assert.ok(panel.has('Met'));
  for(const absent of ['Tbr1','Nrxn1','Shank3'])assert.equal(panel.has(absent),false);
  for(const g of meta.genes)assert.ok(panel.has(g.symbol));

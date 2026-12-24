@@ -17,11 +17,11 @@ export function createCellExpression({ cellMetadata, onChange }) {
   panel.hidden = true;
   const heading = el('h3', 'ABC gene expression'),
     specimen = el('p', 'Zhuang-ABCA-2 · adult mouse · measured RNA');
-  const searchLabel = el('label', 'Search the measured gene panel'),
+  const searchLabel = el('label', 'Search by gene symbol or Ensembl ID'),
     search = el('input');
   search.id = 'mouseCellGeneSearch';
   search.type = 'search';
-  search.placeholder = 'e.g. Met, Pvalb, Aqp4';
+  search.placeholder = 'e.g. Met or ENSMUSG00000024798';
   searchLabel.htmlFor = search.id;
   const label = el('label', 'Gene to color'),
     select = el('select');
@@ -107,7 +107,9 @@ export function createCellExpression({ cellMetadata, onChange }) {
   function renderOptions() {
     if (!metadata) return;
     const q = search.value.trim().toLowerCase(),
-      matches = metadata.genes.filter((g) => g.symbol.toLowerCase().includes(q));
+      matches = metadata.genes.filter(
+        (g) => g.symbol.toLowerCase().includes(q) || g.identifier.toLowerCase().includes(q),
+      );
     select.replaceChildren();
     if (!matches.some((g) => g.symbol === gene.symbol)) {
       const current = el('option', `${gene.symbol} · currently selected`);
@@ -121,14 +123,11 @@ export function createCellExpression({ cellMetadata, onChange }) {
     }
     select.value = gene.symbol;
     select.disabled = !matches.length;
-    const panelMatches = metadata.panel.filter((g) => g.gene_symbol.toLowerCase().includes(q));
-    available.textContent = matches.length
-      ? `${matches.length} of ${metadata.genes.length} demo genes match · ${metadata.matrix_genes} genes measured in the source panel. Met is the only overlap with our 20 human candidates.${q ? ' Search filters the list; select a gene to change the display.' : ''}`
-      : panelMatches.length
-        ? `Measured in the source panel, but not packaged in this 20-gene demo: ${panelMatches
-            .slice(0, 6)
-            .map((g) => g.gene_symbol)
-            .join(', ')}. The displayed gene remains ${gene.symbol}.`
+    const total = metadata.genes.length.toLocaleString('en-US');
+    available.textContent = !q
+      ? `All ${total} measured genes are available. Choose a gene to load its RNA values.`
+      : matches.length
+        ? `${matches.length.toLocaleString('en-US')} of ${total} genes match. Select a gene to change the display.`
         : `No matching gene in this mouse's measured panel. Unavailable is not zero; no values are inferred. The displayed gene remains ${gene.symbol}.`;
   }
   async function fetchVector(url, sha256) {
@@ -146,8 +145,9 @@ export function createCellExpression({ cellMetadata, onChange }) {
     return raw;
   }
   async function loadGene(next) {
-    scaleNote.textContent =
-      'Allen log2-normalized RNA · color limit fixed at the measured 99th percentile. Click a cell for its value.';
+    scaleNote.textContent = !next.nonzero_cells
+      ? 'No RNA detected for this gene in the displayed dataset.'
+      : `Allen log2-normalized RNA · color limit fixed at the measured ${next.nonzero_cells <= Math.floor((metadata.included_cells - 1) * 0.01) ? 'maximum' : '99th percentile'}. Click a cell for its value.`;
     const token = ++sequence;
     gene = next;
     values = null;

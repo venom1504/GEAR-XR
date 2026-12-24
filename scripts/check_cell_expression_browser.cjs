@@ -19,7 +19,7 @@ const {chromium}=require(process.env.GEAR_PLAYWRIGHT||'playwright'),assert=requi
  assert.ok(await page.locator('#mouseCellGenePanel').evaluate(e=>Boolean(e.closest('.mouse-slices'))&&Boolean(e.compareDocumentPosition(document.querySelector('#mousePlane'))&Node.DOCUMENT_POSITION_FOLLOWING)),'ABC gene controls precede slice controls in the right sidebar');
  const geneBox=await page.locator('#mouseCellGene').boundingBox(),scaleBox=await page.locator('#mouseCellGeneScale').boundingBox();
  assert.ok(geneBox.y>=0&&geneBox.y+geneBox.height<1100,'gene selector is immediately in view');assert.ok(scaleBox.y>=0&&scaleBox.y+scaleBox.height<1100,'expression scale is immediately in view');
- assert.equal(await page.locator('#mouseCellGene option').count(),20);assert.match(await page.locator('#mouseCellGeneStatus').innerText(),/1,035,684 \/ 1,035,684/);
+ assert.equal(await page.locator('#mouseCellGene option').count(),1122);assert.match(await page.locator('#mouseCellGeneStatus').innerText(),/1,035,684 \/ 1,035,684/);
  await page.locator('#mouseCellGeneSearch').fill('Pvalb');assert.equal(await page.locator('#mouseCellGene').inputValue(),'Met');
  assert.match(await page.locator('#mouseCellGene option:checked').innerText(),/currently selected/);assert.match(await page.locator('#mouseCellGeneStatus').innerText(),/^Met/);
  await page.selectOption('#mouseCellGene','Pvalb');await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Pvalb · measured RNA'));
@@ -27,7 +27,7 @@ const {chromium}=require(process.env.GEAR_PLAYWRIGHT||'playwright'),assert=requi
  await page.locator('#mouseCellGeneSearch').fill('');await page.selectOption('#mouseCellGene','Met');await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Met · measured RNA'));
  await page.locator('#mouseCellGeneSearch').fill('Tbr1');assert.match(await page.locator('#mouseCellGeneAvailability').innerText(),/No matching gene.*unavailable is not zero/i);
  assert.equal(await page.locator('#mouseCellGene').isDisabled(),true);assert.equal(await page.locator('#mouseCellGene').inputValue(),'Met');assert.match(await page.locator('#mouseCellGeneStatus').innerText(),/^Met/);
- await page.locator('#mouseCellGeneSearch').fill('Htr7');assert.match(await page.locator('#mouseCellGeneAvailability').innerText(),/not packaged/);
+ await page.locator('#mouseCellGeneSearch').fill('Htr7');await page.selectOption('#mouseCellGene','Htr7');await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Htr7 · measured RNA'));
  await page.locator('#mouseCellGeneSearch').fill('');await page.selectOption('#mouseCellGene','Slc17a7');
  await page.waitForFunction(()=>document.querySelector('#mouseCellGeneStatus').textContent.startsWith('Slc17a7 · measured RNA'));
  const scale=await page.locator('#mouseCellGeneScale').innerText();
