@@ -40,3 +40,13 @@ export function expressionSummary(values, indices) {
     }
   return { count: n, nonzero, mean: n ? sum / n : null };
 }
+
+export function namedGenes({ genes, panel }) {
+  const names = new Map(panel.map((row) => [row.gene_identifier, row.name?.trim()]));
+  return genes
+    .map((gene) => {
+      const name = names.get(gene.identifier);
+      return { ...gene, label: name ? `${name} (${gene.symbol})` : gene.symbol };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label, 'en'));
+}

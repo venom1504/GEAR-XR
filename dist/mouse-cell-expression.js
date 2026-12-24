@@ -1,4 +1,5 @@
 import {
+  namedGenes,
   decodeExpression,
   expressionPalette,
   expressionBin,
@@ -17,11 +18,11 @@ export function createCellExpression({ cellMetadata, onChange }) {
   panel.hidden = true;
   const heading = el('h3', 'ABC gene expression'),
     specimen = el('p', 'Zhuang-ABCA-2 · adult mouse · measured RNA');
-  const searchLabel = el('label', 'Search by gene symbol or Ensembl ID'),
+  const searchLabel = el('label', 'Search by name, symbol or Ensembl ID'),
     search = el('input');
   search.id = 'mouseCellGeneSearch';
   search.type = 'search';
-  search.placeholder = 'e.g. Met or ENSMUSG00000024798';
+  search.placeholder = 'e.g. parvalbumin or Pvalb';
   searchLabel.htmlFor = search.id;
   const label = el('label', 'Gene to color'),
     select = el('select');
@@ -96,6 +97,7 @@ export function createCellExpression({ cellMetadata, onChange }) {
         metadata.included_cells !== cellMetadata.rendered_cells
       )
         throw Error('Expression values belong to a different cell release.');
+      metadata.genes = namedGenes(metadata);
       gene = metadata.genes.find((g) => g.symbol === 'Met') || metadata.genes[0];
       renderOptions();
     })().catch((e) => {
@@ -108,19 +110,20 @@ export function createCellExpression({ cellMetadata, onChange }) {
     if (!metadata) return;
     const q = search.value.trim().toLowerCase(),
       matches = metadata.genes.filter(
-        (g) => g.symbol.toLowerCase().includes(q) || g.identifier.toLowerCase().includes(q),
+        (g) => g.label.toLowerCase().includes(q) || g.identifier.toLowerCase().includes(q),
       );
     select.replaceChildren();
     if (!matches.some((g) => g.symbol === gene.symbol)) {
-      const current = el('option', `${gene.symbol} · currently selected`);
+      const current = el('option', `${gene.label} · currently selected`);
       current.value = gene.symbol;
       select.append(current);
     }
     for (const g of matches) {
-      const o = el('option', g.symbol);
+      const o = el('option', g.label);
       o.value = g.symbol;
       select.append(o);
     }
+    select.title = gene.label;
     select.value = gene.symbol;
     select.disabled = !matches.length;
     const total = metadata.genes.length.toLocaleString('en-US');

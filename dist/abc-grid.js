@@ -420,11 +420,12 @@ export function createGridAnalysis({
     mapLink.setAttribute('aria-pressed', String(!spatial3D));
     if (!gene.options.length)
       for (const item of genes()) {
-        const o = el('option', item.symbol);
+        const o = el('option', item.label || item.symbol);
         o.value = item.symbol;
         gene.append(o);
       }
     gene.value = context.gene;
+    gene.title = gene.selectedOptions[0]?.textContent || context.gene;
     const min = Number(minimum.value),
       th = Number(threshold.value);
     if (!Number.isInteger(min) || min < 1 || !Number.isFinite(th) || th < 0)

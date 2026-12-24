@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
-import {decodeExpression,expressionBin,expressionPalette,expressionSummary} from '../dist/mouse-cell-expression-utils.js';
+import {namedGenes,decodeExpression,expressionBin,expressionPalette,expressionSummary} from '../dist/mouse-cell-expression-utils.js';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url)));
 const meta=read('../dist/assets/mouse-cell-expression/metadata.json');
 const cells=read('../dist/assets/mouse-cells/metadata.json');
@@ -40,4 +40,15 @@ test('continuous display saturates without altering values and distinguishes mis
  const values=new Float32Array([0,1,8]);assert.deepEqual(expressionSummary(values,[0,2]),{count:2,nonzero:1,mean:4});assert.equal(values[2],8);
  assert.throws(()=>decodeExpression(new ArrayBuffer(4),2),/length/);assert.throws(()=>decodeExpression(new Float32Array([NaN]).buffer,1),/Invalid/);
  assert.deepEqual(expressionSummary(null,[0]),{count:0,nonzero:0,mean:null});
+});
+
+test('every selectable gene displays the Allen name with its original symbol',()=>{
+ const options=namedGenes(meta);
+ assert.equal(options.length,1122);
+ const labels=new Map(options.map(g=>[g.symbol,g.label]));
+ for(const row of meta.panel){
+  assert.ok(row.name.trim());
+  assert.equal(labels.get(row.gene_symbol),row.name.trim()+' ('+row.gene_symbol+')');
+ }
+ assert.equal(labels.get('4930509J09Rik'),'RIKEN cDNA 4930509J09 gene (4930509J09Rik)');
 });
