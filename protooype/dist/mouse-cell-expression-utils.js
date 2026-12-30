@@ -7,18 +7,26 @@ export function decodeExpression(buffer, count) {
     if (!Number.isFinite(x) || x < 0) throw Error('Invalid measured expression value.');
   return values;
 }
-export function expressionBin(value, maximum) {
-  if (!Number.isFinite(value) || value < 0) return -1;
-  return Math.round(Math.min(1, value / maximum) * 255);
+export function expressionBin(value, maximum, minimum = 0) {
+  if (!Number.isFinite(value) || value < minimum) return -1;
+  return Math.round(Math.min(1, (value - minimum) / (maximum - minimum || 1)) * 255);
 }
-export function expressionPalette() {
-  const stops = [
-    [28, 40, 52],
-    [38, 77, 120],
-    [37, 146, 153],
-    [238, 168, 68],
-    [255, 243, 190],
-  ];
+export function expressionPalette(signed = false) {
+  const stops = signed
+    ? [
+        [103, 186, 255],
+        [54, 112, 172],
+        [28, 40, 52],
+        [191, 101, 42],
+        [255, 207, 114],
+      ]
+    : [
+        [28, 40, 52],
+        [38, 77, 120],
+        [37, 146, 153],
+        [238, 168, 68],
+        [255, 243, 190],
+      ];
   return Array.from({ length: 256 }, (_, i) => {
     const t = (i / 255) * 4,
       k = Math.min(3, Math.floor(t)),

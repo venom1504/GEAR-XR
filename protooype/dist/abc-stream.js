@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { assemble, sha256, unpack, validateBlocks } from './abc-block.js?v=abc2-stream-1';
 import { cellMarkerSettings, roundCellFragment, decodeCellPoints } from './mouse-cells-utils.js';
-import { expressionPalette } from './mouse-cell-expression-utils.js';
+import { expressionPalette } from './mouse-cell-expression-utils.js?v=projection-1';
 
 function decoder(signal) {
   let worker;
@@ -42,30 +42,27 @@ export function createStream(meta, template, camera, requestRender) {
   const group = new THREE.Group(),
     material = new THREE.PointsMaterial(cellMarkerSettings());
   group.material = material;
-  const lut = new THREE.DataTexture(
-    new Uint8Array(expressionPalette().flatMap((c) => [...c, 255])),
-    256,
-    1,
-  );
+  const ramp = (signed) => new Uint8Array(expressionPalette(signed).flatMap((c) => [...c, 255]));
+  const lut = new THREE.DataTexture(ramp(false), 256, 1);
   lut.colorSpace = THREE.SRGBColorSpace;
   lut.needsUpdate = true;
-  const uniforms = { abcScale: { value: 0 }, abcRamp: { value: lut } };
+  const uniforms = { abcMinimum: { value: 0 }, abcScale: { value: 0 }, abcRamp: { value: lut } };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader =
-      'attribute float abcValue; uniform float abcScale; uniform sampler2D abcRamp;\n' +
+      'attribute float abcValue; uniform float abcMinimum; uniform float abcScale; uniform sampler2D abcRamp;\n' +
       shader.vertexShader.replace(
         '#include <color_vertex>',
         `
  #include <color_vertex>
  if (abcScale > 0.0) {
-   float t = floor(255.0 * clamp(abcValue / abcScale, 0.0, 1.0) + 0.5);
-   vColor.rgb = abcValue >= 0.0 ? texture2D(abcRamp,vec2((t+0.5)/256.0,0.5)).rgb : vec3(0.209,0.25,0.283);
+   float t = floor(255.0 * clamp((abcValue - abcMinimum) / abcScale, 0.0, 1.0) + 0.5);
+   vColor.rgb = abcValue >= abcMinimum ? texture2D(abcRamp,vec2((t+0.5)/256.0,0.5)).rgb : vec3(0.209,0.25,0.283);
  }`,
       );
     shader.fragmentShader = roundCellFragment(shader.fragmentShader);
   };
-  material.customProgramCacheKey = () => 'abc-float-rna-1';
+  material.customProgramCacheKey = () => 'abc-projection-1';
   const frame = {
     center: template.display_ras_center_mm,
     scale: template.display_scale_world_units_per_mm,
@@ -219,11 +216,18 @@ export function createStream(meta, template, camera, requestRender) {
         next.gene === state.gene &&
         next.rna === state.rna &&
         next.maximum === state.maximum &&
+        next.minimum === state.minimum &&
         next.level === state.level
       )
         return;
+      const minimum = next.minimum ?? 0;
+      if (minimum < 0 !== uniforms.abcMinimum.value < 0) {
+        lut.image.data.set(ramp(minimum < 0));
+        lut.needsUpdate = true;
+      }
       state = next;
-      uniforms.abcScale.value = next.gene ? next.maximum || 1 : 0;
+      uniforms.abcMinimum.value = minimum;
+      uniforms.abcScale.value = next.gene ? next.maximum - minimum || 1 : 0;
       group.children.forEach(paint);
       requestRender();
     },

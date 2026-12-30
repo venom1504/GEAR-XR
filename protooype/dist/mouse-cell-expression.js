@@ -1,15 +1,19 @@
+import { fetchVector } from './mouse-expression-data.js';
+import { createProjection } from './mouse-projection.js';
 import {
   decodeExpression,
   expressionPalette,
   expressionBin,
   expressionSummary,
-} from './mouse-cell-expression-utils.js';
+} from './mouse-cell-expression-utils.js?v=projection-1';
 
 const el = (tag, text) => {
   const e = document.createElement(tag);
   if (text !== undefined) e.textContent = text;
   return e;
 };
+const scoreText = (score) => Number(score.toPrecision(5)).toString();
+
 export function createCellExpression({ cellMetadata, onChange, root = 'assets/', signal }) {
   const BASE = root + 'mouse-cell-expression/';
   const panel = el('section');
@@ -41,7 +45,9 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
   endpoints.className = 'cell-gene-endpoints';
   const low = el('span', '0'),
     high = el('span');
-  endpoints.append(low, high);
+  const zero = el('span', '0');
+  zero.hidden = true;
+  endpoints.append(low, zero, high);
   legend.append(bar, endpoints);
   const scaleNote = el(
     'p',
@@ -70,6 +76,7 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
   modeLabel.htmlFor = mode.id = 'cellColorSource';
   mode.append(
     new Option('Measured RNA', 'measured'),
+    new Option('Gene pattern projection', 'projection'),
     new Option('Neighbor estimate · experimental', 'estimate'),
   );
   const explanation = el(
@@ -78,13 +85,23 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
   );
   explanation.hidden = true;
   let estimates = null;
+  const projecting = () => mode.value === 'projection';
+  const projection = createProjection({
+    base: BASE,
+    onChange() {
+      if (!enabled || !projecting()) return;
+      updateLegend();
+      onChange();
+    },
+  });
   panel.append(
     heading,
     specimen,
-    label,
-    select,
     modeLabel,
     mode,
+    label,
+    select,
+    projection.panel,
     explanation,
     legend,
     scaleNote,
@@ -103,8 +120,62 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
     pendingInit;
   const cache = new Map();
   const palette = expressionPalette(),
-    css = palette.map((c) => `rgb(${c.join(',')})`);
-  bar.style.background = `linear-gradient(to right,${[0, 64, 128, 192, 255].map((i) => css[i]).join(',')})`;
+    signedPalette = expressionPalette(true);
+  const toCss = (c) => 'rgb(' + c.join(',') + ')';
+  const css = palette.map(toCss),
+    signedCss = signedPalette.map(toCss);
+  function updateLegend() {
+    const result = projection.current;
+    const signed = result?.minimum < 0;
+    const colors = signed ? signedCss : css;
+    bar.style.background =
+      'linear-gradient(to right,' + [0, 64, 128, 192, 255].map((i) => colors[i]).join(',') + ')';
+    zero.hidden = !signed;
+    legend.hidden = projecting() && !result;
+    if (projecting()) {
+      scaleNote.textContent = 'The expression grid uses measured ' + gene.symbol + ' RNA only.';
+      if (!result) {
+        scaleNote.textContent = 'Cells stay gray until scoring finishes. ' + scaleNote.textContent;
+        return;
+      }
+      low.textContent = scoreText(result.minimum);
+      high.textContent = scoreText(result.maximum);
+      bar.hidden = endpoints.hidden = !result.maximum;
+      scaleNote.textContent =
+        result.name +
+        ' · ' +
+        (result.binary
+          ? 'genes detected per cell.'
+          : result.maximum
+            ? 'derived score per cell.'
+            : 'all scores are zero.') +
+        ' ' +
+        scaleNote.textContent;
+      return;
+    }
+    bar.hidden = endpoints.hidden = false;
+    low.textContent = '0';
+    high.textContent = gene.color_max.toFixed(3) + '+';
+    scaleNote.textContent =
+      'Allen log2-normalized RNA · color limit fixed at the measured 99th percentile. Click a cell for its value.';
+  }
+  function updateSource() {
+    const active = projecting();
+    for (const item of [label, select, searchLabel, search, available, status])
+      item.hidden = active;
+    explanation.hidden = mode.value !== 'estimate';
+    specimen.textContent =
+      cellMetadata.dataset +
+      ' · ' +
+      (active
+        ? 'gene pattern scores'
+        : explanation.hidden
+          ? 'measured RNA'
+          : 'experimental neighbor estimates');
+    if (active) projection.show(metadata);
+    else projection.hide();
+    updateLegend();
+  }
   async function init() {
     if (pendingInit) return pendingInit;
     pendingInit = (async () => {
@@ -151,20 +222,6 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
             .join(', ')}. The displayed gene remains ${gene.symbol}.`
         : `No matching gene in this mouse's measured panel. Unavailable is not zero; no values are inferred. The displayed gene remains ${gene.symbol}.`;
   }
-  async function fetchVector(url, sha256) {
-    const response = await fetch(url, { signal });
-    if (!response.ok) throw Error('Expression HTTP ' + response.status);
-    const compressed = await response.arrayBuffer();
-    const hash = Array.from(
-      new Uint8Array(await crypto.subtle.digest('SHA-256', compressed)),
-      (x) => x.toString(16).padStart(2, '0'),
-    ).join('');
-    if (hash !== sha256) throw Error('Expression checksum mismatch.');
-    const raw = await new Response(
-      new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip')),
-    ).arrayBuffer();
-    return raw;
-  }
   async function loadEstimate(next) {
     const base = root + 'mouse-neighbors/';
     const response = await fetch(base + 'metadata.json', { signal });
@@ -173,31 +230,31 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
       record = m.genes[next.symbol];
     if (m.cell_sha256 !== cellMetadata.point_sha256 || record?.source !== next.sha256)
       throw Error('Different source release');
-    const vector = new Float32Array(await fetchVector(base + next.file, record.sha256));
+    const vector = new Float32Array(await fetchVector(base + next.file, record.sha256, signal));
     if (vector.length !== metadata.included_cells) throw Error('Estimate length mismatch');
     return vector;
   }
-  mode.onchange = () => loadGene(gene);
+  mode.onchange = () => {
+    if (projecting()) {
+      // Preserve the selected measurement for the independent expression grid.
+      estimates = null;
+      updateSource();
+      onChange();
+    } else loadGene(gene);
+  };
   async function loadGene(next) {
     estimates = null;
-    explanation.hidden = mode.value !== 'estimate';
-    specimen.textContent =
-      cellMetadata.dataset +
-      ' · ' +
-      (explanation.hidden ? 'measured RNA' : 'experimental neighbor estimates');
-    scaleNote.textContent =
-      'Allen log2-normalized RNA · color limit fixed at the measured 99th percentile. Click a cell for its value.';
     const token = ++sequence;
     gene = next;
     values = null;
     renderOptions();
-    high.textContent = `${gene.color_max.toFixed(3)}+`;
+    updateSource();
     status.textContent = `Loading ${gene.symbol} measured RNA…`;
     onChange();
     try {
       let result = cache.get(next.symbol);
       if (!result) {
-        const raw = await fetchVector(BASE + next.file, next.sha256);
+        const raw = await fetchVector(BASE + next.file, next.sha256, signal);
         result = decodeExpression(raw, metadata.included_cells);
         if (token !== sequence) return;
         cache.set(next.symbol, result);
@@ -231,8 +288,12 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
   search.oninput = renderOptions;
   return {
     panel,
-    palette,
-    css,
+    get palette() {
+      return this.minimum < 0 ? signedPalette : palette;
+    },
+    get css() {
+      return this.minimum < 0 ? signedCss : css;
+    },
     get genes() {
       return metadata?.genes || [];
     },
@@ -254,6 +315,7 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
       panel.hidden = !next;
       if (!next) {
         sequence++;
+        projection.hide();
         return;
       }
       try {
@@ -264,21 +326,47 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
         onChange();
       }
     },
+    get projecting() {
+      return projecting();
+    },
+    get projection() {
+      return projection.current;
+    },
+    get minimum() {
+      return projection.current?.minimum ?? 0;
+    },
+    get maximum() {
+      return projecting() ? projection.current?.maximum : gene?.color_max;
+    },
     get displayValues() {
+      if (projecting()) return projection.current?.values;
       return this.estimating ? estimates : values;
     },
     get estimating() {
       return mode.value === 'estimate';
     },
     bin(index) {
-      const source = this.estimating ? estimates : values;
-      return source ? expressionBin(source[index], gene.color_max) : -1;
+      const source = this.displayValues;
+      return source ? expressionBin(source[index], this.maximum, this.minimum) : -1;
     },
     color(index) {
       const bin = this.bin(index);
-      return bin < 0 ? '#7e8991' : css[bin];
+      return bin < 0 ? '#7e8991' : this.css[bin];
     },
     describe(index) {
+      if (projecting()) {
+        const r = projection.current;
+        if (!r) return 'No pattern scores yet. Run a projection to score this cell.';
+        return (
+          r.algorithm +
+          ' · ' +
+          r.name +
+          ' · ' +
+          scoreText(r.values[index]) +
+          (r.binary ? ' of ' + r.maximum + ' genes detected' : ' (derived score)') +
+          (r.example ? ' · Illustrative example' : '')
+        );
+      }
       return values
         ? `${gene.symbol}: ${values[index].toFixed(6)} · ${metadata.units} (source log2p; not nTPM)` +
             (this.estimating
@@ -288,6 +376,19 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
         : 'Measured RNA unavailable/loading; not a zero value.';
     },
     summarize(indices) {
+      if (projecting()) {
+        const r = projection.current;
+        const s = expressionSummary(r?.values, indices);
+        summary.textContent = !r
+          ? ''
+          : !s.count
+            ? 'No cells match the current filters.'
+            : s.count.toLocaleString() +
+              ' filtered cells · mean ' +
+              (r.binary ? 'detected genes ' : 'score ') +
+              scoreText(s.mean);
+        return;
+      }
       const s = expressionSummary(values, indices);
       summary.textContent = !values
         ? 'No measured values currently loaded in this scope.'

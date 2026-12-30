@@ -1,8 +1,8 @@
-import { createStream } from './abc-stream.js?v=abc2-stream-1';
+import { createStream } from './abc-stream.js?v=projection-1';
 
 import { createGridAnalysis } from './abc-grid.js?v=grid-stream-1';
 import { prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=abc1-1';
+import { createCellExpression } from './mouse-cell-expression.js?v=projection-1';
 import { regionValues } from './mouse-annotation-utils.js';
 import {
   makeCellLookup,
@@ -120,7 +120,7 @@ export function createMouseCells({
   }
   const help = el(
     'p',
-    'Choose ABC gene expression for measured RNA, or ABC cell types for categorical annotations.',
+    'Choose ABC gene expression for measured RNA or gene patterns. ABC cell types shows cell annotations.',
     'cell-mode-help',
   );
   toolbar.append(group, help);
@@ -333,7 +333,8 @@ export function createMouseCells({
       level,
       gene: colorKind === 'gene',
       rna: cellExpression?.displayValues,
-      maximum: cellExpression?.gene?.color_max,
+      minimum: cellExpression?.minimum,
+      maximum: cellExpression?.maximum,
     });
   }
 
@@ -760,8 +761,19 @@ export function createMouseCells({
         : `${data.sections[section]} · ${count(sectionStats[section].count)} eligible source cells before region/type filters. Registered AP range ${sectionStats[section].minAP.toFixed(3)}–${sectionStats[section].maxAP.toFixed(3)} mm. Sections can be warped, not flat; the 2D slice is centered at this section’s mean position.`;
     searchLabel.textContent = `Filter by cell ${level} (annotation)`;
     cellExpression?.summarize(shown);
-    if (mode === 'genes')
-      help.textContent = `${dataset} · Showing ${cellExpression.gene?.symbol || 'Met'} ${cellExpression.estimating ? 'neighbor estimates' : 'RNA'} · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
+    if (mode === 'genes') {
+      const score = cellExpression.projection;
+      document.querySelector('.mouse-view-heading .eyebrow').textContent = cellExpression.projecting
+        ? 'CLICK A CELL DOT FOR ITS PATTERN SCORE'
+        : 'CLICK A CELL DOT FOR ITS RNA VALUE';
+      help.textContent = cellExpression.projecting
+        ? dataset +
+          ' · ' +
+          (score
+            ? score.algorithm + ' · ' + score.name + (score.example ? ' · Example' : '')
+            : 'Run a projection in the right panel to color cells by gene pattern.')
+        : `${dataset} · Showing ${cellExpression.gene?.symbol || 'Met'} ${cellExpression.estimating ? 'neighbor estimates' : 'RNA'} · Choose another gene in the right panel. All recorded sections are shown unless a section filter is selected.`;
+    }
     const referenceKey = `${selected && scope.checked ? selected.value : 'all'}:${level}:${type || 'all'}`;
     if (gridReferenceKey !== referenceKey) {
       gridReferenceKey = referenceKey;
@@ -783,9 +795,11 @@ export function createMouseCells({
     });
     note.textContent =
       colorKind === 'gene'
-        ? cellExpression.estimating
-          ? 'Experimental estimates · Gray dots lack a supported estimate. Click for measured RNA.'
-          : 'Continuous measured RNA colors · same registered cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
+        ? cellExpression.projecting
+          ? '3D colors show derived pattern scores. The expression grid continues to use measured RNA.'
+          : cellExpression.estimating
+            ? 'Experimental estimates · Gray dots lack a supported estimate. Click for measured RNA.'
+            : 'Continuous measured RNA colors · same registered cell centers. Gray dots mean unavailable/loading data. Gaps in sampling are retained; this is not protein or autism-specific data.'
         : 'Category colors · all eligible registered cell centers. Recorded sections retain gaps and warping. Coverage can be one-sided; empty space does not mean a cell type is absent. Counts describe this dataset, not the entire living brain.';
     legendEntries = entries;
     picked.hidden = true;

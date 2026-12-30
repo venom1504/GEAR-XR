@@ -58,3 +58,30 @@ The demo packages 20 measured mouse genes: Met, Slc17a7, Slc17a6, Slc32a1, Gad2,
 One gene file is loaded on demand, SHA-256 checked, and decoded into one float32 per existing cell. At most three arrays are cached. RNA colors use the fixed gene-wide 99th percentile as an upper display limit (falling back to maximum for sparse genes); clipping affects colors only. Clicked values retain source precision. Regional/section/type filters retain the same scale; summaries average source log values. Zero is a recorded matrix value; gray is unavailable/loading. Data are measured RNA from an adult wild-type male mouse, not protein abundance or autism/developmental data.
 
 Rebuild: `python scripts/prepare_mouse_cell_expression.py --cache /tmp/gear-abc` (numpy, h5py). Large source inputs remain outside Git. Derived checksums, source URLs, panel and ranges: `dist/assets/mouse-cell-expression/metadata.json`. Independent source-ID/value fixtures: `research/abc-atlas/expression-verification.json`. Browser checks: `scripts/check_cell_expression_browser.cjs`.
+
+## Gene pattern projection in the mouse prototype
+
+Choose **Zhuang-ABCA-1** or **Zhuang-ABCA-2**, then **ABC gene expression → Cell colors → Gene pattern projection**. Select an algorithm, review its example and choose **Run projection**. Click a cell or search for its source ID to read its score. The examples use hand-written weights for demonstration. Use weights from an analysis on a compatible expression scale for research.
+
+Each specimen has 20 packaged gene vectors. Paste a list or load a text, CSV or TSV file up to 64 KB. Each row starts with a gene symbol or mouse Ensembl ID. A paired ID and symbol are accepted with a `gene_identifier,gene_symbol` header. Include up to eight named pattern columns for weighted analyses. For example, this two-pattern input works with both NMF options.
+
+```csv
+Gene,Set_A,Set_B
+Slc17a7,1,0
+Slc17a6,1,0.2
+Gad2,0,1
+Slc32a1,0.2,1
+```
+
+The four options follow the [gEAR Projection Tool](https://github.com/IGS/gEAR/wiki#projection-tool). This viewer uses its own browser implementation. Given expression vector `x` for a cell and gene-by-pattern weights `W`, the methods work as follows.
+
+| Algorithm | Per-cell result |
+| --- | --- |
+| Principal Component Analysis (PCA) | Compute `Wᵀx` using the supplied loadings. There is no fitting, centering or scaling. An unweighted list gives a sum. |
+| Least-squares optimization for NMF | Fit all pattern coefficients together by minimizing the squared difference between `Wc` and `x`. Coefficients can be negative. |
+| Fixed gene weights in NMF re-run | Solve the same problem with fixed weights and nonnegative coefficients using an active-set solver. |
+| Binary Gene Count | Count genes with measured expression above zero in an unweighted list. |
+
+Both NMF methods require independent columns of nonnegative weights. Unknown or duplicate genes, mismatched identifiers and invalid weights stop the run. The browser checks each vector's checksum and cell count before scoring. It uses Allen log2-normalized measurements in the original cell order. Scores stay separate from the measured RNA used for the expression grid. Region, cell-type and section filters update the summary while preserving the specimen-wide color scale. For signed scores, blue is negative and orange is positive.
+
+Run `npm test` from the prototype directory for numerical and input tests. With the prototype served locally and Playwright and Chrome available, run `node scripts/check-projection.cjs http://127.0.0.1:8797` to check both specimens, source cell readouts, grid isolation, file handling and cancellation.

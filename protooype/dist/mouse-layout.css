@@ -411,3 +411,62 @@
   padding: 6px 10px;
   cursor: pointer;
 }
+
+/* Pattern weights stay in the expression panel alongside the measured controls. */
+#mouseProjection textarea {
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid #545454;
+  background: #111;
+  color: #eee;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  tab-size: 9;
+}
+#mouseProjection .projection-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+#mouseProjection button {
+  flex: 1;
+  background: #111;
+  color: #eee;
+  border: 1px solid #494949;
+  padding: 7px 5px;
+  cursor: pointer;
+  font:
+    12px/1.4 Arial,
+    sans-serif;
+}
+#mouseProjection button:hover {
+  background: #262626;
+  border-color: #aaa;
+}
+#mouseProjection summary {
+  color: #ccc;
+  font-size: 12px;
+  cursor: pointer;
+}
+#mouseProjection #mouseProjectionRun {
+  width: 100%;
+  margin-top: 12px;
+  background: #e3e8ed;
+  color: #14191c;
+  font-weight: 600;
+}
+#mouseProjection #mouseProjectionRun:hover {
+  background: #fff;
+}
+#mouseProjection progress {
+  width: 100%;
+  margin-top: 8px;
+}
+#mouseProjection .projection-error {
+  color: #ffba93;
+}
