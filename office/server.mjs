@@ -217,6 +217,8 @@ export function office(env = process.env, fetchImpl = fetch) {
           sites,
           changes,
           bots: bots && Date.now() - bots.at < 100000 ? bots : null,
+          connection:
+            req.headers['x-office-visible'] === '1' ? connector.takeConnection(req) : undefined,
           commitPulse: monitor.commitPulse,
           role: role || 'visitor',
           catalog,

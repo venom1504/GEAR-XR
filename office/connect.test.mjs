@@ -108,8 +108,9 @@ async function setup(t, secret = randomBytes(32).toString('hex')) {
       ticket: page.match(/name="ticket" value="([^"]+)"/)[1],
     };
   };
-  const approve = async (client, write = false, other = {}) => {
+  const approve = async (client, write = false, other = {}, browser = {}) => {
     const c = await ticket(client);
+    browser.cookie = c.cookie;
     const req = form(
       { ticket: c.ticket, key, decision: 'allow', ...other, ...(write ? { write: 'yes' } : {}) },
       { origin, cookie: c.cookie },
@@ -313,4 +314,33 @@ test('Transcript requests require both an eligible key and explicit consent on t
     'priv',
   );
   assert.equal((await call(base, 'get_context', {})).result.structuredContent.entries.length, 1);
+});
+
+test('Only the approving browser gets one welcome after successful exchange', async (t) => {
+  const { connector, register, approve, token } = await setup(t);
+  const client = await (await register()).json();
+  const headers = {};
+  const args = await approve(client, false, {}, headers);
+  const welcome = () => connector.takeConnection({ headers });
+  assert.equal(welcome(), undefined);
+  const { refresh_token } = await (await token(args)).json();
+  assert.ok(refresh_token);
+  assert.equal(
+    connector.takeConnection({ headers: { cookie: '__Host-gear-consent=other' } }),
+    undefined,
+  );
+  assert.equal(welcome(), 'Claude');
+  assert.equal(welcome(), undefined);
+  assert.equal(
+    (
+      await token({
+        grant_type: 'refresh_token',
+        client_id: client.client_id,
+        refresh_token,
+        resource,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(welcome(), undefined);
 });

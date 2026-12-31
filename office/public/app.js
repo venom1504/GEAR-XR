@@ -121,6 +121,8 @@ nav.insertAdjacentHTML(
 );
 async function api(path, data, key = token) {
   const headers = {};
+  if (path === 'state' && !document.hidden && !document.querySelector('dialog[open]'))
+    headers['X-Office-Visible'] = '1';
   if (key) headers.Authorization = 'Bearer ' + key;
   if (data) headers['Content-Type'] = 'application/json';
   const r = await fetch('/api/' + path, {
@@ -657,6 +659,7 @@ async function refresh() {
     watchRuns(key);
     render();
     if (firstLoad && isJournalLink()) go('journal');
+    if (next.connection) welcomeAI(next.connection);
   } catch (e) {
     if (token !== key) return;
     if (e.status === 401 || e.status === 403) {
@@ -831,3 +834,38 @@ document.addEventListener('click', async (e) => {
 });
 refresh();
 setInterval(refresh, 4000);
+
+function welcomeAI(client) {
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', () => welcomeAI(client), { once: true });
+    return;
+  }
+  const panel = document.createElement('div');
+  panel.className = 'brainWelcome';
+  panel.setAttribute('role', 'status');
+  panel.innerHTML =
+    '<div class="burst" aria-hidden="true"><canvas></canvas><i></i><i></i><i></i></div><div class="greeting"><small></small><strong>Haha, the Second Brain<br>has taken over!</strong></div>';
+  panel.querySelector('small').textContent = client + ' connected';
+  const source = $('#network .mapLayer:not([hidden]) canvas');
+  const image = panel.querySelector('canvas');
+  if (source && source.width && source.height) {
+    image.width = source.width;
+    image.height = source.height;
+    image.getContext('2d').drawImage(source, 0, 0);
+  }
+  document.body.append(panel);
+  const dismiss = () => {
+    clearTimeout(timer);
+    document.removeEventListener('keydown', onKey, true);
+    panel.remove();
+  };
+  const onKey = (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      dismiss();
+    }
+  };
+  const timer = setTimeout(dismiss, 4200);
+  panel.onclick = dismiss;
+  document.addEventListener('keydown', onKey, true);
+}

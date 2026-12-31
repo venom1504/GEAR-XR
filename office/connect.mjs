@@ -440,12 +440,26 @@ export function createConnector(options) {
     });
     res.end(consentPage(ticket, client.label));
   }
-  function finish(req, res, b) {
-    const pending = tickets.get(b.ticket);
-    const cookie = (req.headers.cookie || '')
+  function consentCookie(req) {
+    return (req.headers.cookie || '')
       .split(/;\s*/)
       .find((v) => v.startsWith(cookieName + '='))
       ?.slice(cookieName.length + 1);
+  }
+  // The approving browser can consume the visual confirmation once.
+  function takeConnection(req) {
+    const cookie = consentCookie(req);
+    if (!cookie) return;
+    const hash = digest(cookie);
+    for (const grant of grants.values()) {
+      if (grant.confirmation !== hash || grant.until <= Date.now()) continue;
+      delete grant.confirmation;
+      return grant.client;
+    }
+  }
+  function finish(req, res, b) {
+    const pending = tickets.get(b.ticket);
+    const cookie = consentCookie(req);
     if (
       !pending ||
       pending.until <= Date.now() ||
@@ -476,6 +490,7 @@ export function createConnector(options) {
         challenge,
         write: b.write === 'yes',
         chat,
+        confirmation: pending.cookie,
         grantUntil: until,
         until: Math.min(until, Date.now() + minute),
       });
@@ -528,6 +543,7 @@ export function createConnector(options) {
         write: code.write,
         chat: code.chat,
         createdAt: Date.now(),
+        confirmation: code.confirmation,
         until: code.grantUntil,
         used: new Set(),
       });
@@ -630,5 +646,5 @@ export function createConnector(options) {
     }
     return true;
   }
-  return { handle, list, revoke };
+  return { handle, list, revoke, takeConnection };
 }
