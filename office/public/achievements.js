@@ -37,7 +37,9 @@ export function tracker() {
       if (id.startsWith('site:') && !changed) continue;
       const github = /^(commit|push|ci):/.test(id);
       if (!changed && now - at > (github ? 960000 : 45000)) continue;
-      if (source === 'Connections') {
+      if (source === 'Discord archive') {
+        notices.push({row,label:'Second Brain updated',detail:title});
+      } else if (source === 'Connections') {
         const join = title.match(/^(.+) connected · (browser|worker|compute enabled)$/);
         if (join)
           notices.push({
@@ -58,7 +60,7 @@ export function tracker() {
       }
     }
     for (const key of starts) {
-      const name = key === 'status' ? 'Site status' : 'Code updates';
+      const name = {status:'Site status',updates:'Code updates',journal:'Discord Journal'}[key];
       const row =
         rows.findLast(
           (r) => r.source === 'Discord' && r.title === name + ' started' && now - r.at <= 45000,

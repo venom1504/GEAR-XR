@@ -3,6 +3,7 @@ import { cortex } from './cortex.js';
 import { mountJournal, copySecret } from './journal.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
+  journalBot: ['Discord Journal','#ff7358','M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5'],
   statusBot: ['Site status', '#ff9678', 'M2 12h5l3-7 4 14 3-7h5'],
   updatesBot: ['Code updates', '#ff9678', 'M8 6l-6 6 6 6m8-12 6 6-6 6'],
   home: ['Activity', '#71e3ff', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
@@ -402,13 +403,18 @@ function render() {
     return;
   }
   let html = '';
-  if (view === 'statusBot' || view === 'updatesBot') {
+  if (view === 'journalBot') {
+    const info = online && st.bots?.journal;
+    html = '<small>DISCORD</small><h2>Discord Journal</h2>' +
+      pill(!info ? 'No recent report' : info.running ? 'Reader active' : 'Reader stopped') +
+      '<p>Archives team discussions, site alerts and code updates. A pulse marks a verified batch saved to the encrypted backup and local journal.</p>';
+  } else if (view === 'statusBot' || view === 'updatesBot') {
     const status = view === 'statusBot',
       key = status ? 'status' : 'updates';
     const info = online && st.bots?.[key];
     html =
       '<small>DISCORD  /  ' +
-      (status ? '#site-status' : '#code-updates') +
+      (status ? '#website-status' : '#code-updates') +
       '</small><h2>' +
       stations[view][0] +
       '</h2>' +
@@ -443,6 +449,7 @@ function render() {
       ml: ['ml', 'Open ML lab'],
       ids: ['ids', 'Open cell ID checks'],
       release: ['release', 'View recent main commits'],
+      journalBot: ['journalBot', 'View journal reader'],
       statusBot: ['statusBot', 'View site monitor'],
       updatesBot: ['updatesBot', 'View update monitor'],
     }[topicId];
@@ -642,7 +649,7 @@ function reflectActivity() {
   $('#sync').textContent = status;
   $('#sync').className = online && (count || commitSha) ? 'up' : '';
   $('#counts').textContent = !online ? '' : roles() ? 'Team history' : 'Connect for team history';
-  for (const key of ['status', 'updates']) {
+  for (const key of ['status', 'updates', 'journal']) {
     const dot = document.querySelector('.rail [data-do="' + key + 'Bot"] i');
     const info = online && st?.bots?.[key];
     dot.className = info ? (info.running ? 'active' : 'stopped') : '';

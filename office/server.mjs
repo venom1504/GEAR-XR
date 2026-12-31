@@ -105,13 +105,19 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
   const journal = createJournal(journalStore(env));
   const reports = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, { merge: journal.reports }, 'reports');
   const sync = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, journal);
-  let bots = null;
+  let bots = null, receipts = {};
   const relay = createSync(
     env.GEAR_JOURNAL_PUBLIC_KEY,
     {
       merge(data) {
         const record = { at: Date.now() };
-        for (const name of ['status', 'updates']) {
+        const saves = {};
+        for (const name of ['status', 'updates', 'journal']) {
+          if (name === 'journal' && !data.journal) continue;
+          const r = data.receipts?.[name];
+          if (r && Number.isSafeInteger(r.count) && r.count > 0 &&
+            Number.isSafeInteger(r.changed) && r.changed > 0 && r.changed <= record.at + 60000)
+            saves[name] = {count:r.count, changed:r.changed};
           const info = data[name];
           if (
             typeof info.running !== 'boolean' ||
@@ -133,6 +139,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
                 'Process status reported by the Office companion.',
               );
           }
+        if (data.receipts) receipts = saves;
         bots = record;
         return { ok: true };
       },
@@ -377,6 +384,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         return send(
           200,
           timeline.records({
+            receipts: member ? receipts : {},
             sites,
             bots: bots && Date.now() - bots.at < 100000 ? bots : null,
             entries,

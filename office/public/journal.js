@@ -225,8 +225,8 @@ export function mountJournal(
     const devices = info.devices.filter((d) => d.online).length;
     const jobs = info.jobs.filter((j) => j.status === 'running').length;
     const bots = info.bots
-      ? [info.bots.status, info.bots.updates].filter((b) => b.running).length +
-        '/2 Discord bots running'
+      ? [info.bots.status, info.bots.updates, info.bots.journal].filter((b) => b?.running).length +
+        (info.bots.journal ? '/3 Discord bots running' : '/2 Discord bots running')
       : 'Awaiting Discord report';
     find('#journalLive').textContent = connected
       ? ['Live', devices + ' connected', jobs + ' active runs', bots].join(' · ')

@@ -1,4 +1,4 @@
-// Local companion for the two existing monitors. Only process flags and timestamps leave the Mac.
+// Local companion for the two existing monitors. Only process flags, save counts and timestamps leave the Mac.
 import { execFileSync } from 'node:child_process';
 import { createPrivateKey, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -27,7 +27,10 @@ def busy(path):
 s=Path('.status')
 ack=s.exists() and s.read_text().strip() in ('confirmed','confirmed-uptime-only','delivery-retry')
 files=list(Path('.').glob('updates-[0-9]*.json'))
-print(json.dumps(dict(status=dict(running=busy(s) and ack,changed=int(s.stat().st_mtime*1000) if ack else 0),
+private=Path('../private')
+activity=private/'discord-activity.json'
+receipts=json.loads(activity.read_text()) if activity.exists() else {}
+print(json.dumps(dict(journal=dict(running=busy(private/'.discord-reader.lock') and activity.exists(),changed=receipts.get('journal',{}).get('changed',0)),receipts=receipts,status=dict(running=busy(s) and ack,changed=int(s.stat().st_mtime*1000) if ack else 0),
 updates=dict(running=busy(Path('.updates-lock')) and bool(files),changed=max([int(p.stat().st_mtime*1000) for p in files] or [0])))))
 `,
       ],

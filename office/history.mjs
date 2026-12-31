@@ -267,7 +267,7 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
       }),
     );
   }
-  function records({ sites = [], bots, entries = [], jobs = [], profiles = [], agents = [] } = {}) {
+  function records({ receipts = {}, sites = [], bots, entries = [], jobs = [], profiles = [], agents = [] } = {}) {
     const map = new Map(events);
     for (const r of entries) {
       const item = fromJournal(r);
@@ -313,15 +313,25 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
           url: s.url,
         });
       }
+    const labels = {status:'Site status', updates:'Code updates', journal:'Discord Journal'};
+    for (const [key,label] of Object.entries(labels)) {
+      const r = receipts[key];
+      if (!r) continue;
+      const id = 'receipt:' + key + ':' + r.count + ':' + r.changed;
+      map.set(id,{id,topic:key+'Bot',title:label + ' · journal updated',
+        source:'Discord archive',status:'saved',at:r.changed,
+        text:'Verified in the encrypted backup and local journal. Total saved since tracking began: ' + r.count});
+    }
     if (bots)
-      for (const key of ['status', 'updates']) {
+      for (const key of Object.keys(labels)) {
+        if (!bots[key]) continue;
         const id = 'process:' + key;
         map.set(id, {
           id,
           topic: key + 'Bot',
           source: 'Latest companion report',
           title:
-            (key === 'status' ? 'Site status' : 'Code updates') +
+            labels[key] +
             (bots[key].running ? ' · running' : ' · stopped'),
           at: bots.at,
           status: bots[key].running ? 'running' : 'stopped',

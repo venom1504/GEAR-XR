@@ -55,3 +55,22 @@ test('Bot reports require a separate signed challenge and discard private fields
     ['Site status stopped'],
   );
 });
+test('saved batches animate once, linking both monitors to Discord Journal', async () => {
+  const {tracker}=await import('./public/achievements.js');
+  const {projectGraph}=await import('./public/network.js');
+  const {projectHistory}=await import('./history.mjs');
+  const timeline=projectHistory(async()=>{throw Error()},[]);
+  const now=Date.now();
+  const bots=Object.fromEntries(['status','updates','journal'].map(k=>[k,{running:true,changed:now}]));
+  bots.at=now;
+  const track=tracker();
+  const baseline=timeline.records({bots});
+  assert.equal(track(baseline,'team',now).length,0);
+  const receipts={status:{count:8,changed:now},updates:{count:3,changed:now},journal:{count:1,changed:now}};
+  const rows=timeline.records({bots,receipts});
+  const graph=projectGraph(rows);
+  for(const key of ['status','updates','journal'])
+    assert.ok(graph.links.some(e=>e.a.id.startsWith('receipt:'+key+':')&&e.b.id==='journalBot'));
+  assert.equal(track(rows,'team',now).filter(e=>e.label==='Second Brain updated').length,3);
+  assert.equal(track(rows,'team',now+30000).length,0);
+});

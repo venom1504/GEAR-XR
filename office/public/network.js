@@ -4,6 +4,7 @@ export const groups = {
   checks: ['Research viewer checks', 0.6, 0.67, '#fd965c'],
   ml: ['Benchmark reports', 0.62, -0.67, '#ff4337'],
   ids: ['Viewer test logs', -0.6, 0.67, '#ffb36b'],
+  journalBot: ['Discord Journal', -0.36, 0.84, '#ff7358'],
   statusBot: ['Site status', -0.75, 0, '#ff8042'],
   updatesBot: ['Code updates', 0.75, 0, '#ff5232'],
   team: ['Office', 0, -0.88, '#ffad77'],
@@ -64,6 +65,8 @@ export function projectGraph(rows) {
     const definition = nodes.get('preset:' + (item.preset || item.related));
     if (!definition || !['ml', 'ids'].includes(item.topic))
       connect(topic(item.topic), groups[item.topic][0] + ' · ' + item.source);
+    if (item.source === 'Discord archive' && item.topic !== 'journalBot')
+      connect(topic('journalBot'), 'Saved to the Second Brain');
     if (item.parent) {
       const parent = nodes.get(item.parent);
       if (parent)
