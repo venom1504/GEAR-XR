@@ -470,3 +470,57 @@
 #mouseProjection .projection-error {
   color: #ffba93;
 }
+#projectionSources {
+  margin: 14px 0;
+}
+#projectionSources button[aria-pressed='true'] {
+  color: #fff;
+  background: #24384a;
+  border-color: #91b7de;
+}
+#projectionList {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #454545;
+  padding: 0 8px;
+  font:
+    12px/1.4 Arial,
+    sans-serif;
+  color: #bbb;
+}
+#projectionList > div,
+#projectionList label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#projectionList > div {
+  border-bottom: 1px solid #272727;
+}
+#projectionList label {
+  cursor: pointer;
+  margin: 0;
+  flex: 1;
+  padding: 8px 0;
+  color: #bbb;
+  overflow-wrap: anywhere;
+}
+#projectionList strong {
+  color: #eee;
+}
+#projectionList input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin: 0;
+}
+#projectionList input[type='number'] {
+  width: 76px;
+  padding: 6px;
+}
+#projectionList label:has(:checked) strong {
+  color: #9acbff;
+}
+#mouseProjection > button {
+  width: 100%;
+}

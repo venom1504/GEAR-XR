@@ -115,16 +115,22 @@ function prepareBasis(weights) {
 // Returns unscaled, per-pattern scores in the original cell order. PCA projects
 // supplied loadings directly. No centering, clipping or training occurs here.
 export function projectCells({ algorithm, vectors, weights = null, onProgress }) {
+  const job = createProjector({
+    algorithm,
+    weights,
+    cells: vectors?.[0]?.length,
+    genes: vectors?.length,
+  });
+  for (const v of vectors) job.add(v);
+  return job.finish(onProgress);
+}
+
+// Accumulate Wᵀx one gene at a time. Even the full panel needs only one
+// double-precision accumulator per pattern per cell, plus the current vector.
+export function createProjector({ algorithm, weights = null, cells, genes }) {
   if (!['pca', 'ls', 'nmf', 'binary'].includes(algorithm))
     throw Error('Unknown projection algorithm.');
-  const cells = vectors?.[0]?.length;
-  if (
-    !Array.isArray(vectors) ||
-    !cells ||
-    vectors.some((v) => !(v instanceof Float32Array) || v.length !== cells)
-  ) {
-    throw Error('Expression vectors must be nonempty and share the same cell count.');
-  }
+  if (!cells || !genes) throw Error('Expression vectors must share a nonempty cell count.');
   const binary = algorithm === 'binary';
   const fitBasis = algorithm === 'ls' || algorithm === 'nmf';
   if (binary && weights !== null)
@@ -132,7 +138,7 @@ export function projectCells({ algorithm, vectors, weights = null, onProgress })
   if (fitBasis && weights === null) throw Error('NMF requires gene weights.');
   const patterns = weights === null ? 1 : weights?.[0]?.length;
   if (weights !== null) {
-    if (!Array.isArray(weights) || weights.length !== vectors.length || !patterns || patterns > 8) {
+    if (!Array.isArray(weights) || weights.length !== genes || !patterns || patterns > 8) {
       throw Error('Provide one row per gene and 1 to 8 pattern columns.');
     }
     for (const row of weights) {
@@ -148,25 +154,38 @@ export function projectCells({ algorithm, vectors, weights = null, onProgress })
 
   const basis = fitBasis ? prepareBasis(weights) : null;
   const rows = basis?.rows ?? weights;
-  const result = Array.from({ length: patterns }, () => new Float32Array(cells));
-  const sums = new Float64Array(patterns);
-  const scores = new Float64Array(patterns);
-  for (let i = 0; i < cells; i++) {
-    sums.fill(0);
-    for (let g = 0; g < vectors.length; g++) {
-      const x = vectors[g][i];
-      if (!Number.isFinite(x) || x < 0) throw Error('Invalid measured expression value.');
-      if (x === 0) continue;
-      if (!rows) sums[0] += binary ? 1 : x;
-      else for (let j = 0; j < patterns; j++) sums[j] += rows[g][j] * x;
-    }
-    if (basis) basis.solve(sums, scores, algorithm === 'nmf');
-    for (let j = 0; j < patterns; j++) {
-      result[j][i] = basis ? scores[j] / basis.norms[j] : sums[j];
-      if (!Number.isFinite(result[j][i]))
-        throw Error('Score out of range. Rescale the pattern weights.');
-    }
-    if ((i + 1) % 16384 === 0 || i + 1 === cells) onProgress?.((i + 1) / cells);
-  }
-  return result;
+  const totals = Array.from({ length: patterns }, () => new Float64Array(cells));
+  let seen = 0;
+  return {
+    add(vector) {
+      if (seen >= genes || !(vector instanceof Float32Array) || vector.length !== cells)
+        throw Error('Expression vectors must share the same cell count.');
+      const row = rows?.[seen];
+      for (let i = 0; i < cells; i++) {
+        const x = vector[i];
+        if (!Number.isFinite(x) || x < 0) throw Error('Invalid measured expression value.');
+        if (x === 0) continue;
+        if (!row) totals[0][i] += binary ? 1 : x;
+        else for (let j = 0; j < patterns; j++) totals[j][i] += row[j] * x;
+      }
+      seen++;
+    },
+    finish(onProgress) {
+      if (seen !== genes) throw Error('Incomplete gene panel.');
+      const result = Array.from({ length: patterns }, () => new Float32Array(cells));
+      const sums = new Float64Array(patterns);
+      const scores = new Float64Array(patterns);
+      for (let i = 0; i < cells; i++) {
+        for (let j = 0; j < patterns; j++) sums[j] = totals[j][i];
+        if (basis) basis.solve(sums, scores, algorithm === 'nmf');
+        for (let j = 0; j < patterns; j++) {
+          result[j][i] = basis ? scores[j] / basis.norms[j] : sums[j];
+          if (!Number.isFinite(result[j][i]))
+            throw Error('Score out of range. Rescale the pattern weights.');
+        }
+        if ((i + 1) % 16384 === 0 || i + 1 === cells) onProgress?.((i + 1) / cells);
+      }
+      return result;
+    },
+  };
 }

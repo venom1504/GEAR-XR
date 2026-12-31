@@ -98,6 +98,57 @@ function fixture(specimen) {
         .waitFor();
       await page.getByRole('button', { name: 'Back to ABC cells' }).click();
       await checkScore('Detected genes', 1);
+      const choose = (name) =>
+        l('projectionSources').getByRole('button', { name, exact: true }).click();
+      await choose('1,122 genes');
+      const checks = page.locator('#projectionList input[type=checkbox]');
+      assert.equal(await checks.count(), 1122);
+      await l('projectionSearch').fill('Htr7');
+      await page.locator('#projectionList input[value=Htr7]').check();
+      await run.click();
+      await wait('mouseProjectionStatus', '1 gene · ' + count + ' cells scored');
+      await l('projectionSearch').fill('');
+      await l('projectionAll').click();
+      await run.click();
+      await wait('mouseProjectionStatus', '1,122 genes · ' + count + ' cells scored');
+      await capture('panel-' + specimen);
+      // Independently read the score for this same source row from the checked release.
+      const sourceDir = specimen === 1 ? 'abc1/' : '';
+      const readScore = (name) => {
+        const file = require('node:path').join(
+          __dirname,
+          '../dist/assets',
+          sourceDir,
+          'mouse-cell-expression/panel',
+          name + '.f32.gz',
+        );
+        return require('node:zlib')
+          .gunzipSync(require('node:fs').readFileSync(file))
+          .readFloatLE(fixture(specimen).index * 4);
+      };
+      await checkScore('Detected genes', readScore('binary'));
+      for (const [method, key] of [
+        ['pca', 'sum'],
+        ['ls', 'mean'],
+        ['nmf', 'mean'],
+      ]) {
+        await algo.selectOption(method);
+        await run.click();
+        await wait('mouseProjectionStatus', '1,122 genes · ' + count + ' cells scored');
+        await checkScore('Pattern 1', readScore(key));
+      }
+      await algo.selectOption('binary');
+      await choose('Example data');
+      assert.match(await l('mouseProjectionInput').inputValue(), /Slc17a7/);
+      await choose('Load file');
+      await l('mouseProjectionInput').fill('Htr7');
+      await choose('1,122 genes');
+      assert.equal(await page.locator('#projectionList input:checked').count(), 1122);
+      await choose('Load file');
+      assert.equal(await l('mouseProjectionInput').inputValue(), 'Htr7');
+      await run.click();
+      await wait('mouseProjectionStatus', '1 gene · ' + count + ' cells scored');
+      console.log('Full catalog, selection, all-gene count and saved file input passed');
       await l('mouseProjectionInput').fill('NotAGene');
       await run.click();
       await wait('mouseProjectionStatus', 'unavailable');

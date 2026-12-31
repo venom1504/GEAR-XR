@@ -1,5 +1,5 @@
 import { fetchVector } from './mouse-expression-data.js';
-import { createProjection } from './mouse-projection.js';
+import { createProjection } from './mouse-projection.js?v=panel-1';
 import {
   decodeExpression,
   expressionPalette,
@@ -145,7 +145,7 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
         result.name +
         ' · ' +
         (result.binary
-          ? 'genes detected per cell.'
+          ? 'genes detected per cell. Scale ends at the observed maximum.'
           : result.maximum
             ? 'derived score per cell.'
             : 'all scores are zero.') +
@@ -363,7 +363,7 @@ export function createCellExpression({ cellMetadata, onChange, root = 'assets/',
           r.name +
           ' · ' +
           scoreText(r.values[index]) +
-          (r.binary ? ' of ' + r.maximum + ' genes detected' : ' (derived score)') +
+          (r.binary ? ' of ' + r.geneCount + ' genes detected' : ' (derived score)') +
           (r.example ? ' · Illustrative example' : '')
         );
       }

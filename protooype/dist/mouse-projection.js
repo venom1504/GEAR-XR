@@ -1,3 +1,4 @@
+import { createGenePicker } from './mouse-gene-picker.js';
 import { parsePattern } from './mouse-projection-input.js';
 
 const basis = 'Gene\tSet_A\tSet_B\nSlc17a7\t1\t0\nSlc17a6\t1\t0.2\nGad2\t0\t1\nSlc32a1\t0.2\t1';
@@ -56,15 +57,23 @@ export function createProjection({ base, onChange }) {
   input.spellcheck = false;
   input.wrap = 'off';
   input.maxLength = 65536;
-  const example = element('button', 'Use example');
+  const example = element('button', 'Example data');
+  const browse = element('button', '1,122 genes');
+  const custom = element('button', 'Load file');
+  const picker = createGenePicker(() => reset());
+  const sources = [example, browse, custom];
+  const inputLabel = label('Gene pattern', input, 'mouseProjectionInput');
   const file = element('input');
   file.type = 'file';
   file.accept = '.csv,.tsv,.txt';
   file.hidden = true;
-  const open = element('button', 'Load file');
+  const open = element('button', 'Choose CSV, TSV or TXT file');
   const actions = element('div');
   actions.className = 'projection-actions';
-  actions.append(open, file, example);
+  actions.id = 'projectionSources';
+  actions.setAttribute('role', 'group');
+  actions.setAttribute('aria-label', 'Pattern source');
+  actions.append(...sources);
   const hint = element('p');
   const info = element('details');
   const available = element('p');
@@ -97,9 +106,12 @@ export function createProjection({ base, onChange }) {
     label('Select algorithm', algorithm, 'mouseProjectionAlgorithm'),
     algorithm,
     description,
-    label('Gene pattern', input, 'mouseProjectionInput'),
-    input,
     actions,
+    picker.panel,
+    open,
+    file,
+    inputLabel,
+    input,
     hint,
     info,
     run,
@@ -113,7 +125,9 @@ export function createProjection({ base, onChange }) {
     worker,
     results,
     revision = 0,
-    isExample = true;
+    source = example,
+    customText = '',
+    fullGenes;
   function stop() {
     worker?.terminate();
     worker = null;
@@ -136,39 +150,58 @@ export function createProjection({ base, onChange }) {
     reset(message);
     status.classList.add('projection-error');
   }
-  function describeInput() {
+  function switchSource(next) {
+    reset();
+    source = next;
+    for (const button of sources) button.setAttribute('aria-pressed', String(button === source));
     const method = methods[algorithm.value];
     description.textContent = method.description;
-    hint.textContent = isExample
-      ? 'Illustrative example. Replace with your own ' +
-        (algorithm.value === 'binary' ? 'gene list.' : 'weights for analysis.')
-      : 'Using your input. Edits clear the previous scores.';
+    picker.panel.hidden = source !== browse;
+    if (source === browse) picker.show(metadata, algorithm.value);
+    open.hidden = source !== custom;
+    input.hidden = inputLabel.hidden = source === browse;
+    input.readOnly = source === example;
+    input.value = source === example ? method.example : customText;
+    input.placeholder = 'Paste your gene list or weights here';
+    inputLabel.textContent = source === example ? 'Example pattern' : 'Your gene pattern';
+    hint.hidden = source === browse;
+    hint.textContent =
+      source === example
+        ? 'Illustrative data. Choose another algorithm to see its example.'
+        : 'Paste a pattern or choose a file. Your input stays here when you switch views.';
+    info.hidden = source !== custom;
   }
-  function useExample() {
-    reset();
-    isExample = true;
-    input.value = methods[algorithm.value].example;
-    describeInput();
-  }
-  algorithm.onchange = () => {
-    if (isExample) useExample();
-    else {
-      reset();
-      describeInput();
-    }
-  };
-  example.onclick = useExample;
+  for (const button of sources) button.onclick = () => switchSource(button);
+  algorithm.onchange = () => switchSource(source);
   input.oninput = () => {
-    isExample = false;
+    customText = input.value;
     reset();
-    describeInput();
   };
+  async function catalog() {
+    if (fullGenes) return fullGenes.genes;
+    const response = await fetch(base + 'panel/index.json');
+    if (!response.ok) throw Error('Full gene catalog unavailable. Please retry.');
+    const m = await response.json();
+    const expected = new Map(metadata.panel.map((g) => [g.gene_symbol, g.gene_identifier]));
+    if (
+      m.dataset !== metadata.dataset ||
+      m.included_cells !== metadata.included_cells ||
+      m.cell_point_sha256 !== metadata.cell_point_sha256 ||
+      m.genes.length !== expected.size ||
+      new Set(m.genes.map((g) => g.symbol)).size !== expected.size ||
+      m.genes.some((g) => !expected.has(g.symbol) || expected.get(g.symbol) !== g.identifier)
+    )
+      throw Error('Gene catalog does not match this specimen.');
+    fullGenes = m;
+    return fullGenes.genes;
+  }
   open.onclick = () => file.click();
   file.onchange = async () => {
     const selected = file.files[0];
     if (!selected) return;
     file.value = '';
     reset();
+    if (source !== custom) switchSource(custom);
     if (selected.size > input.maxLength) return fail('Choose a text file up to 64 KB.');
     const token = revision;
     try {
@@ -181,12 +214,22 @@ export function createProjection({ base, onChange }) {
     }
   };
   pattern.onchange = onChange;
-  run.onclick = () => {
-    if (worker) return reset('Projection canceled.');
+  run.onclick = async () => {
+    if (!progress.hidden) return reset('Projection canceled.');
     reset();
     const token = revision;
     try {
-      const { genes, names, weights } = parsePattern(input.value, metadata.genes);
+      const text = source === browse ? picker.text() : input.value;
+      let availableGenes = metadata.genes;
+      if (source !== example) {
+        run.textContent = 'Cancel projection';
+        progress.hidden = false;
+        progress.value = 0;
+        status.textContent = 'Checking gene catalog…';
+        availableGenes = await catalog();
+        if (token !== revision) return;
+      }
+      const { genes, names, weights } = parsePattern(text, availableGenes);
       const method = algorithm.value;
       if (method === 'binary' && weights) throw Error('Remove the weights for Binary Gene Count.');
       if (
@@ -194,9 +237,9 @@ export function createProjection({ base, onChange }) {
         (!weights || weights.some((row) => row.some((w) => w < 0)))
       )
         throw Error(
-          'Supply nonnegative gene weights for NMF. Choose “Use example” to see the format.',
+          'Supply nonnegative gene weights for NMF. Choose “Example data” to see the format.',
         );
-      worker = new Worker(new URL('./mouse-projection-worker.js', import.meta.url), {
+      worker = new Worker(new URL('./mouse-projection-worker.js?v=panel-1', import.meta.url), {
         type: 'module',
       });
       progress.hidden = false;
@@ -220,19 +263,25 @@ export function createProjection({ base, onChange }) {
           name: method === 'binary' ? 'Detected genes' : names[i],
           algorithm: methods[method].label,
           binary: method === 'binary',
-          example: isExample,
+          geneCount: genes.length,
+          example: source === example,
         }));
         for (const result of results) pattern.append(new Option(result.name));
         pattern.hidden = patternLabel.hidden = results.length === 1;
         status.textContent =
-          genes.length +
+          genes.length.toLocaleString('en-US') +
           (genes.length === 1 ? ' gene' : ' genes') +
           ' · ' +
           metadata.included_cells.toLocaleString() +
           ' cells scored';
         onChange();
       };
+      const full =
+        genes.length === metadata.panel.length &&
+        (!weights || weights.every((row) => row.length === 1 && row[0] === 1));
+      const key = method === 'binary' ? 'binary' : method === 'pca' ? 'sum' : 'mean';
       worker.postMessage({
+        aggregate: full ? fullGenes?.aggregates?.[key] : null,
         base,
         count: metadata.included_cells,
         algorithm: method,
@@ -240,10 +289,10 @@ export function createProjection({ base, onChange }) {
         weights,
       });
     } catch (error) {
-      fail(error.message);
+      if (token === revision) fail(error.message);
     }
   };
-  useExample();
+  switchSource(example);
   return {
     panel,
     get current() {
@@ -251,8 +300,12 @@ export function createProjection({ base, onChange }) {
     },
     show(meta) {
       metadata = meta;
-      inputHelp.textContent = 'Input format and ' + meta.genes.length + ' available genes';
-      available.textContent = meta.genes.map((g) => g.symbol).join(', ');
+      browse.textContent = meta.panel.length.toLocaleString('en-US') + ' genes';
+      inputHelp.textContent = 'Input format';
+      available.textContent =
+        'Files can use any of the ' +
+        meta.panel.length.toLocaleString('en-US') +
+        ' measured genes.';
       panel.hidden = false;
     },
     hide() {

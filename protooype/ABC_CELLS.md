@@ -63,7 +63,11 @@ Rebuild: `python scripts/prepare_mouse_cell_expression.py --cache /tmp/gear-abc`
 
 Choose **Zhuang-ABCA-1** or **Zhuang-ABCA-2**, then **ABC gene expression → Cell colors → Gene pattern projection**. Select an algorithm, review its example and choose **Run projection**. Click a cell or search for its source ID to read its score. The examples use hand-written weights for demonstration. Use weights from an analysis on a compatible expression scale for research.
 
-Each specimen has 20 packaged gene vectors. Paste a list or load a text, CSV or TSV file up to 64 KB. Each row starts with a gene symbol or mouse Ensembl ID. A paired ID and symbol are accepted with a `gene_identifier,gene_symbol` header. Include up to eight named pattern columns for weighted analyses. For example, this two-pattern input works with both NMF options.
+Choose **Example data** to inspect the four-gene example, **1,122 genes** to search the measured panel and set weights, or **Load file** to import your own pattern. Switching views preserves your selection and your file text within the active specimen. The measured single-gene demo and grid retain their original 20 genes.
+
+The full-panel projection loads selected genes on demand. For all 1,122 genes with unit weights, it reads a precomputed sum for PCA, mean for a single NMF pattern or detection count for Binary Gene Count. These are computed from the same verified expression vectors. Custom patterns accumulate one vector at a time. Rebuild from the repository root with `python3 protooype/scripts/build_projection_panel.py /path/to/Zhuang-ABCA-1-log2.h5ad` using NumPy and h5py. ABCA-2 uses the main viewer’s existing packaged measurements.
+
+For **Load file**, paste a list or load a text, CSV or TSV file up to 64 KB. Each row starts with a gene symbol or mouse Ensembl ID. A paired ID and symbol are accepted with a `gene_identifier,gene_symbol` header. Include up to eight named pattern columns for weighted analyses. For example, this two-pattern input works with both NMF options.
 
 ```csv
 Gene,Set_A,Set_B
