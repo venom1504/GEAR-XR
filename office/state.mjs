@@ -1,0 +1,139 @@
+import { randomUUID } from 'node:crypto';
+export function makeQueue(catalog, emit, notify, now = Date.now) {
+  const devices = new Map(),
+    jobs = [];
+  const presets = new Map(catalog.map((p) => [p.id, p]));
+  const active = (j) => ['queued', 'running'].includes(j.status);
+  const fail = (status, message) => {
+    throw Object.assign(new Error(message), { status });
+  };
+  function change(j, status, summary = '') {
+    Object.assign(j, { status, summary, updatedAt: now() });
+    const text =
+      j.title +
+      ' · ' +
+      status +
+      (j.worker ? ' on ' + j.worker : '') +
+      (summary ? ' · ' + summary : '');
+    emit({ station: j.station, text });
+    Promise.resolve(notify(j.station, text)).catch(() => {});
+  }
+  function expire() {
+    const t = now();
+    for (const [key, d] of devices) {
+      if (d.online && t - d.seen > 45000) {
+        d.online = false;
+        emit({ station: 'team', text: d.name + ' disconnected' });
+      }
+      if (t - d.seen > 300000) devices.delete(key);
+    }
+    for (const j of jobs) {
+      if (j.status === 'running' && t - j.beat > 90000)
+        change(j, 'failed', 'Worker lost contact. Check the computer before retrying.');
+      if (j.status === 'queued' && t - j.createdAt > 1800000)
+        change(j, 'cancelled', 'No matching computer accepted within 30 minutes.');
+    }
+  }
+  function queue(preset) {
+    expire();
+    const p = presets.get(preset);
+    if (!p) fail(400, 'Unknown preset');
+    if (jobs.some((j) => j.preset === preset && active(j)))
+      fail(409, 'This check is already queued or running.');
+    if (jobs.filter(active).length >= 24) fail(409, 'Queue full');
+    const j = { id: randomUUID(), station: p.station, preset, title: p.title, createdAt: now() };
+    jobs.unshift(j);
+    change(j, 'queued');
+    if (jobs.length > 100)
+      jobs.splice(
+        jobs.findLastIndex((x) => !active(x)),
+        1,
+      );
+    return j;
+  }
+  function cancel(id) {
+    const j = jobs.find((j) => j.id === id);
+    if (!j || !active(j)) fail(409, 'Job already finished');
+    if (j.status === 'queued') change(j, 'cancelled');
+    else j.cancel = true;
+  }
+  function presence(body, owner, kind) {
+    expire();
+    const { id, name } = body;
+    if (
+      typeof id !== 'string' ||
+      !/^[-a-z0-9]{8,100}$/i.test(id) ||
+      typeof name !== 'string' ||
+      !name.trim() ||
+      name.length > 60
+    )
+      fail(400, 'Invalid device details');
+    const prev = devices.get(id);
+    if (prev && (prev.owner !== owner || prev.kind !== kind)) fail(403, 'Device mismatch');
+    if (!prev && devices.size >= 80) fail(429, 'Device limit reached');
+    const allowed =
+      kind === 'worker' && body.compute === true && Array.isArray(body.allowed)
+        ? catalog.filter((p) => body.allowed.includes(p.id)).map((p) => p.id)
+        : [];
+    const d = {
+      name: name.trim(),
+      owner,
+      id,
+      kind,
+      allowed,
+      online: true,
+      seen: now(),
+      compute: allowed.length > 0,
+      cores: kind === 'worker' ? Number(body.cores) || 0 : 0,
+      memoryGB: kind === 'worker' ? Number(body.memoryGB) || 0 : 0,
+    };
+    devices.set(id, d);
+    if (!prev?.online) {
+      const text = d.name + ' connected · ' + (d.compute ? 'compute enabled' : kind);
+      emit({ station: 'team', text });
+      Promise.resolve(notify('team', text)).catch(() => {});
+    }
+    if (kind !== 'worker') return {};
+    let j = jobs.find((j) => j.status === 'running' && j.device === id && j.owner === owner);
+    if (body.jobId) {
+      if (j?.id !== body.jobId) return { job: null, cancel: true };
+      j.beat = now();
+      return { job: null, cancel: !!j.cancel || !allowed.includes(j.preset) };
+    }
+    if (j) return { job: { id: j.id, preset: j.preset }, cancel: !!j.cancel };
+    j = jobs.findLast((j) => j.status === 'queued' && allowed.includes(j.preset));
+    if (!j) return { job: null, cancel: false };
+    Object.assign(j, { device: id, owner, worker: d.name, beat: now() });
+    change(j, 'running');
+    return { job: { id: j.id, preset: j.preset }, cancel: false };
+  }
+  function result({ id, jobId, status, summary }, owner) {
+    const j = jobs.find((j) => j.id === jobId);
+    if (!j || j.owner !== owner || j.device !== id) fail(403, 'No matching assignment');
+    if (!['passed', 'failed', 'cancelled'].includes(status)) fail(400, 'Invalid result');
+    if (j.status !== 'running') {
+      if (j.status === status) return;
+      fail(409, 'Job closed');
+    }
+    change(j, status, typeof summary === 'string' ? summary.slice(0, 320) : '');
+  }
+  function view() {
+    expire();
+    return {
+      devices: [...devices.values()].filter((d) => d.online).map(({ owner, ...d }) => d),
+      jobs: jobs.map(({ owner, beat, ...j }) => j),
+    };
+  }
+  return {
+    queue,
+    cancel,
+    result,
+    presence,
+    view,
+    expire,
+    leave(id, owner) {
+      if (devices.get(id)?.owner === owner && devices.get(id).kind === 'browser')
+        devices.delete(id);
+    },
+  };
+}

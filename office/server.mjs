@@ -1,0 +1,169 @@
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { createMonitor } from './monitor.mjs';
+import { makeQueue } from './state.mjs';
+import { brainIndex, advice } from './brain.mjs';
+
+const files = new Map(
+  ['index.html', 'style.css', 'app.js', 'scene.js'].map((f) => ['/' + f, 'public/' + f]),
+);
+for (const f of ['OrbitControls.js', 'three.core.js', 'three.module.js'])
+  files.set('/lib/' + f, '../dist/assets/' + f);
+files.set('/', 'public/index.html');
+const catalog = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
+const brain = brainIndex(catalog);
+const hash = (s) => createHash('sha256').update(s).digest('hex');
+export function office(env = process.env, fetchImpl = fetch) {
+  const events = [];
+  const emit = (e) => {
+    events.unshift({ ...e, at: Date.now() });
+    events.splice(60);
+  };
+  const monitor = createMonitor({ emit, env, fetchImpl });
+  const queue = makeQueue(catalog, emit, monitor.notify);
+  const access = new Map();
+  for (const role of ['admin', 'worker']) {
+    const key = env['GEAR_' + role.toUpperCase() + '_HASH'];
+    if (!/^[0-9a-f]{64}$/.test(key) || access.has(key))
+      throw Error('Configure unique office access hashes');
+    access.set(key, { role });
+  }
+  let last = 0;
+  const check = () => {
+    if (Date.now() - last > 15000) {
+      last = Date.now();
+      monitor.check().catch(() => emit({ station: 'sites', text: 'Refresh failed' }));
+    }
+  };
+  const timer = setInterval(() => {
+    queue.expire();
+    check();
+  }, 90000);
+  timer.unref();
+  const server = createServer(async (req, res) => {
+    const send = (code, data) => {
+      res.writeHead(code, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(data));
+    };
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self' 'sha256-" +
+        hashMap +
+        "'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    );
+    try {
+      const url = new URL(req.url, 'http://office'),
+        path = url.pathname;
+      if (req.method === 'GET' && files.has(path)) {
+        const f = files.get(path);
+        const data = readFileSync(new URL(f, import.meta.url));
+        res.writeHead(200, {
+          'Content-Type':
+            (f.endsWith('css') ? 'text/css' : f.endsWith('js') ? 'text/javascript' : 'text/html') +
+            '; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        });
+        res.end(data);
+        return;
+      }
+      if (path === '/healthz') return send(200, { ok: true });
+      const token = req.headers.authorization?.match(/^Bearer ([\w-]{32,128})$/)?.[1];
+      const owner = hash(token || '');
+      const credential = access.get(owner);
+      const role =
+        credential && (!credential.until || credential.until > Date.now()) ? credential.role : null;
+      if (token && !role) return send(401, { error: 'Invalid or expired access key.' });
+      const admin = role === 'admin',
+        member = admin || role === 'member';
+      const { sites, channels, changes } = monitor;
+      if (req.method === 'GET' && path === '/api/state') {
+        const state = member ? queue.view() : { jobs: [], devices: [] };
+        return send(200, {
+          sites,
+          changes,
+          role: role || 'visitor',
+          catalog,
+          ...state,
+          ...(member
+            ? {
+                channels,
+                events,
+                sourceCount: brain.sources,
+                advice: advice(sites, state.jobs, state.devices, changes),
+              }
+            : {}),
+        });
+      }
+      if (!role) return send(401, { error: 'Connect to the team first.' });
+      if (member && path === '/api/search' && req.method === 'GET')
+        return send(
+          200,
+          brain.search((url.searchParams.get('q') || '').slice(0, 160), changes, queue.view().jobs),
+        );
+      if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
+        return send(400, { error: 'JSON required' });
+      let raw = '';
+      req.setEncoding('utf8');
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 16384) return send(413, { error: 'Too large' });
+      }
+      const b = JSON.parse(raw);
+      if (!b || typeof b !== 'object') return send(400, { error: 'Missing body' });
+      if (role === 'worker' && path === '/api/heartbeat')
+        return send(200, queue.presence(b, owner, 'worker'));
+      if (role === 'worker' && path === '/api/result') {
+        queue.result(b, owner);
+        return send(200, { ok: true });
+      }
+      if (member && path === '/api/join') return send(200, queue.presence(b, owner, 'browser'));
+      if (member && path === '/api/leave') {
+        queue.leave(b.id, owner);
+        return send(200, { ok: true });
+      }
+      if (admin && path === '/api/queue') {
+        const j = queue.queue(b.preset);
+        return send(200, { id: j.id });
+      }
+      if (admin && path === '/api/cancel') {
+        queue.cancel(b.id);
+        return send(200, { ok: true });
+      }
+      if (admin && path === '/api/check') {
+        check();
+        return send(200, { ok: true });
+      }
+      if (admin && path === '/api/invite' && ['worker', 'member'].includes(b.role)) {
+        for (const [k, v] of access) if (v.until < Date.now()) access.delete(k);
+        if (access.size > 100) return send(429, { error: 'Invite limit reached' });
+        const key = randomBytes(32).toString('hex');
+        access.set(hash(key), { role: b.role, until: Date.now() + 86400000 });
+        return send(200, { key });
+      }
+      if (admin && path === '/api/revoke') {
+        for (const [k, v] of access) if (v.until) access.delete(k);
+        return send(200, { ok: true });
+      }
+      send(403, { error: 'Access denied' });
+    } catch (e) {
+      send(e.status || 400, { error: e.status ? e.message : 'Invalid request' });
+    }
+  });
+  server.on('listening', check);
+  server.on('close', () => clearInterval(timer));
+  return server;
+}
+const hashMap = createHash('sha256')
+  .update(
+    readFileSync(new URL('public/index.html', import.meta.url), 'utf8')
+      .split('<script type="importmap">')[1]
+      .split('</script>')[0],
+  )
+  .digest('base64');
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  office().listen(Number(process.env.PORT) || 8787, process.env.RENDER ? '0.0.0.0' : '127.0.0.1');

@@ -1,0 +1,261 @@
+[
+  {
+    "id": "ids-test",
+    "title": "Cell & gene integrity",
+    "station": "ids",
+    "description": "Offline Node tests for ABCA-1 and ABCA-2 cell streams, ID mappings and expression files.",
+    "network": false
+  },
+  {
+    "id": "ids-local-1",
+    "title": "ABCA-1 · source audit",
+    "station": "ids",
+    "description": "Rebuild local prototype blocks and verify IDs, coordinates, regions, labels and packaged RNA against Allen CSVs and H5AD.",
+    "network": false
+  },
+  {
+    "id": "ids-local-2",
+    "title": "ABCA-2 · source audit",
+    "station": "ids",
+    "description": "Verify the local main viewer’s cell IDs, coordinates, regions and annotations against cached Allen CSVs.",
+    "network": false
+  },
+  {
+    "id": "ids-coordinates",
+    "title": "ABCA-2 · coordinates",
+    "station": "ids",
+    "description": "Independently match CCF points to the official local CSV and check rounding error.",
+    "network": false
+  },
+  {
+    "id": "ids-picking",
+    "title": "ABCA-2 · click & search",
+    "station": "ids",
+    "description": "Run all local main ID checks including source audit, search, cell picking and expression tests. Requires Chrome.",
+    "network": false
+  },
+  {
+    "id": "ids-live-main",
+    "title": "Main · full ID check",
+    "station": "ids",
+    "description": "Exhaustive ABCA-2 searches, sampled clicks and Allen CSV comparison on the live main viewer. Downloads viewer assets.",
+    "network": true
+  },
+  {
+    "id": "ids-live-prototype",
+    "title": "Prototype · full ID check",
+    "station": "ids",
+    "description": "Exhaustive ABCA-2 searches, sampled clicks and Allen CSV comparison on the live prototype. Downloads viewer assets.",
+    "network": true
+  },
+  {
+    "id": "ids-live-1",
+    "title": "Prototype · ABCA-1 browser",
+    "station": "ids",
+    "description": "Check reference cells and gene values, specimen switching and grids in Chrome. Downloads prototype assets. Sampled IDs only.",
+    "network": true
+  },
+  {
+    "id": "ids-projection",
+    "title": "Gene projection checks",
+    "station": "ids",
+    "description": "Offline tests for the input rules, full panel and four projection algorithms.",
+    "network": false
+  },
+  {
+    "id": "ids-grid-1",
+    "title": "Prototype · ABCA-1 grid",
+    "station": "ids",
+    "description": "Check live streamed grid, 25 µm maps and picking in Chrome. Downloads prototype assets.",
+    "network": true
+  },
+  {
+    "id": "ids-grid-2",
+    "title": "Prototype · ABCA-2 grid",
+    "station": "ids",
+    "description": "Check live streamed grid, 25 µm maps and picking in Chrome. Downloads prototype assets.",
+    "network": true
+  },
+  {
+    "id": "ml-smoke",
+    "title": "KNN quick check",
+    "station": "ml",
+    "description": "Tiny synthetic holdout with known KNN errors. Checks the worker without mouse data or extra packages.",
+    "network": false
+  },
+  {
+    "id": "ml-test",
+    "title": "ML self-test",
+    "station": "ml",
+    "description": "Synthetic data only. Check holdouts, neighbor predictions, target exclusion, graph models and corruption handling.",
+    "network": false
+  },
+  {
+    "id": "ml-panel-test",
+    "title": "Panel self-test",
+    "station": "ml",
+    "description": "Synthetic checks for full-panel KNN, Gaussian kernels, Random Forest and XGBoost. No mouse datasets required.",
+    "network": false
+  },
+  {
+    "id": "ml-random-1",
+    "title": "ABCA-1 · Random holdout",
+    "station": "ml",
+    "description": "Local KNN, inverse distance, Gaussian, region, cell type and adaptive neighborhoods. Random 10% cell holdout. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-random-2",
+    "title": "ABCA-2 · Random holdout",
+    "station": "ml",
+    "description": "Local KNN, inverse distance, Gaussian, region, cell type and adaptive neighborhoods. Random 10% cell holdout. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-block-1",
+    "title": "ABCA-1 · Spatial holdout",
+    "station": "ml",
+    "description": "Local 100 µm blocks, adaptive KNN and adjacent sections within 300 µm. Report coverage and paired errors. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-block-2",
+    "title": "ABCA-2 · Spatial holdout",
+    "station": "ml",
+    "description": "Local 100 µm blocks, adaptive KNN and adjacent sections within 300 µm. Report coverage and paired errors. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-sections-1",
+    "title": "ABCA-1 · Whole sections",
+    "station": "ml",
+    "description": "Hold out each local section, predicting it from adjacent sections only. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-sections-2",
+    "title": "ABCA-2 · Whole sections",
+    "station": "ml",
+    "description": "Hold out each local section, predicting it from adjacent sections only. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-labels-1",
+    "title": "ABCA-1 · Label leakage",
+    "station": "ml",
+    "description": "Audit local transferred cell labels for possible target leakage with whole-section controls. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-labels-2",
+    "title": "ABCA-2 · Label leakage",
+    "station": "ml",
+    "description": "Audit local transferred cell labels for possible target leakage with whole-section controls. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-excluded-1",
+    "title": "ABCA-1 · Target exclusion",
+    "station": "ml",
+    "description": "Reclassify with the target gene excluded from 1,122 local H5AD features. Requires the full source matrix. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-excluded-2",
+    "title": "ABCA-2 · Target exclusion",
+    "station": "ml",
+    "description": "Reclassify with the target gene excluded from 1,122 local H5AD features. Requires the full source matrix. Uses packaged gene targets.",
+    "network": false
+  },
+  {
+    "id": "ml-live-1",
+    "title": "ABCA-1 · Live KNN baseline",
+    "station": "ml",
+    "description": "Check deployed prototype assets and run random holdout baselines. Downloads blocks and RNA files. Uses packaged gene targets.",
+    "network": true
+  },
+  {
+    "id": "ml-live-2",
+    "title": "ABCA-2 · Live KNN baseline",
+    "station": "ml",
+    "description": "Check deployed prototype assets and run random holdout baselines. Downloads blocks and RNA files. Uses packaged gene targets.",
+    "network": true
+  },
+  {
+    "id": "ml-live-main",
+    "title": "Main · live KNN sample",
+    "station": "ml",
+    "description": "Check live ABCA-2 files and benchmark Met and Slc17a7. Downloads main viewer assets.",
+    "network": true
+  },
+  {
+    "id": "ml-transfer",
+    "title": "Cross-specimen KNN",
+    "station": "ml",
+    "description": "Target-excluded prediction in both directions, ABCA-1 ↔ ABCA-2. Packaged targets, both local matrices required.",
+    "network": false
+  },
+  {
+    "id": "ml-hybrid",
+    "title": "Hybrid transfer",
+    "station": "ml",
+    "description": "Blend section-trained predictions in both directions, ABCA-1 ↔ ABCA-2. Packaged targets, both local matrices required.",
+    "network": false
+  },
+  {
+    "id": "ml-graph",
+    "title": "Graph diffusion",
+    "station": "ml",
+    "description": "Compare learned graph filtering with hybrid predictions in both directions, ABCA-1 ↔ ABCA-2. Packaged targets, both local matrices required.",
+    "network": false
+  },
+  {
+    "id": "ml-sage",
+    "title": "GraphSAGE",
+    "station": "ml",
+    "description": "Compare GraphSAGE with diffusion and hybrid predictions in both directions, ABCA-1 ↔ ABCA-2. Packaged targets, both local matrices required.",
+    "network": false
+  },
+  {
+    "id": "ml-gat",
+    "title": "Graph attention",
+    "station": "ml",
+    "description": "Compare GAT, GraphSAGE, diffusion and hybrid predictions in both directions, ABCA-1 ↔ ABCA-2. Packaged targets, both local matrices required.",
+    "network": false
+  },
+  {
+    "id": "ml-seeds",
+    "title": "Five-seed comparison",
+    "station": "ml",
+    "description": "Pair GraphSAGE and GAT over five training seeds in both directions, ABCA-1 ↔ ABCA-2. Packaged targets, both local matrices required.",
+    "network": false
+  },
+  {
+    "id": "ml-hurdle",
+    "title": "Two-stage model",
+    "station": "ml",
+    "description": "Compare detection and magnitude modeling with GAT and GraphSAGE over five seeds in both directions, ABCA-1 ↔ ABCA-2. Packaged targets, both local matrices required.",
+    "network": false
+  },
+  {
+    "id": "ml-knn",
+    "title": "1,122 genes · six KNN models",
+    "station": "ml",
+    "description": "Both mice, blocked validation. Compare standard, distance, region, cell-type, adaptive and cross-section KNN. Requires both local matrices.",
+    "network": false
+  },
+  {
+    "id": "ml-trees",
+    "title": "1,122 genes · tree models",
+    "station": "ml",
+    "description": "Both mice, Random Forest and XGBoost with the latest completed local two-mouse KNN run. Requires both matrices.",
+    "network": false
+  },
+  {
+    "id": "ml-gaussian",
+    "title": "1,122 genes · Gaussian kernels",
+    "station": "ml",
+    "description": "Both mice, 3D Gaussian kernels with and without class weighting. Select among 10, 25 and 50 µm on an inner split. Requires both local matrices.",
+    "network": false
+  }
+]

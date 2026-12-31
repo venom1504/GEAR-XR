@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GEAR-XR · Research office</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/lib/three.module.js",
+          "three/addons/controls/OrbitControls.js": "/lib/OrbitControls.js"
+        }
+      }
+    </script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          width="33"
+          height="35"
+          viewBox="0 0 34 36"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M2 10 17 2 32 10 17 18 2 10v16l15 8 15-8V10M17 18v16M2 18l15 8 15-8" /></svg
+        >GEAR<span>XR</span>
+      </div>
+      <div class="slash">/</div>
+      <strong>Research office</strong>
+      <div class="grow"></div>
+      <small id="sync">Connecting</small><button class="primary" id="connect">Connect</button>
+    </header>
+    <main>
+      <nav aria-label="Workstations"></nav>
+      <div id="stage">
+        <div id="scene"></div>
+        <div class="top">
+          <div>
+            <div class="tiny">MOUSE ATLAS &nbsp; / &nbsp; 01</div>
+            <h1>Operations floor</h1>
+          </div>
+          <button id="reset" title="Reset camera">↺ &nbsp; Reset</button>
+        </div>
+        <div class="bottom">
+          <div id="counts"></div>
+          <small>Drag to orbit &nbsp; · &nbsp; Scroll to zoom</small>
+        </div>
+      </div>
+      <aside><div id="panel"></div></aside>
+    </main>
+    <footer>
+      <span id="activity" role="status"></span
+      ><a
+        href="https://github.com/venom1504/GEAR-XR/tree/gear-office/office"
+        target="_blank"
+        rel="noopener"
+        >Source ↗</a
+      >
+    </footer>
+    <dialog id="modal">
+      <button class="close" aria-label="Close">×</button>
+      <h2>Connect to the office</h2>
+      <form id="login">
+        <label
+          >Display name<input id="name" required maxlength="40" autocomplete="nickname" /></label
+        ><label
+          >Office access key<input id="key" required type="password" autocomplete="off"
+        /></label>
+        <p>
+          Use a team invite or the owner key. Joining shows your name to the team. Compute sharing
+          requires a separate worker.
+        </p>
+        <button class="primary">Join office</button>
+        <p id="loginError" role="alert"></p>
+      </form>
+    </dialog>
+  </body>
+</html>
