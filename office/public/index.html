@@ -57,6 +57,25 @@
     <main>
       <div id="stage">
         <div id="network"></div>
+        <section class="rail" aria-label="Office views">
+          <div class="railTitle">Arrangement</div>
+          <div id="forms">
+            <button data-form="0" aria-pressed="true">Brain</button>
+            <button data-form="1">Clusters</button>
+            <button data-form="2">Grid</button>
+            <button data-form="3">Network</button>
+          </div>
+          <label class="density"
+            >Density <input type="range" id="density" min="20" max="100" value="90"
+          /></label>
+          <div class="railTitle">Project</div>
+          <button data-do="ml">ML validation <small id="mlCount"></small></button>
+          <button data-do="ids">Cell ID checks <small id="idsCount"></small></button>
+          <button data-do="release">GitHub <small id="gitCount"></small></button>
+          <div class="railTitle">Discord bots</div>
+          <button data-do="statusBot">Site status <i></i></button>
+          <button data-do="updatesBot">Code updates <i></i></button>
+        </section>
         <div class="bottom">
           <button id="status" data-do="home" title="Bot runs and GitHub updates">
             <span id="sync">Connecting</span><span id="counts"></span>

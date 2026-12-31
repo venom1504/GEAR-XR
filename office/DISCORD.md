@@ -52,3 +52,9 @@ Webhooks do not read Discord messages or accept commands. Start and cancel jobs 
 node --test office/monitor.test.mjs
 python3 -B office/test_setup_discord.py
 ```
+
+## Show the Mac monitors in the Office
+
+The two Discord panels show the local monitor processes, the latest local state change and the time the Office heard from the host. State changes may include retries. The code monitor saves its state after each new GitHub or release revision. Neither panel reads Discord messages or guarantees delivery. Public visitors can see the two process flags and timestamps. The Office does not receive channel IDs, webhook URLs or Render credentials through this connection.
+
+On the monitor host, run `node discord-report.mjs /path/to/gear-office --watch` from this directory. The host folder contains the existing `private/sync.pem` signing key and the monitors' `discord-status` directory. The companion checks the local .status and .updates-lock files and signs a status report every 30 seconds. It uses the existing Office public key with separate challenges for bot reports. The display goes stale after 100 seconds without a signed report. Closing the companion stops reporting and leaves both bots alone.

@@ -1,7 +1,9 @@
-import { knowledgeMap } from './network.js';
+import { cortex } from './cortex.js';
 import { mountJournal } from './journal.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
+  statusBot: ['Site status', '#ff9678', 'M2 12h5l3-7 4 14 3-7h5'],
+  updatesBot: ['Code updates', '#ff9678', 'M8 6l-6 6 6 6m8-12 6 6-6 6'],
   home: ['Activity', '#71e3ff', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   brain: [
     'Search records',
@@ -57,8 +59,9 @@ const id = crypto.randomUUID();
 const inspector = $('#inspector');
 let mapVersion = '',
   mapSeq = 0;
-const network = knowledgeMap($('#network'), (topic, item) => {
+const network = cortex($('#network'), (topic, item) => {
   if (!topic) return go('brain');
+  if (topic.id.endsWith('Bot')) return go(topic.id);
   if (view === 'journal') closePanel();
   inspector.hidden = true;
   searchSeq++;
@@ -332,6 +335,35 @@ function render() {
     return;
   }
   let html = '';
+  if (view === 'statusBot' || view === 'updatesBot') {
+    const status = view === 'statusBot',
+      key = status ? 'status' : 'updates';
+    const info = online && st.bots?.[key];
+    html =
+      '<small>DISCORD  /  ' +
+      (status ? '#site-status' : '#code-updates') +
+      '</small><h2>' +
+      stations[view][0] +
+      '</h2>' +
+      pill(!info ? 'No recent report' : info.running ? 'Process running' : 'Process stopped') +
+      '<p>' +
+      (status
+        ? 'Checks both websites every minute and reports outages, recovery and deployment changes.'
+        : 'Checks GitHub and Render every five minutes. Separates new commits from live releases and credits authors.') +
+      '</p>' +
+      (info
+        ? '<p>Last Office report · ' +
+          time(st.bots.at) +
+          '<br>Last local state change · ' +
+          (info.changed ? time(info.changed) : 'None') +
+          '</p>'
+        : '<p>Waiting for the Office Bot Link on the host Mac.</p>') +
+      '<p>Process status alone cannot confirm Discord delivery.</p>' +
+      (status
+        ? heading('Website checks') +
+          st.sites.map((s) => '<p>' + link(s.url, s.name) + ' · ' + esc(s.status) + '</p>').join('')
+        : heading('Recent GitHub commits') + changes());
+  }
   if (view === 'home') html = overview();
   if (view === 'release')
     html =
@@ -508,7 +540,22 @@ function reflectActivity() {
     : roles()
       ? st.catalog.length + ' checks · ' + st.changes.length + ' commits'
       : 'Connect for bot activity';
-  network.activity(currentRuns, commitSha);
+  for (const key of ['status', 'updates']) {
+    const dot = document.querySelector('.rail [data-do="' + key + 'Bot"] i');
+    const info = online && st?.bots?.[key];
+    dot.className = info ? (info.running ? 'active' : 'stopped') : '';
+    dot.title = info ? (info.running ? 'Process running' : 'Process stopped') : 'No recent report';
+    dot.parentElement.setAttribute(
+      'aria-label',
+      dot.parentElement.textContent.trim() + ' · ' + dot.title,
+    );
+  }
+  if (st) {
+    for (const k of ['ml', 'ids'])
+      $('#' + k + 'Count').textContent = st.catalog.filter((p) => p.station === k).length;
+    $('#gitCount').textContent = st.changes.length;
+  }
+  network.activity(currentRuns, commitSha, online ? st?.bots : null);
 }
 function stopFeed() {
   feed?.abort();

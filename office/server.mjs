@@ -12,7 +12,7 @@ import { journalStore } from './journal-store.mjs';
 import { createConnector } from './connect.mjs';
 
 const files = new Map(
-  ['index.html', 'style.css', 'app.js', 'network.js', 'journal.js'].map((f) => [
+  ['index.html', 'style.css', 'app.js', 'network.js', 'cortex.js', 'journal.js'].map((f) => [
     '/' + f,
     'public/' + f,
   ]),
@@ -74,6 +74,29 @@ function runningFeed() {
 export function office(env = process.env, fetchImpl = fetch) {
   const journal = createJournal(journalStore(env));
   const sync = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, journal);
+  let bots = null;
+  const relay = createSync(
+    env.GEAR_JOURNAL_PUBLIC_KEY,
+    {
+      merge(data) {
+        const record = { at: Date.now() };
+        for (const name of ['status', 'updates']) {
+          const info = data[name];
+          if (
+            typeof info.running !== 'boolean' ||
+            !Number.isSafeInteger(info.changed) ||
+            info.changed < 0 ||
+            info.changed > record.at + 60000
+          )
+            throw Error('Invalid bot report');
+          record[name] = { running: info.running, changed: info.changed };
+        }
+        bots = record;
+        return { ok: true };
+      },
+    },
+    'discord',
+  );
   const events = [];
   const emit = (e) => {
     events.unshift({ ...e, at: Date.now() });
@@ -150,6 +173,7 @@ export function office(env = process.env, fetchImpl = fetch) {
       }
       if (path === '/healthz') return send(200, { ok: true });
       if (await connector.handle(req, res)) return;
+      if (relay && path === '/api/discord/report') return await relay(req, send);
       if (sync && path === '/api/journal/sync') return await sync(req, send);
       const token = req.headers.authorization?.match(/^Bearer ([\w-]{32,128})$/)?.[1];
       const owner = hash(token || '');
@@ -178,6 +202,7 @@ export function office(env = process.env, fetchImpl = fetch) {
         return send(200, {
           sites,
           changes,
+          bots: bots && Date.now() - bots.at < 100000 ? bots : null,
           commitPulse: monitor.commitPulse,
           role: role || 'visitor',
           catalog,

@@ -3,7 +3,7 @@
 import { createPublicKey, randomBytes, verify } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 const nonce = () => randomBytes(24).toString('base64url');
-export function createSync(publicKey, journal) {
+export function createSync(publicKey, journal, purpose = 'journal') {
   if (!publicKey) return null;
   const key = createPublicKey({
     key: Buffer.from(publicKey, 'base64'),
@@ -38,7 +38,7 @@ export function createSync(publicKey, journal) {
     if (
       !verify(
         null,
-        Buffer.concat([Buffer.from('GEAR-XR journal v1/' + ticket + '/'), payload]),
+        Buffer.concat([Buffer.from('GEAR-XR ' + purpose + ' v1/' + ticket + '/'), payload]),
         key,
         signature,
       )
