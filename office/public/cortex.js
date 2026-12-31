@@ -134,7 +134,12 @@ export function cortex(root, select) {
       },
     );
   const pins = new Map(),
-    directory = document.querySelector('#botNames');
+    directory = document.createElement('div');
+  directory.className = 'botPins';
+  directory.setAttribute('role', 'group');
+  directory.setAttribute('aria-label', 'Individual bots');
+  directory.onscroll = layout;
+  layer.append(directory);
   const names = document.createElement('div'),
     people = new Map();
   names.className = 'memberPins';
@@ -143,10 +148,6 @@ export function cortex(root, select) {
   new ResizeObserver(() => {
     names.style.pointerEvents = names.scrollWidth > names.clientWidth ? 'auto' : 'none';
   }).observe(names);
-  const botTag = document.createElement('div');
-  botTag.className = 'botTag';
-  botTag.hidden = true;
-  layer.append(botTag);
   let audience;
   function syncPeople() {
     for (const [id, b] of people)
@@ -205,7 +206,6 @@ export function cortex(root, select) {
         b.dataset.bot = r.preset || r.id;
         b.dataset.record = r.id;
         b.onclick = () => {
-          if (root.clientWidth <= 600) directory.parentElement.open = false;
           inspect(graph.nodes.get(r.id));
         };
         b.onpointerenter = b.onfocus = () => {
@@ -222,7 +222,7 @@ export function cortex(root, select) {
         : r.participant || r.title.replace(/ connected$/, '') + ' · AI';
       b.title = r.title + ' · ' + r.text;
     });
-    directory.parentElement.hidden = !definitions.length;
+    directory.hidden = !show || !pins.size;
   }
   function inspect(hit) {
     if (!hit) return;
@@ -292,6 +292,82 @@ export function cortex(root, select) {
     tip.hidden = true;
     layout();
   }
+  // Keep named nodes anchored like the source hubs. Pack their actual text
+  // bounds around the network, leaving space for the core and team names.
+  function placeBots(bounds) {
+    if (!show || !pins.size) return;
+    const boxes = [...labels.values(), core, core.firstElementChild];
+
+    const reserved = boxes.map((b) => {
+      const r = b.getBoundingClientRect();
+      return [
+        r.left - bounds.left,
+        r.top - bounds.top,
+        r.right - bounds.left,
+        r.bottom - bounds.top,
+      ];
+    });
+    if (people.size) reserved.push([0, h - names.offsetHeight - h * 0.04, w, h]);
+    const bots = [...directory.children]
+      .map((b) => ({
+        b,
+        node: graph.nodes.get(b.dataset.record),
+        width: b.offsetWidth,
+        height: b.offsetHeight,
+      }))
+      .sort((a, b) => b.width - a.width);
+    function pack(gap) {
+      const used = reserved.slice();
+      for (const bot of bots) {
+        const { node, width, height } = bot;
+        const tx = (w - width) * fraction(node.id + 'left');
+        const ty = (h - height) * fraction(node.id + 'top');
+        let best = Infinity;
+        for (let y = 4; y + height <= h - 4; y += height + gap) {
+          if ((y - ty) ** 2 >= best) continue;
+          const spans = used
+            .filter(([, top, , bottom]) => y + height + gap > top && y < bottom + gap)
+            .sort((a, b) => a[0] - b[0]);
+          let start = 4;
+          for (const [left, , right] of [...spans, [w - 4 + gap]]) {
+            const end = left - gap - width;
+            if (start <= end) {
+              const x = Math.max(start, Math.min(tx, end));
+              const score = (x - tx) ** 2 + (y - ty) ** 2;
+              if (score < best) {
+                best = score;
+                bot.x = x;
+                bot.y = y;
+              }
+            }
+            start = Math.max(start, right + gap);
+          }
+        }
+        if (!Number.isFinite(best)) return false;
+        used.push([bot.x, bot.y, bot.x + width, bot.y + height]);
+      }
+      return true;
+    }
+    const fits = [16, 8, 4, 1].some(pack);
+    directory.classList.toggle('strip', !fits);
+    for (const { b, node, x, y, width, height } of bots) {
+      if (!fits) {
+        const r = b.getBoundingClientRect();
+        node.xp = Math.max(
+          0,
+          Math.min(w, r.left - bounds.left + (b.classList.contains('east') ? 5 : r.width - 5)),
+        );
+        node.yp = r.top - bounds.top + r.height / 2;
+      } else {
+        const east = x + width / 2 > w / 2;
+        b.classList.toggle('east', east);
+        b.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        node.xp = x + (east ? 5 : width - 5);
+        node.yp = y + height / 2;
+      }
+      node.depth = 0;
+    }
+  }
   function layout() {
     w = layer.clientWidth;
     h = layer.clientHeight;
@@ -310,16 +386,7 @@ export function cortex(root, select) {
       j = 0;
     for (const n of graph.nodes.values()) {
       if (n.core) continue;
-      if (n.person) {
-        const rect = people.get(n.id).getBoundingClientRect();
-        n.xp = show
-          ? Math.max(8, Math.min(w - 8, rect.left - bounds.left + rect.width / 2))
-          : (w * (j + 1)) / (people.size + 1);
-        n.yp = show ? rect.top - bounds.top : h * 0.9;
-        n.depth = 0;
-        j++;
-        continue;
-      }
+      if (n.person) continue;
       if (n.hub) {
         const b = labels.get(n.id),
           px = w * (0.5 + 0.46 * n.x),
@@ -337,6 +404,17 @@ export function cortex(root, select) {
       n.xp = w * (0.5 + tx * zoom);
       n.yp = h * (0.5 + (y * Math.cos(tilt) - tz * Math.sin(tilt)) * zoom);
     }
+    placeBots(bounds);
+    for (const n of graph.people.values()) {
+      const rect = people.get(n.id).getBoundingClientRect();
+      n.xp = show
+        ? Math.max(8, Math.min(w - 8, rect.left - bounds.left + rect.width / 2))
+        : (w * (j + 1)) / (people.size + 1);
+      n.yp = show ? rect.top - bounds.top : h * 0.9;
+      n.depth = 0;
+      j++;
+    }
+
     for (const e of graph.routes.values()) {
       curve(e);
       if (e.a.person) e.a.fork = { xp: e.points[12], yp: e.points[13] };
@@ -394,15 +472,6 @@ export function cortex(root, select) {
       const n = graph.nodes.get(id);
       b.setAttribute('aria-pressed', String(focus === id));
       b.dataset.active = String(!cut && n.links.some((e) => active.has(e.item.id)));
-    }
-    const pin = graph.nodes.get(
-      pins.has(focus) ? focus : [...pins.keys()].find((id) => signals.has(id)),
-    );
-    botTag.hidden = !show || !pin || !!hover?.item;
-    if (!botTag.hidden) {
-      botTag.textContent = pins.get(pin.id).textContent;
-      botTag.style.left = Math.max(6, Math.min(w - botTag.offsetWidth - 6, pin.xp + 9)) + 'px';
-      botTag.style.top = Math.max(4, Math.min(h - 32, pin.yp - 24)) + 'px';
     }
     let moving = false;
     for (const [id, b] of labels) {
@@ -656,6 +725,7 @@ export function cortex(root, select) {
     },
     labels(on) {
       show = on;
+      directory.hidden = !on || !pins.size;
       names.hidden = !on || !people.size;
       for (const b of labels.values()) b.hidden = !show;
       layout();
