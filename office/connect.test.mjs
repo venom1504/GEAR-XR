@@ -261,6 +261,12 @@ test('Registered clients survive restart, explicit note consent, token rotation 
   assert.equal((await call(a, 'add_note', { ...note, author: 'owner' })).error.code, -32602);
   assert.equal((await call(a, 'add_note', note)).result.structuredContent.id, 'b');
   assert.match(entries[1].author, /^Taylor Lee · ChatGPT · /);
+  const long = 'word '.repeat(12000);
+  assert.equal(
+    (await call(a, 'add_note', { ...note, body: long })).result.structuredContent.id,
+    'b',
+  );
+  assert.equal(entries.at(-1).body.length, long.length);
   const refresh = {
     grant_type: 'refresh_token',
     client_id,
@@ -459,4 +465,15 @@ test('a malformed GitHub username can be corrected on the same Claude authorizat
   assert.ok(!html.includes(key));
   const next = html.match(/name="ticket" value="([^"]+)"/)[1];
   assert.equal((await submit(next, '@taylor')).status, 303);
+});
+
+test('stale browser registrations explain recovery without asking for a key', async (t) => {
+  const { get } = await setup(t);
+  const url = '/oauth/authorize?client_id=stale';
+  const response = await get(url, { headers: { accept: 'text/html' } });
+  const html = await response.text();
+  assert.match(html, /invalid_client/);
+  assert.match(html, /automatic registration/);
+  assert.doesNotMatch(html, /name="key"/);
+  assert.equal((await (await get(url)).json()).error, 'invalid_client');
 });

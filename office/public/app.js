@@ -1,6 +1,6 @@
 import { recordLabel } from './network.js';
 import { cortex } from './cortex.js';
-import { mountJournal } from './journal.js';
+import { mountJournal, copySecret } from './journal.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
   statusBot: ['Site status', '#ff9678', 'M2 12h5l3-7 4 14 3-7h5'],
@@ -943,20 +943,11 @@ document.addEventListener('click', async (e) => {
         chat: full,
         name: person,
       });
-      try {
-        await navigator.clipboard.writeText(key);
-      } catch {
-        prompt(
-          'Clipboard unavailable. Copy this key now and share it privately. It cannot be shown again.',
-          key,
-        );
-        await refresh();
-        return;
-      }
-      message(
-        full
-          ? 'Full history key copied. Share privately.'
-          : 'Private ' + act + ' key copied. Send only to your teammate.',
+      await copySecret(
+        key,
+        (full ? 'Full history key' : act === 'worker' ? 'Worker key' : 'Team key') +
+          ' · ' +
+          person.trim(),
       );
     }
     if (act === 'removeKey') {

@@ -117,7 +117,6 @@
             const item = list[i],
               key = signature(item);
             if (seen.has(key)) continue;
-            if (item.text.length > 48000) return stop('Message exceeds 48,000 characters.');
             if (
               /\b[\da-f]{64}\b|(?:gx_|gh[pousr]_|github_pat_|sk-|rnd_|xox[baprs]-)[\w-]{15,}|bearer\s+[\w.\-]{16,}|(?:password|api[_-]?key|client_secret|access_token)\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/[^/\s]+\/api\/(?:v\d+\/)?webhooks\//i.test(
                 item.text,
@@ -125,16 +124,20 @@
             )
               return stop('Possible credential detected. Message skipped.');
             const turn = await digest(m.url + '\n' + key);
-            if (!valid()) return stop();
-            const r = await chrome.runtime.sendMessage({
-              action: 'save',
-              nonce: m.nonce,
-              turn,
-              role: item.role,
-              text: item.text,
-            });
-            if (stopped) return;
-            if (r.error) return stop(r.error);
+            const parts = messageParts(item.text);
+            for (const [i, text] of parts.entries()) {
+              if (!valid()) return stop();
+              const r = await chrome.runtime.sendMessage({
+                action: 'save',
+                nonce: m.nonce,
+                turn,
+                role: item.role,
+                text,
+                ...(parts.length > 1 ? { part: i + 1, total: parts.length } : {}),
+              });
+              if (stopped) return;
+              if (r.error) return stop(r.error);
+            }
             seen.add(key);
             status.textContent = 'GEAR-XR · Sharing · ' + ++count + ' synced';
           }

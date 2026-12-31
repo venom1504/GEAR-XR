@@ -189,12 +189,14 @@ export function createJournal(storage) {
   }
   async function add({ title, body }, author, source = 'Team note', importing = false, chatId) {
     title = check(title, 120);
-    body = check(body, chatId ? 48000 : importing ? 500000 : 12000);
+    const original = body;
+    body = check(body, chatId ? 48000 : importing || source === 'AI handoff' ? 500000 : 12000);
     const at = Date.now();
+    if (chatId) body = original.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
     const prefix = importing
       ? 'import:' + fingerprint(title + '\n' + body)
       : 'note:' + (chatId || randomUUID());
-    const parts = importing || chatId ? splitText(body) : [body];
+    const parts = importing || chatId || source === 'AI handoff' ? splitText(body) : [body];
     const rows = parts.map((str, i) => ({
       id: prefix + ':' + i,
       at,

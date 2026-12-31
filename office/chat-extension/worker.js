@@ -78,7 +78,14 @@ async function handle(m, sender) {
     return {};
   }
   if (m.action !== 'save') throw Error('Unknown action');
-  return upload(s.key, { nonce: s.nonce, turn: m.turn, role: m.role, text: m.text });
+  return upload(s.key, {
+    nonce: s.nonce,
+    turn: m.turn,
+    role: m.role,
+    text: m.text,
+    part: m.part,
+    total: m.total,
+  });
 }
 chrome.runtime.onMessage.addListener((m, s, reply) => {
   handle(m, s).then(reply, (e) => reply({ error: e.message }));

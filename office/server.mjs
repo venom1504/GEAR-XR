@@ -290,18 +290,26 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
           typeof body.text !== 'string'
         )
           return send(400, { error: 'Invalid message' });
-        if (grant.remaining <= 0)
-          return send(429, { error: 'Chat limit reached. Start a new session.' });
-        grant.remaining--;
+        let suffix = '';
+        if (body.part !== undefined || body.total !== undefined) {
+          if (
+            !Number.isSafeInteger(body.part) ||
+            !Number.isSafeInteger(body.total) ||
+            body.part < 1 ||
+            body.part > body.total
+          )
+            return send(400, { error: 'Invalid message part' });
+          suffix = ' · Part ' + body.part + '/' + body.total;
+        }
         const saved = await journal.add(
           {
-            title: grant.provider + ' · ' + body.role + ' · ' + grant.nonce.slice(0, 6),
+            title: grant.provider + ' · ' + body.role + ' · ' + grant.nonce.slice(0, 6) + suffix,
             body: body.text,
           },
           grant.author,
           'Shared chat',
           false,
-          hash(grant.owner + grant.provider + body.turn + body.text),
+          hash(grant.owner + grant.provider + body.turn + suffix + body.text),
         );
         return send(200, { id: saved.id });
       }
@@ -420,7 +428,6 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         uploads.set(hash(code), {
           owner,
           author,
-          remaining: 1000,
           until: Math.min(credential.until || Infinity, Date.now() + 86400000),
         });
         return send(200, { code });

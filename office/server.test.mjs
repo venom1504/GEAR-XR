@@ -240,6 +240,11 @@ test('Journal upload grants are write only, scoped to one pairing, deduplicated 
   assert.equal(saved.length, 1);
   assert.equal(saved[0].author, 'Example');
   assert.equal(saved[0].body, entry.text);
+  await save({ ...entry, part: 3, total: 2 }, 400);
+  const chunk = { ...entry, part: 1, total: 2 };
+  const first = await save(chunk);
+  assert.deepEqual(first, await save(chunk));
+  assert.notEqual(first.id, (await save({ ...chunk, part: 2 })).id);
   await send('journal/pair', key, { deviceId, stop: true });
   await save(entry, 401);
 });
