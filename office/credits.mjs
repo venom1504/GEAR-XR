@@ -19,12 +19,12 @@ export function creditIndex(profiles) {
   }
   return (row) => {
     const push = row.source === 'GitHub push';
-    const handle = row.login || row.author;
+    const handle = row.login && row.login !== 'noreply' ? row.login : row.author;
     const key = normalize(handle);
     const person = names.has(key) ? names.get(key) : aliases.get(key);
     return {
       ...row,
-      credit: person || handle || row.author,
+      credit: person || row.author || handle,
       linkedCredit: Boolean(person),
       attribution: push ? 'Pushed by' : 'Authored by',
     };

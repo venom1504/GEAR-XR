@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { office } from './server.mjs';
 import { projectGraph, recordLabel } from './public/network.js';
+import { creditIndex } from './credits.mjs';
 import { projectHistory } from './history.mjs';
 
 const hash = (s) => createHash('sha256').update(s).digest('hex');
@@ -154,4 +155,11 @@ test('late GitHub aliases replace credits on the same records and preserve ambig
   const legacy = history.records({ entries });
   assert.equal(projectGraph(legacy).people.size, 0);
   assert.equal(legacy.find((r) => r.id === entries[0].id).authorized, false);
+});
+
+test('GitHub noreply metadata cannot replace a recorded team author', () => {
+  const row = creditIndex([])({ author: 'NeuroAtlas Team', login: 'noreply' });
+  assert.equal(row.credit, 'NeuroAtlas Team');
+  assert.equal(recordLabel(row), 'Authored by NeuroAtlas Team');
+  assert.equal(row.linkedCredit, false);
 });

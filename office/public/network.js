@@ -188,7 +188,7 @@ export function hitTest(nodes, links, x, y, radius = 5) {
 export function recordLabel(row) {
   const who = row.credit || row.author;
   if (!who) return '';
-  const original = [row.author, row.login]
+  const original = [row.author, row.login === 'noreply' ? undefined : row.login]
     .filter((v, i, a) => v && v !== who && a.indexOf(v) === i)
     .join(' · ');
   return [row.attribution, who].filter(Boolean).join(' ') + (original ? ' · ' + original : '');
