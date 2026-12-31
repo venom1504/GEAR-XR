@@ -1167,3 +1167,96 @@ header {
   display: block;
   padding: 0 12px;
 }
+#network .mapLayer {
+  bottom: 48px;
+}
+.mapLayer .memoryCore {
+  top: 50%;
+}
+.pointTip {
+  white-space: pre-line;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-width: min(92%, 355px);
+  padding: 10px 14px;
+  color: #ffe1cd;
+  background: #150b09fa;
+  box-shadow: 0 4px 24px #000b;
+}
+.pointTip::first-line {
+  font-weight: 700;
+  color: #fff;
+}
+.historyBar {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(94%, 760px);
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  color: #ddbaa4;
+}
+.historyBar input {
+  flex: 1;
+  accent-color: #ff8557;
+  min-width: 60px;
+  padding: 0;
+  cursor: pointer;
+}
+.historyBar button {
+  color: #ffbc94;
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid #653a2a;
+}
+.historyBar button:disabled {
+  border-color: transparent;
+  opacity: 1;
+  color: #ebba99;
+}
+@container (max-width:680px) {
+  .historyBar {
+    font-size: 10px;
+    gap: 5px;
+  }
+  .historyBar output {
+    max-width: 46%;
+  }
+  .constellation {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .constellation span {
+    padding-left: 3px;
+  }
+}
+#panel .trace {
+  display: block;
+  width: 100%;
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid #492519;
+  background: none;
+  color: #ffb894;
+}
+#panel .trace:hover {
+  color: #fff;
+  background: #301407;
+}
+#panel .trace::after {
+  content: ' →';
+}
+#panel details {
+  margin-top: 13px;
+}
+#panel summary {
+  cursor: pointer;
+  padding-bottom: 9px;
+}

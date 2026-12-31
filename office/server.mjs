@@ -1,3 +1,4 @@
+import { projectHistory } from './history.mjs';
 import { createRooms } from './rooms.mjs';
 import { createSync } from './sync.mjs';
 import { createServer } from 'node:http';
@@ -92,8 +93,10 @@ function runningFeed() {
 }
 
 export function office(env = process.env, fetchImpl = fetch) {
+  const timeline = projectHistory(fetchImpl);
   const rooms = createRooms();
   const journal = createJournal(journalStore(env));
+  const reports = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, { merge: journal.reports }, 'reports');
   const sync = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, journal);
   let bots = null;
   const relay = createSync(
@@ -159,6 +162,8 @@ export function office(env = process.env, fetchImpl = fetch) {
         return null;
       return { ...cred, owner: hash(key), chat: cred.role === 'admin' || cred.chat === true };
     },
+    connected: (client) =>
+      journal.event('AI connection', client + ' connected', 'AI connector authorized.'),
     relay: rooms.relay,
     read: journal.read,
     append: (note, author) => journal.add(note, author, 'AI handoff'),
@@ -170,6 +175,7 @@ export function office(env = process.env, fetchImpl = fetch) {
       monitor
         .check()
         .then(() => {
+          void timeline.refresh(monitor.changes);
           if (monitor.githubAvailable) {
             journal.changes(monitor.changes);
             void mirror(monitor.changes);
@@ -216,6 +222,7 @@ export function office(env = process.env, fetchImpl = fetch) {
       if (path === '/healthz') return send(200, { ok: true });
       if (await connector.handle(req, res)) return;
       if (relay && path === '/api/discord/report') return await relay(req, send);
+      if (reports && path === '/api/reports') return await reports(req, send);
       if (sync && path === '/api/journal/sync') return await sync(req, send);
       const token = req.headers.authorization?.match(/^Bearer ([\w-]{32,128})$/)?.[1];
       const owner = hash(token || '');
@@ -247,6 +254,7 @@ export function office(env = process.env, fetchImpl = fetch) {
           bots: bots && Date.now() - bots.at < 100000 ? bots : null,
           connection:
             req.headers['x-office-visible'] === '1' ? connector.takeConnection(req) : undefined,
+          historyRevision: timeline.revision,
           commitPulse: monitor.commitPulse,
           role: role || 'visitor',
           catalog,
@@ -260,6 +268,19 @@ export function office(env = process.env, fetchImpl = fetch) {
               }
             : {}),
         });
+      }
+      if (req.method === 'GET' && path === '/api/connections') {
+        const entries = member ? await journal.activityRows() : [];
+        if (member && !allowed()) return send(401, { error: 'Access expired.' });
+        return send(
+          200,
+          timeline.records({
+            sites,
+            bots: bots && Date.now() - bots.at < 100000 ? bots : null,
+            entries,
+            jobs: member ? queue.view().jobs : [],
+          }),
+        );
       }
       if (req.method === 'GET' && (path === '/api/network' || path === '/api/search')) {
         const jobs = member ? queue.view().jobs : [];

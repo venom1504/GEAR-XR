@@ -553,6 +553,7 @@ export function createConnector(options) {
       codes.delete(key);
       if (grants.size >= 128) reject('temporarily_unavailable', 429);
       const id = random().slice(0, 18);
+      options.connected?.(client.label);
       return issue(res, {
         id,
         client: client.label,

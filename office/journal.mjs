@@ -351,7 +351,44 @@ export function createJournal(storage) {
       entries: all ? selected : selected.slice(start, start + bounds(limit, 1, 50, 20)),
     };
   }
+  async function activityRows() {
+    if (!initialized) await locked(load);
+    return [...records.values()].filter(
+      (r) => !r.restricted && /^(run:|project:|git:[a-f0-9]{40}$)/.test(r.id),
+    );
+  }
+  // Signed local test summaries enter the same encrypted backup as Office jobs.
+  async function reports(batch) {
+    if (!Array.isArray(batch) || batch.length > 500) throw error(400, 'Invalid run list');
+    const rows = batch.map(({ source, title, body, at }) => {
+      if (
+        !['Local ML report', 'Local viewer test', 'Code updates', 'Render deployment'].includes(
+          source,
+        ) ||
+        !Number.isSafeInteger(at) ||
+        at < 0 ||
+        at > Date.now() + 60000
+      )
+        throw error(400, 'Invalid report');
+      const row = {
+        at,
+        source,
+        title: check(title, 180),
+        body: check(body, 2000),
+        author: 'Local archive',
+      };
+      return { ...row, id: 'run:archive:' + fingerprint(JSON.stringify(row)) };
+    });
+    const saved = await locked(() => commit([...new Map(rows.map((r) => [r.id, r])).values()]));
+    return {
+      added: saved.length,
+      stored: rows.length,
+      awaitingBackup: rows.filter((row) => unsynced.has(row.id)).length,
+    };
+  }
   return {
+    reports,
+    activityRows,
     code,
     hasCode,
     version,

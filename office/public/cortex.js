@@ -1,387 +1,468 @@
-import { knowledgeMap } from './network.js';
-const { sin, cos, abs, min, max, sqrt, pow, hypot } = Math,
-  tau = 2 * Math.PI;
-const clamp = (x, a, b) => max(a, min(b, x));
-const groups = [
-  ['ml', 'ML bots', -0.62, -0.42],
-  ['ids', 'Cell ID bots', 0.6, -0.49],
-  ['release', 'GitHub', 0.07, -0.15],
-  ['statusBot', 'Site status', -0.54, 0.23],
-  ['updatesBot', 'Code updates', 0.48, 0.28],
-];
-function seedCloud() {
-  let seed = 631;
-  const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const points = [];
-  function add(x, y, z, light, part) {
-    const g = part ?? (x < -0.23 ? 0 : x > 0.23 ? 1 : y < 0 ? 2 : x < 0 ? 3 : 4);
-    const a = rand() * tau,
-      u = rand() * 2 - 1,
-      r = Math.cbrt(rand()) * (g === 2 ? 0.3 : 0.24),
-      b = r * sqrt(1 - u * u);
-    const [, , gx, gy] = groups[g];
-    const side = rand() < 0.5 ? -1 : 1;
-    const gridX = ((points.length % 61) / 60 - 0.5) * 1.65;
-    const gridY = ((Math.floor(points.length / 61) % 45) / 44 - 0.5) * 1.24;
-    points.push({
-      g,
-      light,
-      visible: rand(),
-      coords: [
-        [x, y, z],
-        [gx + b * cos(a), gy + r * u, b * sin(a)],
-        [gridX, gridY - 0.06, side * rand() * 0.45],
-      ],
-    });
-  }
-  // Two folded hemispheres. Valley depth and particle brightness share the same field.
-  for (let i = 0; i < 35500; i++) {
-    const t = tau * rand(),
-      v = rand() * 2 - 1,
-      k = sqrt(1 - v * v),
-      s = rand() < 0.5 ? -1 : 1;
-    let x = k * cos(t),
-      y = v,
-      z = abs(k * sin(t));
-    const ridge = abs(
-      sin(8 * x + 3 * sin(3 * y + 1.6 * z) + 2 * cos(6 * z)) +
-        0.56 * cos(14 * y + 3 * sin(5 * x)) +
-        0.24 * sin(19 * z - 4 * y),
-    );
-    const groove = Math.exp(-ridge * ridge * 8);
-    const depth =
-      1 - 0.15 * groove + 0.028 * sin(12 * x + 5 * z) * cos(9 * y) - 0.045 * pow(rand(), 6);
-    const fissure =
-      0.13 * Math.exp(-pow((y - 0.22 + 0.26 * x) * 10, 2)) * max(0, x + 0.45) * abs(z);
-    add(
-      0.97 * x * depth - 0.035 * y,
-      0.61 * y * depth -
-        0.28 -
-        0.055 * x +
-        0.06 * x * x -
-        max(y, 0) * (0.18 * max(x, 0) + 0.16 * Math.exp(-((x + 0.48) ** 2) * 38)),
-      s * (0.016 + 0.64 * pow(abs(z), 0.75) * depth - fissure),
-      (0.21 + rand() ** 2) * (1.04 - groove) * (1 - 0.21 * y),
-      x < -0.29 ? 0 : x > 0.29 ? 1 : 2,
-    );
-  }
-  for (let i = 0; i < 5500; i++) {
-    const a = tau * rand(),
-      v = 2 * rand() - 1,
-      r = sqrt(1 - v * v) * (0.94 + 0.06 * cos(50 * v));
-    add(0.42 + 0.375 * r * cos(a), 0.261 + 0.226 * v, 0.43 * r * sin(a), rand() * 0.92, 4);
-  }
-  // Tapering brainstem and branching fibres.
-  for (let j = 0; j < 145; j++) {
-    const a = rand() * tau,
-      reach = 0.45 + rand() * 0.78,
-      side = rand() < 0.5 ? -1 : 1;
-    for (let i = 0; i < 66; i++) {
-      const u = (i / 66) * reach,
-        branch = max(0, u - 0.51);
-      const r = 0.035 + 0.088 * (1 - min(1, u)) + 0.009 * sin(28 * u);
-      add(
-        0.025 +
-          0.12 * sin(3 * u) +
-          r * cos(a + u * 2) +
-          branch * side * (1.3 + 0.7 * sin(a)) +
-          0.007 * rand(),
-        0.07 + u * 1.24 - branch * 0.49 + branch * 0.28 * cos(a * 3),
-        0.05 + r * sin(a + u * 2) + branch * cos(a) * 0.7,
-        rand() ** 2 * 1.04 * (1 - u * 0.48),
-        side < 0 ? 3 : 4,
-      );
-    }
-  }
-  return points;
+import { groups, projectGraph, hitTest } from './network.js';
+
+// Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
+function fraction(id) {
+  let h = 0;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+function position(n, form, index, count) {
+  const [, hx, hy] = groups[n.topic],
+    a = fraction(n.id + 'x') * Math.PI * 2,
+    r = 0.18 + 0.82 * Math.sqrt(fraction(n.id + 'y')),
+    z = fraction(n.id + 'z') - 0.5;
+  let x = Math.cos(a) * r,
+    y = Math.sin(a) * r;
+  if (form === 1) {
+    x = hx * 0.82 + x * 0.29;
+    y = hy * 0.83 + y * 0.29;
+  } else if (form === 2) {
+    const cols = Math.ceil(Math.sqrt(count * 1.65)),
+      rows = Math.ceil(count / cols);
+    x = (((index % cols) + 0.5) / cols - 0.5) * 1.8;
+    y = ((Math.floor(index / cols) + 0.5) / rows - 0.5) * 1.8;
+  } else if (form === 0) {
+    x = x * 0.77 + 0.08 * Math.sign(x);
+    y = y * (0.86 - 0.24 * Math.abs(x)) + 0.1 * Math.abs(x);
+  } else if (n.person) {
+    x = 0.19 * Math.cos(a);
+    y = 0.25 * Math.sin(a);
+  } else if (n.topic === 'release' || n.topic === 'checks') {
+    x = x * 0.87 + hx * 0.13;
+    y = y * 0.83 + hy * 0.15;
+  } else {
+    x = hx * 0.76 + x * 0.38;
+    y = hy * 0.76 + y * 0.37;
+  }
+  return [x, y, z];
+}
+function curve(e) {
+  const { xp: x, yp: y } = e.a,
+    { xp: u, yp: v } = e.b;
+  const k = e.bend,
+    dx = u - x,
+    dy = v - y,
+    p = e.points;
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12,
+      w = t * (1 - t) * k;
+    p[i * 2] = x + t * dx - w * dy;
+    p[i * 2 + 1] = y + t * dy + w * dx;
+  }
+  e.left = Math.min(x, u) - Math.abs((dy * k) / 4);
+  e.right = Math.max(x, u) + Math.abs((dy * k) / 4);
+  e.top = Math.min(y, v) - Math.abs((dx * k) / 4);
+  e.bottom = Math.max(y, v) + Math.abs((dx * k) / 4);
+}
+function stroke(ctx, e, color, width, opacity) {
+  const p = e.points;
+  ctx.beginPath();
+  ctx.moveTo(p[0], p[1]);
+  for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+  ctx.globalAlpha = opacity;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+function light(ctx, x, y, r, color, alpha = 1) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(0.26, color + '65');
+  g.addColorStop(1, color + '00');
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function signal(ctx, e, t) {
+  const f = t * 12,
+    i = Math.min(11, Math.floor(f)),
+    q = f - i,
+    p = e.points;
+  const x = p[2 * i] * (1 - q) + p[2 * i + 2] * q,
+    y = p[2 * i + 1] * (1 - q) + p[2 * i + 3] * q;
+  light(ctx, x, y, 13, '#ff6033');
+  light(ctx, x, y, 4, '#ffffdd');
+}
+const stamp = (at) => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 export function cortex(root, select) {
-  const stage = document.createElement('div'),
-    old = document.createElement('div');
-  stage.className = old.className = 'mapLayer';
-  stage.hidden = true;
-  root.append(stage, old);
-  const legacy = knowledgeMap(old, select);
-  const canvas = document.createElement('canvas');
-  stage.append(canvas);
-  canvas.setAttribute(
-    'aria-label',
-    'Project activity in a stylized brain. Drag to rotate, scroll or pinch to zoom.',
-  );
-  const ctx = canvas.getContext('2d', { alpha: false }),
-    points = seedCloud();
-  let w = 0,
-    h = 0,
-    zoom = 1,
-    yaw = 0.42,
-    tilt = -0.14,
-    layout = 0,
-    previous = 0,
-    start = -2000,
+  root.innerHTML =
+    '<div class="mapLayer"><canvas aria-label="Project connections. Drag to rotate, scroll to zoom, or search records to browse by keyboard."></canvas><button class="memoryCore"><span>Second Brain</span></button><div class="pointTip" hidden></div></div><div class="historyBar"><output></output><input aria-label="Project history" type="range" min="1" value="1" max="1"><button>Latest</button></div>';
+  const layer = root.firstElementChild,
+    canvas = layer.querySelector('canvas'),
+    ctx = canvas.getContext('2d'),
+    tip = layer.querySelector('.pointTip'),
+    core = layer.querySelector('button'),
+    slider = root.querySelector('input'),
+    output = root.querySelector('output'),
+    latest = root.querySelector('.historyBar button');
+  core.onclick = () => select(null);
+  const labels = new Map(),
+    pulses = new Map();
+  let rows = [],
+    visible = [],
+    graph = projectGraph([]),
+    cut = null,
+    form = 3,
+    show = true,
     paused = false,
-    frame = 0,
-    density = 0.9;
-  let topics = [],
-    active = new Set(),
-    last = {},
-    pulse = [0, 0, 0, 0, 0],
-    hits = [],
-    show = true;
-  const pins = groups.map(([id, title], i) => {
-    const btn = document.createElement('button');
-    btn.className = 'pin';
-    btn.textContent = title;
-    btn.onclick = () => select(topics.find((t) => t.id === id) || { id, title, items: [] });
-    stage.append(btn);
-    return btn;
-  });
-  function schedule() {
-    if (!frame && !stage.hidden) frame = requestAnimationFrame(draw);
+    yaw = 0,
+    tilt = 0,
+    scale = 1,
+    w = 0,
+    h = 0,
+    hover = null,
+    selected = '',
+    selectedEdge = '',
+    frame,
+    active = new Set();
+  function inspect(hit) {
+    if (!hit) return;
+    selected = hit.item?.id || hit.id;
+    selectedEdge = hit.reason ? hit.id : '';
+    leave();
+    if (hit.item) {
+      const item = hit.item;
+      select(graph.topics.get(item.topic), { ...item, connection: hit.reason || item.source });
+    } else select(hit);
   }
-  function resize() {
-    w = root.clientWidth;
-    h = root.clientHeight;
-    const ratio = min(devicePixelRatio, 2);
-    canvas.width = w * ratio;
-    canvas.height = h * ratio;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    schedule();
-  }
-  new ResizeObserver(resize).observe(root);
-  const colors = ['#77232e', '#b33539', '#e35645', '#f47b5c', '#ffad82', '#ffdab9', '#fff4da'];
-  function draw(now) {
-    frame = 0;
-    if (stage.hidden || !w || !h) return;
-    const scale = min(w * 0.42, h * 0.44) * zoom,
-      cy = h * (layout === 0 ? 0.475 : 0.535);
-    const a = cos(yaw),
-      b = sin(yaw),
-      c = cos(tilt),
-      d = sin(tilt);
-    const f = paused ? 1 : clamp((now - start) / 950, 0, 1),
-      mix = f * f * (3 - 2 * f);
-    function project(x, y, z, out) {
-      const v = z * a - x * b,
-        depth = v * c + y * d,
-        S = (scale * 3.8) / (3.8 - depth);
-      out.x = w / 2 + S * (a * x + z * b);
-      out.y = cy + S * (y * c - v * d);
-      out.z = depth;
-    }
-    ctx.fillStyle = '#020203';
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'lighter';
-    const hot = pulse.map((p, i) => !paused && (p > now || active.has(i)));
-    if (f < 1 || hot.some(Boolean)) schedule();
-    const anchors = groups.map(([, , x, y], i) => {
-      const q = {};
-      project(x, layout === 0 && i === 3 ? 0.035 : y, layout === 0 ? 0.41 : 0, q);
-      const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, max(1, scale * 0.54));
-      g.addColorStop(0, hot[i] ? '#b643283d' : '#a521161c');
-      g.addColorStop(1, '#50000000');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-      return q;
-    });
-    const unit = clamp(scale / 340, 0.68, 2);
-    for (const p of points) {
-      if (p.visible > density) continue;
-      const A = p.coords[previous],
-        B = p.coords[layout];
-      project(
-        A[0] + (B[0] - A[0]) * mix,
-        A[1] + (B[1] - A[1]) * mix,
-        A[2] + (B[2] - A[2]) * mix,
-        p,
-      );
-      const wave = hot[p.g] ? max(0, cos(p.y / 38 + p.x / 66 - now * 0.004)) ** 9 : 0;
-      const lum = p.light * (0.72 + 0.55 * p.z) + wave * 0.37;
-      const size = (0.68 + lum * 1.16) * unit;
-      ctx.fillStyle = colors[clamp(Math.floor(lum * 6.4), 0, 6)];
-      ctx.globalAlpha = clamp(0.19 + lum * 0.86, 0.05, 1);
-      ctx.fillRect(p.x, p.y, size, size);
-    }
-    ctx.globalAlpha = 1;
-    hits = [];
-    const boxes = [];
-    for (let i = 0; i < 5; i++) {
-      const q = anchors[i],
-        items = topics.find((t) => t.id === groups[i][0])?.items || [];
-      for (let j = 0; j < items.length; j++) {
-        const radius = scale * (0.09 + (0.13 * ((j * 19) % 23)) / 23),
-          theta = j * 2.4 + i;
-        const x = q.x + cos(theta) * radius,
-          y = q.y + sin(theta) * radius;
-        ctx.strokeStyle = '#e884644e';
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.moveTo(q.x, q.y);
-        ctx.lineTo(x, y);
-        ctx.stroke();
-        ctx.fillStyle = '#ffd5af';
-        ctx.beginPath();
-        ctx.arc(x, y, 1.9, 0, tau);
-        ctx.fill();
-        hits.push({ x, y, i, item: items[j] });
+  function rebuild() {
+    const end =
+      cut == null
+        ? rows.length
+        : rows.findLastIndex(
+            (r) => r.at < cut.at || (r.at === cut.at && r.id.localeCompare(cut.id) <= 0),
+          ) + 1;
+    visible = rows.slice(0, end);
+    graph = projectGraph(visible);
+    slider.max = Math.max(1, rows.length);
+    slider.value = Math.max(1, end);
+    slider.disabled = !rows.length;
+    const last = visible.at(-1);
+    output.textContent = last
+      ? (cut ? stamp(last.at) + ' · ' : '') +
+        end +
+        (end === 1 ? ' record · ' : ' records · ') +
+        graph.links.length +
+        ' links'
+      : 'No records';
+    slider.setAttribute(
+      'aria-valuetext',
+      last ? stamp(last.at) + ' · ' + last.title : 'No records',
+    );
+    latest.disabled = !cut;
+    latest.textContent = cut ? 'Latest' : 'Now';
+    for (const [id, label] of labels)
+      if (!graph.topics.has(id)) {
+        label.remove();
+        labels.delete(id);
       }
-      const r = hot[i] ? 22 + 6 * sin(now * 0.006) : 14;
-      const glow = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
-      glow.addColorStop(0, '#fff4cf');
-      glow.addColorStop(0.22, '#ff935cbd');
-      glow.addColorStop(1, '#e0331700');
-      ctx.fillStyle = glow;
-      ctx.fillRect(q.x - r, q.y - r, r * 2, r * 2);
-      const btn = pins[i];
-      btn.hidden = !show || q.x < 0 || q.x > w || q.y < 0 || q.y > h;
-      if (btn.hidden) continue;
-      const half = btn.offsetWidth / 2 + 5,
-        x = clamp(q.x + (i === 2 ? 0 : (i % 2 ? 1 : -1) * min(74, w * 0.07)), half, w - half);
-      let y = clamp(q.y + (i > 2 ? 38 : -36), 18, h - 18);
-      for (
-        let k = 0;
-        k < 6 && boxes.some((v) => abs(v.x - x) < half + v.half && abs(v.y - y) < 31);
-        k++
-      )
-        y += y < h - 50 ? 32 : -96;
-      boxes.push({ x, y, half });
-      btn.style.left = x + 'px';
-      btn.style.top = y + 'px';
-      ctx.strokeStyle = '#ffb39082';
-      ctx.beginPath();
-      ctx.moveTo(q.x, q.y);
-      ctx.lineTo(x, y);
-      ctx.stroke();
+    for (const [id, g] of graph.topics) {
+      if (!labels.has(id)) {
+        const b = document.createElement('button');
+        b.className = 'constellation';
+        b.style.setProperty('--hue', g.color);
+        b.onclick = () => inspect(graph.topics.get(id));
+        layer.append(b);
+        labels.set(id, b);
+      }
+      const b = labels.get(id);
+      b.textContent = g.title;
+      const small = document.createElement('span');
+      small.textContent = g.names?.size ?? g.items.length;
+      b.append(small);
+      b.hidden = !show;
     }
-    ctx.globalCompositeOperation = 'source-over';
+    for (const e of graph.links) {
+      e.bend = (fraction(e.id) - 0.5) * 0.65;
+      e.points = new Float32Array(26);
+    }
+    hover = null;
+    tip.hidden = true;
+    layout();
   }
-  const fingers = new Map();
-  let drag, span;
-  const distance = () => {
-    const [a, b] = [...fingers.values()];
-    return hypot(a.x - b.x, a.y - b.y);
-  };
-  canvas.onpointerdown = (e) => {
-    canvas.setPointerCapture(e.pointerId);
-    fingers.set(e.pointerId, e);
-    drag = { x: e.x, y: e.y, yaw, tilt };
-    if (fingers.size === 2) {
-      span = distance();
-      drag = null;
+  function layout() {
+    w = layer.clientWidth;
+    h = layer.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(2, devicePixelRatio);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
     }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let i = 0;
+    for (const n of graph.nodes.values()) {
+      if (n.hub) {
+        const b = labels.get(n.id),
+          px = w * (0.5 + 0.46 * n.x),
+          py = h * (0.5 + 0.455 * n.y);
+        n.xp = Math.max(b.offsetWidth / 2 + 5, Math.min(w - b.offsetWidth / 2 - 5, px));
+        n.yp = py;
+        b.style.transform = 'translate(' + n.xp + 'px,' + n.yp + 'px) translate(-50%,-50%)';
+        continue;
+      }
+      const [x, y, z] = position(n, form, i++, graph.nodes.size - graph.topics.size);
+      const tx = x * Math.cos(yaw) + z * Math.sin(yaw),
+        tz = z * Math.cos(yaw) - x * Math.sin(yaw);
+      n.depth = y * Math.sin(tilt) + tz * Math.cos(tilt);
+      const zoom = (scale * 0.475) / (1 - n.depth * 0.19);
+      n.xp = w * (0.5 + tx * zoom);
+      n.yp = h * (0.5 + (y * Math.cos(tilt) - tz * Math.sin(tilt)) * zoom);
+    }
+    graph.links.forEach(curve);
+    draw();
+  }
+  function draw() {
+    cancelAnimationFrame(frame);
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+    const now = performance.now(),
+      focus = hover?.item?.id || hover?.id || selected;
+    const edge = hover?.reason ? hover.id : !hover && selectedEdge;
+    const center = Math.min(w, h) * 0.37;
+    light(ctx, w / 2, h / 2, center, '#ff2a09', 0.18);
+    let moving = false;
+    for (const [id, b] of labels) {
+      b.setAttribute('aria-pressed', String(id === focus));
+      b.dataset.active = String(!cut && graph.topics.get(id).items.some((r) => active.has(r.id)));
+    }
+    for (const e of graph.links) {
+      const match = edge
+        ? e.id === edge
+        : e.a.id === focus ||
+          e.b.id === focus ||
+          e.a.topic === focus ||
+          (focus === 'people' && e.b.person);
+      const color = groups[e.a.topic][3];
+      const alpha = e.b.hub ? 0.12 : e.b.person ? 0.23 : 0.31;
+      stroke(
+        ctx,
+        e,
+        match ? '#ffcf8e' : color,
+        match ? 1.9 : 0.77,
+        match ? 0.98 : focus ? alpha * 0.27 : alpha,
+      );
+      if (!paused && !cut && (active.has(e.item.id) || pulses.get(e.item.id) > now)) {
+        signal(ctx, e, (now / 1800 + e.bend + 1) % 1);
+        moving = true;
+      }
+    }
+    for (const n of graph.nodes.values()) {
+      const match = n.id === focus || n.id === hover?.b?.id;
+      const color = groups[n.topic || n.id][3],
+        r = match ? 5 : n.hub || n.person ? 3.8 : 1.65 + n.depth;
+      light(ctx, n.xp, n.yp, r * 6, color, match ? 1 : 0.46);
+      ctx.fillStyle = match
+        ? '#ffffff'
+        : n.item?.status === 'failure'
+          ? '#ff1948'
+          : n.person
+            ? '#ffffc7'
+            : color;
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(n.xp, n.yp, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const [r, c] of [
+      [85, '#f52f08'],
+      [46, '#ff6416'],
+      [31, '#ffb847'],
+      [23, '#fffcd5'],
+    ])
+      light(ctx, w / 2, h / 2, r, c);
+    if (moving) frame = requestAnimationFrame(draw);
+  }
+  function leave() {
+    tip.hidden = true;
+    hover = null;
+    draw();
+  }
+  function point(e) {
+    const rect = canvas.getBoundingClientRect(),
+      x = e.clientX - rect.left,
+      y = e.clientY - rect.top;
+    return {
+      x,
+      y,
+      hit: hitTest(graph.nodes.values(), graph.links, x, y, e.pointerType === 'touch' ? 10 : 5),
+    };
+  }
+  const pointers = new Map();
+  let dragged = false;
+  const gap = () => {
+    const [a, b] = pointers.values();
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const zoom = (f) => (scale = Math.max(0.55, Math.min(4, scale * f)));
+  canvas.onpointerdown = (e) => {
+    if (!pointers.size) dragged = false;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove = (e) => {
-    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
-    if (fingers.size === 2) {
-      let dist = distance();
-      zoom = clamp((zoom * dist) / max(1, span), 0.4, 4);
-      span = dist;
-      schedule();
-    } else if (drag) {
-      yaw = drag.yaw + (e.x - drag.x) * 0.007;
-      tilt = clamp(drag.tilt - (e.y - drag.y) * 0.007, -1.55, 1.55);
-      schedule();
-    } else {
-      const hit = hits.find((p) => hypot(p.x - e.offsetX, p.y - e.offsetY) < 7);
-      canvas.title = hit?.item.title || '';
-      canvas.style.cursor = hit ? 'pointer' : 'grab';
+    const p = pointers.get(e.pointerId);
+    if (p) {
+      const dx = e.clientX - p.x,
+        dy = e.clientY - p.y;
+      if (!dragged && Math.hypot(dx, dy) < 4) return;
+      dragged = true;
+      tip.hidden = true;
+      hover = null;
+      const dist = pointers.size > 1 ? gap() : 0;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      if (dist) zoom(gap() / dist);
+      else {
+        yaw += dx * 0.007;
+        tilt += dy * 0.007;
+      }
+      layout();
+      return;
+    }
+    const { x, y, hit } = point(e);
+    canvas.style.cursor = hit ? 'pointer' : 'grab';
+    if (hit !== hover) {
+      hover = hit;
+      draw();
+    }
+    tip.hidden = !hit;
+    if (hit) {
+      const r = hit.item;
+      tip.textContent = r
+        ? [
+            r.title,
+            hit.reason || groups[r.topic][0] + ' · ' + r.source,
+            [r.author, stamp(r.at)].filter(Boolean).join(' · '),
+          ].join('\n')
+        : hit.title + ' · ' + hit.items.length + ' records';
+      tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth - 4, x + 14)) + 'px';
+      tip.style.top =
+        Math.max(0, y + tip.offsetHeight + 18 < h ? y + 14 : y - tip.offsetHeight - 14) + 'px';
     }
   };
-  canvas.onpointerup = canvas.onpointercancel = (e) => {
-    if (e.type === 'pointerup' && drag && hypot(e.x - drag.x, e.y - drag.y) < 5) {
-      const hit = hits.find((p) => hypot(p.x - e.offsetX, p.y - e.offsetY) < 7);
-      if (hit)
-        select(
-          topics.find((t) => t.id === groups[hit.i][0]),
-          hit.item,
-        );
-    }
-    fingers.delete(e.pointerId);
-    drag = null;
+  canvas.onpointerup = (e) => {
+    pointers.delete(e.pointerId);
+    if (!dragged) inspect(point(e).hit);
   };
-  canvas.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      zoom = clamp(zoom * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * 0.0015), 0.4, 4);
-      schedule();
-    },
-    { passive: false },
-  );
-  const choices = document.querySelectorAll('[data-form]');
-  function reset() {
-    zoom = 1;
-    yaw = layout === 0 ? 0.42 : 0;
-    tilt = layout === 0 ? -0.14 : 0;
-    schedule();
-  }
-  choices.forEach(
-    (button) =>
-      (button.onclick = () => {
-        const i = Number(button.dataset.form);
-        choices.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-        stage.hidden = i === 3;
-        old.hidden = !stage.hidden;
-        document.querySelector('.density').hidden = stage.hidden;
-        if (i !== 3) {
-          previous = layout;
-          layout = i;
-          start = performance.now();
-          reset();
-        }
-      }),
-  );
-  document.querySelector('#density').oninput = (e) => {
-    density = e.target.value / 100;
-    schedule();
+  canvas.onpointercancel = (e) => {
+    pointers.delete(e.pointerId);
+    leave();
   };
+  canvas.onpointerleave = leave;
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    zoom(Math.exp(-e.deltaY * 0.001));
+    leave();
+    layout();
+  };
+  slider.oninput = () => {
+    cut = +slider.value === rows.length ? null : rows[+slider.value - 1];
+    selected = selectedEdge = '';
+    rebuild();
+    root.dispatchEvent(new Event('scrub'));
+  };
+  latest.onclick = () => {
+    cut = null;
+    rebuild();
+    root.dispatchEvent(new Event('scrub'));
+  };
+  for (const b of document.querySelectorAll('[data-form]'))
+    b.onclick = () => {
+      form = Number(b.dataset.form);
+      for (const button of document.querySelectorAll('[data-form]'))
+        button.setAttribute('aria-pressed', String(button === b));
+      yaw = tilt = 0;
+      scale = 1;
+      layout();
+    };
+  new ResizeObserver(layout).observe(layer);
   return {
     load(data) {
-      topics = data;
-      legacy.load(
-        data.length
-          ? [
-              ...data,
-              ...groups.slice(3).map(([id, title]) => ({ id, title, items: [{ id, title }] })),
-            ]
-          : [],
-      );
-      schedule();
-    },
-    activity(jobs, sha, bots) {
-      legacy.activity(jobs, sha, bots);
-      const next = new Set(
-        jobs
-          .filter((j) => !j.cancel && j.status === 'running')
-          .map((j) => (j.station === 'ml' ? 0 : 1)),
-      );
-      const events = [null, null, sha, bots?.status?.changed, bots?.updates?.changed];
-      let changed = next.size !== active.size || [...next].some((i) => !active.has(i));
-      events.forEach((value, i) => {
-        if (value && value !== last[i] && (i === 2 || last[i])) {
-          pulse[i] = performance.now() + 4500;
-          changed = true;
+      const old = new Map(rows.map((r) => [r.id, r]));
+      if (data.length && rows.length)
+        for (const r of data) {
+          const prev = old.get(r.id);
+          if (
+            (!prev || prev.status !== r.status) &&
+            Math.abs(Date.now() - r.at) < (r.journal ? 30000 : 960000)
+          )
+            pulses.set(r.id, performance.now() + 4800);
         }
-      });
-      active = next;
-      last = events;
-      if (changed) schedule();
+      for (const [id, end] of pulses) if (end < performance.now()) pulses.delete(id);
+      if (!data.length) {
+        cut = null;
+        pulses.clear();
+        selected = selectedEdge = '';
+      }
+      rows = data;
+      rebuild();
+      return graph.topics;
+    },
+    node(id) {
+      return graph.nodes.get(id);
+    },
+    inspect(id) {
+      inspect(graph.nodes.get(id));
+    },
+    search(q) {
+      return visible
+        .filter((r) =>
+          [r.title, r.author, r.participant, r.source, r.worker, r.text, groups[r.topic][0]]
+            .join(' ')
+            .toLowerCase()
+            .includes(q.toLowerCase()),
+        )
+        .reverse();
+    },
+    activity(runs, sha) {
+      const next = new Set(runs.map((j) => 'run:' + j.id + ':running'));
+      if (sha) next.add('commit:' + sha);
+      if (next.size !== active.size || [...next].some((id) => !active.has(id))) {
+        active = next;
+        draw();
+      }
     },
     deselect() {
-      legacy.deselect();
+      selected = selectedEdge = '';
+      leave();
     },
     reset() {
-      legacy.reset();
-      reset();
+      yaw = tilt = 0;
+      scale = 1;
+      cut = null;
+      rebuild();
     },
-    labels(v) {
-      show = v;
-      legacy.labels(v);
-      schedule();
+    labels(on) {
+      show = on;
+      for (const b of labels.values()) b.hidden = !show;
+      layout();
     },
-    pause(v) {
-      paused = v;
-      legacy.pause(v);
-      schedule();
+    pause(on) {
+      paused = on;
+      draw();
+    },
+    fire(target) {
+      if (paused || !w || !h) return;
+      target.width = canvas.width;
+      target.height = canvas.height;
+      const c = target.getContext('2d'),
+        start = performance.now();
+      c.scale(target.width / w, target.height / h);
+      c.globalCompositeOperation = 'lighter';
+      const paths = graph.links.filter(
+        (_, i) => i % Math.max(1, Math.ceil(graph.links.length / 150)) === 0,
+      );
+      function tick(now) {
+        if (!target.isConnected || paused) return;
+        c.clearRect(0, 0, w, h);
+        const t = (now - start) / 2400;
+        for (const e of paths) signal(c, e, (t + e.bend + 1) % 1);
+        if (t < 3) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
     },
   };
 }

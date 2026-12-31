@@ -47,12 +47,12 @@ let token = sessionStorage.getItem('office') || '',
   view = '',
   topicId = '',
   recordId = '',
+  relation = '',
   st,
   selected = {},
   lastBeat = 0,
   results = '',
   query = '',
-  searchSeq = 0,
   online = false,
   refreshing = false;
 const id = crypto.randomUUID();
@@ -61,21 +61,28 @@ let mapVersion = '',
   mapSeq = 0;
 const network = cortex($('#network'), (topic, item) => {
   if (!topic) return go('journal');
-  if (topic.id.endsWith('Bot')) return go(topic.id);
+
   if (view === 'journal') closePanel();
   inspector.hidden = true;
-  searchSeq++;
   query = '';
   view = 'brain';
   topicId = topic.id;
   recordId = item?.id || '';
+  relation = item?.connection || '';
   showHits(item ? [item] : topic.items, topic.title);
   openPanel();
+});
+$('#network').addEventListener('scrub', () => {
+  if (view === 'brain') closePanel();
 });
 async function refreshMap() {
   const version = [
     st.role,
     st.changes[0]?.sha,
+    st.historyRevision,
+    st.journalVersion,
+    st.bots?.at,
+    ...(st.sites || []).map((s) => s.checkedAt),
     st.changes[0]?.cached,
     st.jobs.length,
     ...st.jobs.map((j) => j.updatedAt),
@@ -84,16 +91,20 @@ async function refreshMap() {
   mapVersion = version;
   const seq = ++mapSeq;
   try {
-    const data = await api('network');
+    const data = await api('connections');
     if (seq !== mapSeq || version !== mapVersion) return;
-    network.load(data);
-    if (view === 'brain' && topicId) {
-      const topic = data.find((g) => g.id === topicId);
-      if (topic)
-        showHits(
-          recordId ? topic.items.filter((r) => r.id === recordId) : topic.items,
-          topic.title,
-        );
+    const topics = network.load(data);
+    $('#gitCount').textContent = data.filter((r) => r.id.startsWith('commit:')).length;
+    if (view === 'brain' && recordId) {
+      const hit = network.node(recordId)?.item;
+      if (hit) showHits([{ ...hit, connection: relation }], topics.get(hit.topic).title);
+      else closePanel();
+    }
+    if (view === 'brain' && !recordId) {
+      if (topicId) {
+        const topic = topics.get(topicId) || network.node(topicId);
+        if (topic) showHits(topic.items, topic.title);
+      } else await search();
     }
   } catch (e) {
     mapVersion = '';
@@ -391,10 +402,12 @@ function render() {
     const tools = {
       ml: ['ml', 'Open ML lab'],
       ids: ['ids', 'Open cell ID checks'],
-      release: ['release', 'View commits'],
+      release: ['release', 'View recent main commits'],
+      statusBot: ['statusBot', 'View site monitor'],
+      updatesBot: ['updatesBot', 'View update monitor'],
     }[topicId];
     html =
-      '<h2>Bots and GitHub</h2>' +
+      '<h2>Project history</h2>' +
       '<form id="search"><input aria-label="Search project records" id="query" type="search" placeholder="Search records…" value="' +
       esc(query) +
       '"><button>Search</button></form>' +
@@ -434,25 +447,62 @@ function message(t) {
   }, 5500);
 }
 async function search() {
-  const seq = ++searchSeq;
-  const hits = await api('search?q=' + encodeURIComponent(query));
-  if (seq !== searchSeq) return;
-  showHits(hits, query ? 'Search results' : 'Checks and commits');
+  showHits(network.search(query), query ? 'Search results' : 'All project records');
+}
+function connections(item) {
+  const edges = network.node(item.id)?.links || [];
+  return (
+    '<details open><summary>' +
+    edges.length +
+    ' connections</summary>' +
+    edges
+      .map((e) => {
+        const node = e.a.id === item.id ? e.b : e.a;
+        const label = e.a.id === item.id ? e.reason : e.item.title + ' · ' + e.item.source;
+        return btn('trace/' + encodeURIComponent(node.id), label, 'trace');
+      })
+      .join('') +
+    '</details>'
+  );
 }
 function showHits(hits, title) {
   results =
     heading(esc(title) + ' · ' + hits.length) +
+    (topicId === 'people'
+      ? '<p>Names and accounts appear as recorded. One person may use several names.</p>' +
+        [...network.node('people').names]
+          .map((name) => btn('trace/' + encodeURIComponent('person:' + name), name, 'trace'))
+          .join('')
+      : '') +
+    (topicId === 'updatesBot' && !recordId
+      ? '<p>File changes, deployment records and monitor activity are listed separately. These records do not confirm Discord delivery.</p>'
+      : '') +
     hits
       .map(
         (h) =>
           '<div class="card"><h3>' +
           esc(h.title) +
-          '</h3><p>' +
+          '</h3>' +
+          (h.connection ? '<p><b>' + esc(h.connection) + '</b></p>' : '') +
+          '<small>' +
+          esc([h.author, h.worker, new Date(h.at).toLocaleString()].filter(Boolean).join(' · ')) +
+          '</small>' +
+          '<p style="white-space:pre-line">' +
           esc(h.text) +
           '</p><small>' +
           (h.url ? link(h.url, h.source) : esc(h.source)) +
+          (h.journal
+            ? ' · <a href="#journal/' + encodeURIComponent(h.id) + '">Open journal entry</a>'
+            : '') +
+          (h.parent?.startsWith('commit:')
+            ? ' · ' +
+              link('https://github.com/venom1504/GEAR-XR/commit/' + h.parent.slice(7), 'Commit')
+            : '') +
           '</small>' +
           (h.preset ? btn('pick/' + h.preset, 'Inspect check') : '') +
+          (recordId
+            ? connections(h)
+            : btn('trace/' + encodeURIComponent(h.id), 'View connections', 'trace')) +
           '</div>',
       )
       .join('');
@@ -477,7 +527,6 @@ function closePanel() {
   delete panel.dataset.journalRole;
   inspector.hidden = true;
   view = topicId = recordId = '';
-  searchSeq++;
   results = '';
   query = '';
   network.deselect();
@@ -514,9 +563,9 @@ function clear() {
   lastBeat = 0;
   query = '';
   results = '';
-  searchSeq++;
   if (st) {
     st = {
+      sites: st.sites,
       changes: st.changes,
       catalog: st.catalog,
       jobs: [],
@@ -551,11 +600,7 @@ function reflectActivity() {
           : 'Public';
   $('#sync').textContent = status;
   $('#sync').className = online && (count || commitSha) ? 'up' : '';
-  $('#counts').textContent = !online
-    ? ''
-    : roles()
-      ? st.catalog.length + ' checks · ' + st.changes.length + ' commits'
-      : 'Connect for bot activity';
+  $('#counts').textContent = !online ? '' : roles() ? 'Team history' : 'Connect for team history';
   for (const key of ['status', 'updates']) {
     const dot = document.querySelector('.rail [data-do="' + key + 'Bot"] i');
     const info = online && st?.bots?.[key];
@@ -569,9 +614,8 @@ function reflectActivity() {
   if (st) {
     for (const k of ['ml', 'ids'])
       $('#' + k + 'Count').textContent = st.catalog.filter((p) => p.station === k).length;
-    $('#gitCount').textContent = st.changes.length;
   }
-  network.activity(currentRuns, commitSha, online ? st?.bots : null);
+  network.activity(currentRuns, commitSha);
 }
 function stopFeed() {
   feed?.abort();
@@ -770,6 +814,7 @@ document.addEventListener('click', async (e) => {
   if (!cmd) return;
   const [act, arg] = cmd.split('/');
   try {
+    if (act === 'trace') return network.inspect(decodeURIComponent(arg));
     if (stations[act]) return go(act);
     if (act === 'login') return login();
     if (act === 'logout') {
@@ -881,7 +926,7 @@ function welcomeAI(client) {
   const [play, mute, skip] = controls.children;
   panel.append(controls);
   document.body.append(panel);
-  fireNeurons(panel.querySelector('.neurons'));
+  network.fire(panel.querySelector('.neurons'));
 
   const voice = new Audio('/takeover.mp3');
   let timer,
@@ -947,55 +992,4 @@ function welcomeAI(client) {
   document.addEventListener('keydown', onKey, true);
   if (voice.muted) scheduleClose(8500);
   else startVoice();
-}
-
-// Fire successive branches across the welcome image without changing real job states.
-function fireNeurons(canvas) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const context = canvas.getContext('2d');
-  const w = (canvas.width = 1440);
-  const h = (canvas.height = Math.round(
-    (w * canvas.clientHeight) / Math.max(1, canvas.clientWidth),
-  ));
-  const branches = [];
-  function extend(x, y, angle, depth, delay) {
-    const length = w * (0.056 + Math.random() * 0.032) * (1 - depth * 0.066);
-    const dx = Math.cos(angle) * length,
-      dy = Math.sin(angle) * length;
-    branches.push({ x, y, dx, dy, delay });
-    if (depth >= 6) return;
-    extend(x + dx, y + dy, angle + Math.random() * 0.62 - 0.31, depth + 1, delay + 0.16);
-    if (depth % 2 === 0)
-      extend(x + dx, y + dy, angle + (Math.random() > 0.5 ? 1 : -1) * 0.74, depth + 1, delay + 0.2);
-  }
-  for (let i = 0; i < 24; i++) extend(w / 2, h / 2, (i * Math.PI) / 12, 0, Math.random() * 0.5);
-  const glow = context.createRadialGradient(0, 0, 0, 0, 0, 24);
-  glow.addColorStop(0, 'white');
-  glow.addColorStop(0.12, '#ffdfae');
-  glow.addColorStop(0.33, '#ff602987');
-  glow.addColorStop(1, '#ff201000');
-  const start = performance.now();
-  function draw(now) {
-    if (!canvas.isConnected) return;
-    context.clearRect(0, 0, w, h);
-    context.globalCompositeOperation = 'lighter';
-    for (const { x, y, dx, dy, delay } of branches) {
-      const phase = ((now - start) / 1000 - delay) % 1.81;
-      if (phase < 0 || phase > 0.86) continue;
-      const u = Math.min(phase / 0.19, 1);
-      context.globalAlpha = Math.min(1, (0.86 - phase) * 1.5);
-      context.strokeStyle = '#ffa877';
-      context.beginPath();
-      context.moveTo(x, y);
-      context.lineTo(x + dx * u, y + dy * u);
-      context.stroke();
-      context.save();
-      context.translate(x + dx * u, y + dy * u);
-      context.fillStyle = glow;
-      context.fillRect(-24, -24, 48, 48);
-      context.restore();
-    }
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
 }

@@ -2,9 +2,17 @@
 
 Open [the project network](https://gear-xr-office.onrender.com/) to explore the mouse atlas project. Both `/` and `/#brain` open the same full-window network. Drag to rotate and scroll or pinch to zoom. The lower-right controls pause the animation, toggle labels and reset the view.
 
-The map has three clusters. **Cell ID bots** and **ML bots** show available checks. **GitHub** shows recent commits on main. Select a label to browse or a bright point to inspect a record. Search covers checks, commits and, for signed-in teammates, run history. Press Escape to return to the map.
+Hover a strand for its source and relationship. Click it or tap it to follow the connected records. **Search** also opens records by keyboard. Use the slider to stop at a point in project history and **Latest** to return. The map stays still between events. New activity briefly lights its links. Running Office checks keep moving while active. New AI connections use the visible paths for the welcome effect.
 
-The network is still when idle. A signed-in viewer sees moving signals in the cluster of each running check. A new live GitHub head triggers a single pulse for up to five seconds after detection. Opening the page, connecting a computer, queueing a job and loading saved commits do not start animations. With reduced motion enabled the labels still show activity. You can always move the view by hand.
+**Contributors** groups exact recorded names and account handles. The same person may appear under multiple names. A commit credits its author. A separate push event identifies the account that pushed the branch when GitHub provides one. Website file changes, deployments, site checks, bot process states and Discord message delivery are different events. A check definition describes what the bot can run. A completed benchmark shows what it recorded.
+
+## History coverage
+
+The initial archive spans the first static viewer, the mouse atlas and MERFISH work, expression grids, validation and projection tools, and the Office itself. The timeline uses repository timestamps, including reversions. A shared-file link means both changes touched that path. It implies no causal dependency. We retain up to six paths per commit and show up to two earlier related revisions. Search a gene, method, file, person or revision to narrow the view.
+
+The public baseline includes published commits from main, gear-office and New.readme, available public pushes and GitHub Actions runs, and check definitions from their original catalog commit. Regenerate it from office/ with updated remote refs and saved public Actions and events responses using `python3 build_history.py runs.json events.json`. The Office polls for newer records while awake. GitHub retention and outages can leave gaps. Current probes replace earlier snapshots. Observed site transitions and Office jobs go to the shared journal. The map excludes chat transcripts and private notes.
+
+The local owner can preview saved report counts with `node import-reports.mjs` from office/ in the original Office checkout. Use Node 24. Add `--deployments=path/to/records.json` for an optional JSON array of service, status, date and sha fields. Add `--send` to sign and import summaries for the team. Identical summaries are stored once. Repeat after new standalone local runs. No keys or raw measurements leave the Mac. A nonzero awaitingBackup count means the Mac sync still needs to acknowledge those rows.
 
 ## Shared project memory
 
