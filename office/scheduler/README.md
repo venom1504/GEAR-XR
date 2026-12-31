@@ -1,7 +1,9 @@
 # Running the Office bots while Render sleeps
 
 The Cloudflare Worker checks both atlas sites and Discord activity every minute.
-It checks the two website directories on the main GitHub branch every five minutes.
+It checks GitHub's public commit feeds for both website directories on the
+main branch on that same schedule. If an author name is missing on a
+new commit, it attempts a public API lookup using the matching revision.
 GitHub changes are labeled as unconfirmed until a separate source verifies deployment.
 A confirmed outage requires two consecutive failures. Only the initial outage alert
 requests an everyone mention. An inconclusive probe doesn't rearm that alert.
@@ -32,7 +34,10 @@ alerts can still run, but archiving must wait for the Office to be reachable.
 5. Wait for the disabled Worker to report all three checks healthy. It tests
    the two Discord destinations without posting. Inspect the authenticated
    `GET /status` with the sync key as a bearer token using a private client.
-   It exposes only health and timestamps. Cron changes can take 15 minutes.
+   It exposes only health and timestamps. During setup the same authenticated
+   client can send `POST /preflight` to check the external connections without
+   posting, waking Render or changing the saved state. This route is disabled
+   once active. Cron changes can take 15 minutes.
 6. Retain `GEAR_BOT_CONFIG` in Render. Set `GEAR_SCHEDULER` to JSON with
    `origin` (the exact HTTPS workers.dev origin with no trailing slash)
    and `key` (the same sync key). Deploy the Office. Confirm Render still

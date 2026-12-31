@@ -41,6 +41,13 @@ function harness() {
       if (options.method === 'POST') s.posts.push(JSON.parse(options.body));
       return Response.json({ guild_id: '1585597294575624275', channel_id, id: '1' });
     }
+    if (p.hostname === 'github.com')
+      return new Response(
+        '<feed><entry><id>tag:github.com,2008:Grit::Commit/' +
+          s.head +
+          '</id><title>code change</title><author><name>Sam</name></author></entry></feed>',
+        { headers: { 'Content-Type': 'application/atom+xml' } },
+      );
     if (p.hostname === 'api.github.com')
       return Response.json([
         { sha: s.head, commit: { message: 'code change', author: { name: 'Sam' } } },

@@ -86,7 +86,49 @@ function plain(value, length) {
     .slice(0, length);
 }
 
-export async function checkCode(name, state = {}, fetchImpl = fetch) {
+// The official per-directory feed avoids the shared unauthenticated API quota.
+// Only consume the fixed GitHub feed shape and build every link from a validated SHA.
+function xmlText(text) {
+  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  return text.trim().replace(/&(amp|lt|gt|quot|apos|#\d{1,7}|#x[\da-f]{1,6});/gi, (_, ref) => {
+    if (ref[0] !== '#') return entities[ref] || '';
+    const n = Number(ref.slice(1).replace(/^x/i, '0x'));
+    return n <= 0x10ffff ? String.fromCodePoint(n) : '';
+  });
+}
+
+async function readFeed(path, fetchImpl) {
+  const url = 'https://github.com/' + repo + '/commits/main/' + path + '.atom';
+  return get(
+    url,
+    { accept: 'application/atom+xml', 'user-agent': 'gear-xr-office' },
+    fetchImpl,
+    async (response) => {
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('application/atom+xml'))
+        throw Error('GitHub history unavailable');
+      const xml = await prefix(response, 256 * 1024, true);
+      if (!xml.trimEnd().endsWith('</feed>')) throw Error('Invalid GitHub history');
+      return xml
+        .split('<entry>')
+        .slice(1, 6)
+        .map((block) => {
+          const entry = block.split('</entry>')[0];
+          const id = entry.match(
+            /<id>tag:github\.com,2008:Grit::Commit\/([a-f0-9]{40})<\/id>/,
+          )?.[1];
+          const title = entry.match(/<title>([^<]*)<\/title>/)?.[1];
+          const author = entry.match(/<author>\s*<name>([^<]*)<\/name>/)?.[1];
+          if (!id || !title || !block.includes('</entry>')) throw Error('Invalid GitHub history');
+          return {
+            sha: id,
+            commit: { message: xmlText(title), author: { name: xmlText(author || '') } },
+          };
+        });
+    },
+  );
+}
+
+export async function checkCode(name, state = {}, fetchImpl = fetch, useFeed = false) {
   const { path } = target(name);
   const url =
     'https://api.github.com/repos/' +
@@ -95,12 +137,14 @@ export async function checkCode(name, state = {}, fetchImpl = fetch) {
     encodeURIComponent(path) +
     '&sha=main&per_page=5';
   const headers = { accept: 'application/vnd.github+json', 'user-agent': 'gear-xr-office' };
-  const rows = await get(url, headers, fetchImpl, async (response) => {
-    if (!response.ok) throw Error();
-    return JSON.parse(await prefix(response, 128 * 1024, true));
-  }).catch(() => {
-    throw Error('GitHub history unavailable');
-  });
+  const rows = useFeed
+    ? await readFeed(path, fetchImpl)
+    : await get(url, headers, fetchImpl, async (response) => {
+        if (!response.ok) throw Error();
+        return JSON.parse(await prefix(response, 128 * 1024, true));
+      }).catch(() => {
+        throw Error('GitHub history unavailable');
+      });
   if (
     !Array.isArray(rows) ||
     !rows.length ||
@@ -113,6 +157,21 @@ export async function checkCode(name, state = {}, fetchImpl = fetch) {
   const next = { head };
   if (!sha(state.head) || state.head === head) return { state: next };
   const end = rows.findIndex((row) => row.sha === state.head);
+  // Ask for public author names only on a change, never an email address.
+  // A rate-limited API cannot delay or advance the feed cursor.
+  if (useFeed && rows.slice(0, end < 0 ? 1 : end).some((row) => !row.commit.author.name)) {
+    try {
+      const names = await get(url, headers, fetchImpl, async (response) =>
+        response.ok ? JSON.parse(await prefix(response, 128 * 1024, true)) : [],
+      );
+      if (Array.isArray(names))
+        for (const row of rows) {
+          const match = names.find((r) => r?.sha === row.sha);
+          if (match && !row.commit.author.name)
+            row.commit.author.name = match.author?.login || match.commit?.author?.name || '';
+        }
+    } catch {}
+  }
   // On a large push or a rewritten branch, avoid replaying an unknown amount of old history.
   const changes = rows.slice(0, end < 0 ? 1 : end).map((row) => {
     const title = plain(row.commit.message, 140) || 'Untitled commit';

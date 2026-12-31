@@ -14,7 +14,11 @@ async function deliver(kind, env, request, message, ping) {
   const hook = env[variable];
   if (!/^https:\/\/discord\.com\/api\/(?:v10\/)?webhooks\/\d+\/[\w-]+$/.test(hook))
     throw Error('Missing destination');
-  const options = { redirect: 'error', signal: AbortSignal.timeout(9000) };
+  const options = {
+    headers: { 'User-Agent': 'DiscordBot (https://github.com/venom1504/GEAR-XR, 1.0)' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(9000),
+  };
   const info = await request(hook, options);
   if (!info.ok) throw Error('Invalid webhook');
   const dest = await info.json();
@@ -25,7 +29,7 @@ async function deliver(kind, env, request, message, ping) {
   const response = await request(hook + '?wait=true', {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...options.headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       username,
       content: (alert ? '@everyone\n' : '') + message.slice(0, 1900),
@@ -106,7 +110,7 @@ export async function tick(
   }
   await Promise.all([
     monitor('status', checkSite, 0),
-    monitor('updates', checkCode, 300000),
+    monitor('updates', (name, prior, request) => checkCode(name, prior, request, true), 0),
     journal(),
   ]);
   state.at = now;
@@ -134,13 +138,47 @@ export default {
   },
   async fetch(req, env) {
     if (
-      req.method !== 'GET' ||
-      new URL(req.url).pathname !== '/status' ||
+      !(
+        (req.method === 'GET' && new URL(req.url).pathname === '/status') ||
+        (req.method === 'POST' && new URL(req.url).pathname === '/preflight')
+      ) ||
       !env.SYNC_KEY ||
       req.headers.get('Authorization') !== 'Bearer ' + env.SYNC_KEY
     )
       return new Response(null, { status: 404 });
     const row = await env.DB.prepare('SELECT enabled,payload FROM scheduler WHERE id=1').first();
+    if (req.method === 'POST') {
+      // Read-only diagnostics while the Render instance still owns the feeds.
+      if (row.enabled) return new Response(null, { status: 409 });
+      const codes = {};
+      const observe = async (url, options) => {
+        if (options?.method && options.method !== 'GET') throw Error('Preflight only permits GET');
+        const service =
+          url === env.DISCORD_SITES_WEBHOOK
+            ? 'statusHook'
+            : url === env.DISCORD_RELEASE_WEBHOOK
+              ? 'codeHook'
+              : url.startsWith('https://discord.com/')
+                ? 'channelMetadata'
+                : url.startsWith('https://github.com/') || url.startsWith('https://api.github.com/')
+                  ? 'github'
+                  : 'sites';
+        const bucket = (codes[service] ??= []);
+        try {
+          const response = await fetch(url, options);
+          bucket.push(response.status);
+          return response;
+        } catch {
+          bucket.push(0);
+          throw Error('Request failed');
+        }
+      };
+      const sample = await tick(env, {}, false, observe);
+      return Response.json(
+        { codes, report: sample.report },
+        { headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
     const state = JSON.parse(row.payload);
     return Response.json(
       {

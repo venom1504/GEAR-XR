@@ -175,3 +175,55 @@ test('Unavailable, malformed, truncated or overlarge GitHub history fails withou
     assert.equal(state.head, 'a'.repeat(40));
   }
 });
+
+test('directory feeds preserve the cursor, decode titles and never forward email or markup', async () => {
+  const prev = 'a'.repeat(40),
+    next = 'b'.repeat(40);
+  const item = (id, title, name) =>
+    '<entry><id>tag:github.com,2008:Grit::Commit/' +
+    id +
+    '</id><title>\n' +
+    title +
+    '\n</title><author><name>' +
+    name +
+    '</name><email>private@example.org</email></author><content>body</content></entry>';
+  const xml =
+    '<feed>' +
+    item(next, 'New &amp; improved &#64;everyone', '') +
+    item(prev, 'Earlier', 'Author') +
+    '</feed>';
+  const paths = [];
+  const serve = (text) =>
+    new Response(text, { headers: { 'content-type': 'application/atom+xml; charset=utf-8' } });
+  const mock = async (url, options) => {
+    paths.push(url);
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.method, 'GET');
+    return url.endsWith('.atom') ? serve(xml) : new Response('unavailable', { status: 403 });
+  };
+  const result = await checkCode('Prototype', { head: prev }, mock, true);
+  assert.equal(result.state.head, next);
+  assert.equal(paths[0], 'https://github.com/venom1504/GEAR-XR/commits/main/protooype/dist.atom');
+  assert.match(result.message, /New & improved ＠everyone/);
+  assert.doesNotMatch(result.message, /Earlier|@|private|body/);
+  assert.equal((await checkCode('Prototype', result.state, mock, true)).message, undefined);
+  assert.equal(paths.length, 3);
+  for (const malformed of [xml.slice(0, -1), xml.replace(next, 'bad'), '<feed></feed>']) {
+    await assert.rejects(checkCode('Main', { head: prev }, async () => serve(malformed), true));
+  }
+});
+test('an optional lookup can attribute a commit only to a matching revision', async () => {
+  const c = commit('c');
+  const mock = async (url) =>
+    url.endsWith('.atom')
+      ? new Response(
+          '<feed><entry><id>tag:github.com,2008:Grit::Commit/' +
+            c.sha +
+            '</id><title>Update</title></entry></feed>',
+          { headers: { 'content-type': 'application/atom+xml' } },
+        )
+      : Response.json([{ ...commit('a'), author: { login: 'someone-else' } }, c]);
+  const result = await checkCode('Main', { head: 'f'.repeat(40) }, mock, true);
+  assert.match(result.message, /Update — Ritvik/);
+  assert.doesNotMatch(result.message, /someone-else/);
+});
