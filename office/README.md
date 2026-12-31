@@ -1,8 +1,8 @@
-# GEAR-XR research office
+# GEAR-XR Second Brain
 
-This branch adds an independent web service for the mouse atlas. Use the station menu or select the 3D desks. Reset returns the camera to the overview. A browser without WebGL 2 still has the station menu.
+Open [the project network](https://gear-xr-office.onrender.com/) to explore the mouse atlas project. Both `/` and `/#brain` open the same full-window network. Drag to rotate and scroll or pinch to zoom. The lower-right controls pause the animation, toggle labels and reset the view.
 
-Choose **Brain** to explore seven topics in the full window. **Browse** or Escape opens the search panel. **Office** goes back to the 3D floor. Drag to rotate and scroll to zoom. Click a label to open the topic or a bright record point to read its source. Animated lines and signals illustrate the groupings. They do not represent a trained neural network, inference or biological connectivity.
+Select a topic label to see its records or a bright point to read an individual source. Use **Search** to find a record by keyword. Open **Menu** for activity, website uptime, GitHub changes, ML lab, cell ID checks, team and Discord settings. Press Escape to return to the map. The animated signals illustrate how project information is grouped. ML and cell ID topics show a running count and faster pulses during a check. The team topic shows how many connections are online. They do not measure neural activity or model inference.
 
 ## Getting started
 
@@ -17,7 +17,7 @@ git sparse-checkout set office
 python3 -B office/worker.py --check --allow ml-smoke
 ```
 
-4. In **ML lab**, choose the KNN quick check. Copy its command, run it from the checkout on that computer, and paste the worker invitation when prompted. The owner queues the test from the same station. The job can start only on an eligible worker. Check the result on the desk or the overview. Ctrl+C stops the worker. See the [worker guide](WORKER.md) for ML scripts and ID audit prerequisites.
+4. In **ML lab**, choose the KNN quick check. Copy its command, run it from the checkout on that computer, and paste the worker invitation when prompted. The owner can queue the test in the same panel. An eligible worker will pick up the job and report the result under **Recent runs**. Ctrl+C stops the worker. See the [worker guide](WORKER.md) for ML scripts and ID audit prerequisites.
 5. Follow the [Discord guide](DISCORD.md) to enable individual feeds. Keep Discord and access secrets outside version control.
 
 ## Scope and limits
@@ -31,7 +31,7 @@ python3 -B office/worker.py --check --allow ml-smoke
 
 ## Operator notes
 
-Use Node 22 or newer. From the repository root, start with `node office/server.mjs`. No npm dependencies are needed. Local preview binds to loopback on port 8787 by default. Render supplies PORT. Deploy a single web service from the gear-office branch at the repository root with automatic deployment off, a build check of `node --test office/*.test.mjs` and health path /healthz. Use the repository's existing Three.js assets.
+Use Node 22 or newer. From the repository root, start with `node office/server.mjs`. No npm dependencies are needed. Local preview binds to loopback on port 8787 by default. Render supplies PORT. Deploy a single web service from the gear-office branch at the repository root with automatic deployment off, a build check of `node --test office/*.test.mjs` and health path /healthz.
 
 Set GEAR_ADMIN_HASH and GEAR_WORKER_HASH to distinct lowercase SHA-256 hex digests of independent, random 64-character hex keys. Hash the key text without a newline. Retain the originals securely off the server. Never use the permanent worker key for teammates. Rotate a lost key by replacing its digest in Render and redeploying. This clears temporary invitations. Never place keys in URLs.
 

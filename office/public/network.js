@@ -1,456 +1,615 @@
-// Each colored satellite is an indexed excerpt, check, commit or team result.
-// Constellation lines are visual grouping aids, not scientific relationships.
+// Topic anchors and their records live in 3D. The smaller vertices, edges and
+// signal paths give the map depth. Only the indexed records participate in picking.
+const tau = Math.PI * 2;
+const { sin, cos, min, max, hypot } = Math;
+const clamp = (v, lo, hi) => max(lo, min(hi, v));
+const layout = {
+  ids: [-0.46, -0.45, -0.24, '#4edbff'],
+  ml: [0.22, -0.56, 0.31, '#bd82ff'],
+  atlas: [0.78, -0.21, -0.35, '#40fcb7'],
+  genes: [0.55, 0.32, 0.34, '#ff4e80'],
+  grid: [-0.12, 0.67, -0.18, '#ff9e3a'],
+  team: [-0.56, 0.28, 0.36, '#ff79db'],
+  release: [-0.92, -0.02, -0.47, '#748dff'],
+};
+
+// Reuse soft point sprites instead of making gradients for thousands of
+// individual sparks on every frame.
+const sprites = new Map();
+function sprite(color) {
+  if (!sprites.has(color)) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 128;
+    const ctx = tile.getContext('2d');
+    const ramp = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [p, alpha] of [
+      [0, 'ff'],
+      [0.1, 'bb'],
+      [0.28, '59'],
+      [0.58, '1e'],
+      [1, '00'],
+    ])
+      ramp.addColorStop(p, color + alpha);
+    ctx.fillStyle = ramp;
+    ctx.fillRect(0, 0, 128, 128);
+    sprites.set(color, tile);
+  }
+  return sprites.get(color);
+}
+function random(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+function buildGroup(topic, i) {
+  const [x, y, z, color] = layout[topic.id];
+  const rand = random(691 + i * 197);
+  const radius = hypot(x, y);
+  const angle = Math.atan2(y, x);
+  const layers = [];
+  // Irregular, overlapping fans of connections, with a sparse fringe.
+  for (let row = 0; row < 15; row++) {
+    const u = (row + 1) / 15;
+    const layer = [];
+    const width = 14 + Math.floor(20 * sin(u * 2.3));
+    for (let j = 0; j < width; j++) {
+      const v = j / (width - 1);
+      const phase = rand() * tau;
+      const arm = sin(13 * v + i * 2.1);
+      const distance =
+        u * (radius + 0.09 + 0.18 * arm) + 0.135 * (rand() - 0.5) + 0.065 * sin(8 * v + 2 * i);
+      const spread =
+        (0.1 + 0.62 * sin(u * 2.05)) * (v - 0.5) +
+        0.13 * (rand() - 0.5) +
+        0.09 * sin(6 * u + 3 * i);
+      layer.push({
+        u,
+        v,
+        phase,
+        distance,
+        spread,
+        height: z * u + (0.14 + 0.35 * u) * (rand() - 0.5) + 0.13 * sin(8 * v + 2 * u + i),
+        brightness: rand(),
+        parent: row ? Math.round(v * (layers[row - 1].length - 1)) : 0,
+      });
+    }
+    layers.push(layer);
+  }
+  const nodes = topic.items.map((item, j) => {
+    const a = rand() * tau,
+      r = j ? Math.pow(rand(), 0.67) * (0.33 + 0.13 * cos(a * 3 + i)) : 0;
+    return {
+      item,
+      dx: r * cos(a),
+      dy: r * sin(a) * 0.89,
+      dz: (rand() - 0.5) * 0.56,
+      phase: rand() * tau,
+      sz: rand(),
+      links: [],
+    };
+  });
+  for (const [j, n] of nodes.entries()) {
+    const dist = (p) => (p.dx - n.dx) ** 2 + (p.dy - n.dy) ** 2 + (p.dz - n.dz) ** 2;
+    n.links = nodes
+      .slice(0, j)
+      .sort((a, b) => dist(a) - dist(b))
+      .slice(0, 3);
+  }
+  // Trace each path backwards so a moving pulse arrives exactly where
+  // its next segment starts, even when the layers have different widths.
+  const paths = Array.from({ length: 10 }, (_, j) => {
+    let index = Math.floor(((j * 0.38197 + 0.035) % 1) * layers.at(-1).length);
+    const path = [];
+    for (let row = layers.length - 1; row >= 0; row--) {
+      const vertex = layers[row][index];
+      path[row] = vertex;
+      index = vertex.parent;
+    }
+    return path;
+  });
+  return { topic, i, z, color, radius, angle, layers, nodes, paths };
+}
 export function knowledgeMap(root, select) {
-  const canvas = document.createElement('canvas'),
-    c = canvas.getContext('2d');
+  const canvas = document.createElement('canvas');
   canvas.setAttribute(
     'aria-label',
-    'Project topics in 3D. Choose a topic or a luminous point to read its records.',
+    'GEAR-XR project network. Select a topic or a bright record. Drag to rotate, scroll or pinch to zoom.',
   );
+  const c = canvas.getContext('2d', { alpha: false });
   const hint = document.createElement('span');
   hint.className = 'pointTip';
   hint.hidden = true;
   root.append(canvas, hint);
-  const colors = {
-    ml: '#c084ff',
-    ids: '#53c5ff',
-    atlas: '#6affb5',
-    genes: '#ff5182',
-    grid: '#ffae43',
-    team: '#ff82df',
-    release: '#74e8ff',
-  };
-  const tau = Math.PI * 2,
-    cos = Math.cos,
-    sin = Math.sin;
-  let seed = 37;
-  function rand() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  const dust = Array.from({ length: 680 }, () => [rand(), rand(), rand(), rand()]);
-  const rays = Array.from({ length: 256 }, () => [rand() * tau, rand(), rand()]);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let w,
-    h,
-    scale,
+  const rand = random(70);
+  const dust = Array.from({ length: 740 }, () => [rand(), rand(), rand(), rand()]);
+  const rays = Array.from({ length: 140 }, () => [rand() * tau, rand(), rand()]);
+  let w = 0,
+    h = 0,
     zoom = 1,
+    goal = 1,
     spin = 0,
     tilt = 0,
     groups = [],
-    frame,
     chosen = '',
-    drag,
-    last = 0,
+    picked = null,
+    showLabels = true,
+    paused = false,
     mouse,
     hover,
-    picked = null;
+    drag,
+    pinch,
+    frame,
+    last = 0,
+    t = 0,
+    dirty = true;
+  let running = new Map(),
+    connected = 0;
+  function schedule() {
+    dirty = true;
+    if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
+  }
   function resize() {
-    const d = Math.min(2, devicePixelRatio);
     w = root.clientWidth;
     h = root.clientHeight;
+    // Cap the backing buffer on high-DPI monitors while retaining CSS detail.
+    const d = min(2, devicePixelRatio, Math.sqrt(3000000 / max(1, w * h)));
     canvas.width = Math.round(w * d);
     canvas.height = Math.round(h * d);
     c.setTransform(d, 0, 0, d, 0, 0);
-    scale = Math.min(w * 0.438, h * 0.48);
+    schedule();
   }
   new ResizeObserver(resize).observe(root);
+  document.addEventListener('visibilitychange', () => {
+    last = 0;
+    schedule();
+  });
+  function updateActivity() {
+    for (const g of groups) {
+      const count = running.get(g.topic.id);
+      const suffix = count
+        ? count + ' running'
+        : g.topic.id === 'team' && connected
+          ? connected + ' online'
+          : '';
+      g.status.textContent = suffix;
+      g.status.hidden = !suffix;
+      g.running = !!count;
+    }
+    schedule();
+  }
   function load(data) {
     groups.forEach((g) => g.label.remove());
-    seed = 91;
     groups = data.map((topic, i) => {
+      const g = buildGroup(topic, i);
       const label = document.createElement('button');
       label.className = 'constellation';
-      const color = colors[topic.id] || '#ffd886';
-      label.style.setProperty('--hue', color);
+      label.style.setProperty('--hue', g.color);
       label.textContent = topic.title;
+      label.hidden = !showLabels;
       const count = document.createElement('span');
       count.textContent = topic.items.length;
-      const detail = document.createElement('small');
-      detail.textContent = {
-        ids: 'mappings · audits',
-        ml: 'models · validation',
-        genes: 'RNA · patterns',
-        atlas: 'mouse · anatomy',
-        grid: 'heatmaps · scores',
-        team: 'workers · alerts',
-        release: 'code · commits',
-      }[topic.id];
-      label.append(count, detail);
+      const status = document.createElement('small');
+      label.append(count, status);
       label.onclick = () => choose(topic);
       root.append(label);
-      // Uneven centers and depths keep the topics distinct as the camera moves.
-      const [cx, cy, cz] = [
-        [-0.32, -0.42, -0.21],
-        [0.24, -0.64, 0.27],
-        [0.78, -0.19, -0.58],
-        [0.5, 0.34, 0.44],
-        [-0.07, 0.65, -0.22],
-        [-0.67, 0.24, 0.53],
-        [-0.94, -0.07, -0.48],
-      ][i];
-      const angle = Math.atan2(cy, cx);
-      const nodes = topic.items.map((item, n) => {
-        const a = rand() * tau,
-          r = n === 0 ? 0 : Math.pow(rand(), 0.6) * (0.28 + 0.15 * cos(a * 3 + i));
-        return {
-          item,
-          dx: r * cos(a),
-          dy: r * sin(a) * 0.85,
-          dz: (rand() - 0.5) * 0.53,
-          phase: rand() * tau,
-          sz: rand(),
-          links: [],
-        };
-      });
-      nodes.forEach((n, j) => {
-        n.links = nodes
-          .slice(0, j)
-          .sort((a, b) => dist(n, a) - dist(n, b))
-          .slice(0, 3);
-      });
-      // Build a narrowing layered mesh between each record and the shared core.
-      // Mesh vertices only guide the links. Only records have selectable points.
-      const layers = [];
-      for (let row = 0; row < 10; row++) {
-        const u = (row + 1) / 10;
-        const layer = Array.from({ length: 13 + row * 2 }, (_, col) => {
-          const v = col / (12 + row * 2);
-          const bias = (rand() - 0.5) * 0.17;
-          const depth = (rand() - 0.5) * 0.39;
-          return {
-            u: u + (rand() - 0.5) * 0.21,
-            span: (v - 0.5) * (0.09 + 0.63 * Math.sin(u * 2.28)) + bias,
-            depth,
-            phase: rand() * tau,
-            v,
-          };
-        });
-        layers.push(layer);
-      }
-      return { topic, color, label, nodes, layers, angle, i, cx, cy, cz };
+      return { ...g, label, status };
     });
+    updateActivity();
   }
-  function dist(a, b) {
-    return (a.dx - b.dx) ** 2 + (a.dy - b.dy) ** 2 + (a.dz - b.dz) ** 2;
-  }
-  function choose(t, item) {
-    chosen = t?.id || '';
+  function choose(topic, item) {
+    chosen = topic?.id || '';
     picked = item;
-    select(t, item);
+    schedule();
+    select(topic, item);
   }
   function glow(x, y, r, color, power = 1) {
-    const gradient = c.createRadialGradient(x, y, 0, x, y, Math.max(0.01, r));
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(0.19, color + '9a');
-    gradient.addColorStop(0.5, color + '38');
-    gradient.addColorStop(1, color + '00');
+    if (x + r < 0 || y + r < 0 || x - r > w || y - r > h) return;
     c.globalAlpha = power;
-    c.fillStyle = gradient;
-    c.fillRect(x - r, y - r, r * 2, r * 2);
+    c.drawImage(sprite(color), x - r, y - r, 2 * r, 2 * r);
   }
   function dot(x, y, r, color, power = 1) {
     c.globalAlpha = power;
     c.fillStyle = color;
+    if (r < 1.25) {
+      c.fillRect(x - r * 0.89, y - r * 0.89, r * 1.78, r * 1.78);
+      return;
+    }
     c.beginPath();
     c.arc(x, y, r, 0, tau);
     c.fill();
   }
   function stroke(color, width, power) {
-    c.globalAlpha = power;
     c.strokeStyle = color;
     c.lineWidth = width;
+    c.globalAlpha = power;
     c.stroke();
   }
+  function line(a, b) {
+    c.moveTo(a.x, a.y);
+    c.lineTo(b.x, b.y);
+  }
+  function trace(a, b, u, color, power) {
+    const x = a.x + (b.x - a.x) * u,
+      y = a.y + (b.y - a.y) * u;
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    c.lineTo(x, y);
+    stroke(color, 1.2, 0.7 * power);
+    glow(x, y, 16, color, power);
+    dot(x, y, 1.65, '#ffffff', power);
+  }
   function draw(now) {
-    frame = requestAnimationFrame(draw);
-    if (now - last < 32 || !w || !h) return;
+    frame = 0;
+    if (!w || !h || document.hidden) return;
+    if (!paused || Math.abs(goal - zoom) > 0.0001) frame = requestAnimationFrame(draw);
+    if (!dirty && now - last < 15) return;
+    dirty = false;
+    const dt = last ? min(0.06, (now - last) * 0.001) : 0;
     last = now;
-    const t = reduce ? 0 : now * 0.001,
-      S = scale * zoom,
-      X = w * 0.5,
-      Y = h * 0.51,
-      mobile = w < 545;
+    if (!paused) t += dt;
+    zoom += (goal - zoom) * (paused ? 1 : 1 - Math.exp(-13 * dt));
+    const X = w * 0.5,
+      Y = h * 0.506;
+    // Expand the depth field in landscape and keep the focal point visible in portrait.
+    const sx = zoom * min(w * 0.56, h * 1.16),
+      sy = zoom * min(h * 0.626, w * 1.37);
+    const S = Math.sqrt(sx * sy);
+    const halo = min(S, Math.sqrt(w * h) * 0.83);
+    const yaw = spin + 0.29 * sin(t * 0.33),
+      pitch = tilt + 0.17 * sin(t * 0.41),
+      roll = 0.08 * sin(t * 0.25);
+    const ca = cos(yaw),
+      sa = sin(yaw),
+      cb = cos(pitch),
+      sb = sin(pitch),
+      cr = cos(roll),
+      sr = sin(roll);
+    function project(x, y, z) {
+      const a = x * ca + z * sa,
+        b = z * ca - x * sa,
+        v = y * cb - b * sb,
+        depth = b * cb + y * sb,
+        p = 3.2 / (3.2 - depth);
+      return { x: X + sx * p * (a * cr - v * sr), y: Y + sy * p * (v * cr + a * sr), p };
+    }
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
-    c.fillStyle = '#070c16';
+    c.fillStyle = '#05080e';
     c.fillRect(0, 0, w, h);
     c.globalCompositeOperation = 'lighter';
+    glow(X * 0.72, Y * 0.65, halo * 1.54, '#193554', 0.56);
+    glow(X * 1.22, Y * 1.24, halo * 1.26, '#2f4752', 0.36);
+    glow(X, Y, halo * 0.91, '#a45241', 0.25);
     for (const [x, y, z, a] of dust) {
-      dot(x * w, y * h, 0.24 + z * 0.73, '#b3caff', 0.1 + 0.36 * a);
-      if (z > 0.968) glow(x * w, y * h, 5, '#638ced', 0.38);
+      const px = x * w + z * 40 * sa,
+        py = y * h + z * 40 * sb;
+      dot(px, py, 0.21 + z * 0.94, '#acc5fa', 0.06 + 0.34 * a);
+      if (z > 0.975) glow(px, py, 6, '#7a96dd', 0.22);
     }
-    glow(w * 0.38, h * 0.39, S * 1.54, '#1e3860', 0.42);
-    glow(w * 0.64, h * 0.66, S * 1.24, '#456257', 0.29);
-    glow(X, Y, S * 0.97, '#d6715b', 0.24);
-    const roll = spin + sin(t * 0.14) * 0.06,
-      pitch = tilt + sin(t * 0.18) * 0.09;
-    const project = (x, y, z) => {
-      const v = y * cos(pitch) - z * sin(pitch),
-        depth = z * cos(pitch) + y * sin(pitch),
-        p = 3.8 / (3.8 - depth);
-      return {
-        x:
-          X +
-          S *
-            p *
-            (x * cos(roll) - v * sin(roll)) *
-            (mobile ? 0.91 : Math.max(1, Math.min(1.5, (w / h) * 0.85))),
-        y:
-          Y + S * p * (v * cos(roll) + x * sin(roll)) * Math.min(1.58, Math.max(1, (h / w) * 0.82)),
-        p,
-      };
-    };
-    // Sparse depth contours, with packets sweeping opposite faces.
-    for (let i = 0; i < 4; i++) {
-      const r = [1.4, 1.26, 1.48, 1.18][i],
-        a = [0.54, -0.84, 0.17, -0.31][i] + 0.065 * sin(0.27 * t);
-      const color = ['#b9caff', '#819be9', '#eb9563', '#9ef861'][i];
-      const seg = (u) =>
-        project(
-          r * (cos(u) * cos(a) - sin(u) * sin(a) * 0.6),
-          r * (cos(u) * sin(a) + sin(u) * cos(a) * 0.6),
-          r * sin(u) * 0.76,
+    // A bright packet sweeps each sampled orbital path, fading toward the tail.
+    for (const [i, angle] of [0.48, -0.82, 0.21, -0.27].entries()) {
+      const r = [1.27, 1.09, 1.37, 0.96][i],
+        a = angle + 0.09 * sin(0.23 * t);
+      const hue = ['#b9caff', '#8699ec', '#ff8656', '#a6ff67'][i];
+      function orbit(u) {
+        return project(
+          r * (cos(u) * cos(a) - sin(u) * sin(a) * 0.56),
+          r * (cos(u) * sin(a) + sin(u) * cos(a) * 0.56),
+          r * sin(u) * 0.64,
         );
-      for (let k = 0; k < 200; k++) {
-        const u = (k * tau) / 200 + t * 0.009;
-        if (i === 3 && k > 41) continue;
-        const q = seg(u);
-        dot(q.x, q.y, 1.18 * q.p, color, 0.16 + 0.19 * cos(u) ** 2);
       }
-      if (i === 3) {
-        for (let j = 0; j < 37; j++) {
-          const q = seg((t * 0.29 - j * 0.022) % tau),
-            energy = 1 - j / 37;
-          glow(q.x, q.y, 12 * q.p, color, 0.45 * energy);
-          dot(q.x, q.y, 2 * q.p, color, energy);
+      for (let k = 0; k < 225; k++) {
+        const u = (k * tau) / 225 + 0.024 * t;
+        if (i === 3 && k > 49) continue;
+        const q = orbit(u);
+        dot(q.x, q.y, q.p * 1.1, hue, 0.105 + 0.19 * cos(u) ** 2);
+      }
+      if (i >= 2) {
+        for (let j = 0; j < 44; j++) {
+          const q = orbit((i === 3 ? 2.6 : -1.1) + 0.61 * t - j * 0.021),
+            e = 1 - j / 44;
+          glow(q.x, q.y, 19 * q.p, hue, 0.78 * e);
+          dot(q.x, q.y, (1.4 + e) * q.p, hue, e);
         }
       }
     }
-    let closest = mobile ? 16 : 10;
+    let closest = 12;
     hover = null;
-    const rects = [];
     for (const g of groups) {
-      const a = g.angle + 0.016 * sin(g.i * 7.4 + t * 0.37),
-        rad = Math.hypot(g.cx, g.cy) + 0.039 * sin(t * 0.33 + g.i);
-      const x = cos(a) * rad,
-        y = sin(a) * rad,
-        z = g.cz + 0.12 * cos(a * 3 + 0.24 * t);
-      const hub = project(x, y, z);
-      const active = !chosen || chosen === g.topic.id,
-        power = active ? 1 : 0.38;
-      const color = g.color;
-      glow(hub.x, hub.y, S * 0.49, color, 0.23 * power);
-      let previous = null;
-      for (const layer of g.layers) {
+      const a = g.angle + 0.037 * sin(g.i * 7.4 + t * 0.68),
+        radius = g.radius + 0.052 * sin(t * 0.6 + g.i),
+        x = cos(a) * radius,
+        y = sin(a) * radius,
+        z = g.z + 0.098 * cos(a * 3 + 0.48 * t);
+      const color = g.color,
+        power = !chosen || chosen === g.topic.id ? 1 : 0.32;
+      const hub = (g.hub = project(x, y, z));
+      glow(hub.x, hub.y, halo * 0.49, color, 0.205 * power);
+      const wave = (t * (g.running ? 0.68 : 0.31) + g.i * 0.39) % 1;
+      for (let row = 0; row < g.layers.length; row++) {
+        const layer = g.layers[row],
+          prev = g.layers[row - 1];
+        const energy = Math.exp(-(((row / 15 - wave) * 10) ** 2));
         c.beginPath();
-        for (let i = 0; i < layer.length; i++) {
-          const m = layer[i],
-            u = m.u;
-          const wiggle = sin(m.phase + t * 0.5) * 0.016;
-          const lateral =
-            m.span +
-            wiggle +
-            sin(u * 4.67 + g.i * 3.1) * 0.124 +
-            (0.65 - m.v) * sin(m.phase) * 0.075;
-          const along = u * (rad + 0.15 + 0.11 * sin(m.phase + g.i)) + 0.08 * sin(m.v * 7.9);
-          const q = project(
-            along * cos(a) - lateral * sin(a),
-            along * sin(a) + lateral * cos(a),
-            z * u + m.depth + wiggle,
-          );
-          m.xy = q;
-          if (previous) {
-            const idx = Math.round(m.v * (previous.length - 1));
-            for (const j of [idx, idx + (i % 2 ? -1 : 1)]) {
-              if (!previous[j]) continue;
-              c.moveTo(q.x, q.y);
-              c.lineTo(previous[j].xy.x, previous[j].xy.y);
-            }
+        for (let j = 0; j < layer.length; j++) {
+          const m = layer[j];
+          const v =
+            m.spread + 0.026 * sin(m.phase + t * 0.95) + 0.038 * sin(7 * m.u - t * 1.55 + g.i);
+          const u = m.distance + 0.023 * sin(t * 0.81 + g.i + m.v * 8);
+          const q = (m.xy = project(
+            u * cos(a) - v * sin(a),
+            u * sin(a) + v * cos(a),
+            m.height + 0.045 * sin(4 * m.v + t * 0.82),
+          ));
+          if (prev) {
+            const idx = m.parent,
+              neighbor = idx + (j % 2 ? 1 : -1);
+            line(q, prev[idx].xy);
+            if (prev[neighbor] && j % 4) line(q, prev[neighbor].xy);
           }
-          if (i && i % 3) {
-            c.moveTo(q.x, q.y);
-            c.lineTo(layer[i - 1].xy.x, layer[i - 1].xy.y);
-          }
+          if (j && j % 3) line(q, layer[j - 1].xy);
         }
-        stroke(color, 0.75, power * (0.238 + 0.061 * sin(t * 0.6 + g.i)));
-        previous = layer;
+        stroke(color, 0.7, power * (0.128 + 0.076 * hub.p + 0.105 * energy));
+        for (const m of layer) {
+          if (m.brightness < 0.45) continue;
+          const p = m.xy;
+          dot(
+            p.x,
+            p.y,
+            (0.36 + m.brightness ** 4 * 0.84) * p.p,
+            color,
+            power * (0.32 + 0.5 * energy),
+          );
+          if (energy > 0.35 && m.brightness > 0.82)
+            glow(p.x, p.y, 9 * p.p, color, energy * power * 0.5);
+        }
       }
-      // Dotted signal traces sweep through each topic at a different phase.
-      for (let i = 0; i < 24; i++) {
-        const u = (t * 0.085 + g.i * 0.23 + i * 0.016) % 1,
-          b = a + 0.11 + 0.54 * sin(u * 2.7 + g.i) * (0.85 - u);
-        const q = project(u * cos(b) * 0.99, u * sin(b) * 0.99, z * u + 0.23 * cos(u * 4));
-        const energy = power * (1 - i / 24);
-        glow(q.x, q.y, 8 * q.p, color, 0.43 * energy);
-        dot(q.x, q.y, 1.85, color, energy);
+      // Follow actual edges from one layer to the next. Neighboring pulses
+      // stagger in time, with faster propagation during a running check.
+      for (const [j, path] of g.paths.entries()) {
+        const pos = ((wave + j * 0.127) % 1) * (path.length - 1),
+          row = Math.floor(pos);
+        trace(path[row].xy, path[row + 1].xy, pos - row, color, power);
       }
       for (const n of g.nodes) {
-        const phase = t * 0.16 + n.phase * 0.05;
-        n.xy = project(
+        const phase = t * 0.32 + n.phase * 0.1;
+        const p = (n.xy = project(
           x + n.dx * cos(phase) + n.dz * sin(phase),
-          y + n.dy,
+          y + n.dy + 0.023 * sin(phase * 2 + n.phase),
           z + n.dz * cos(phase) - n.dx * sin(phase),
-        );
-        const p = n.xy;
+        ));
         if (mouse) {
-          const d = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+          const d = hypot(p.x - mouse.x, p.y - mouse.y);
           if (d < closest) {
             closest = d;
             hover = { g, n };
           }
         }
         c.beginPath();
-        for (const link of n.links) {
-          c.moveTo(p.x, p.y);
-          c.lineTo(link.xy.x, link.xy.y);
-        }
-        stroke(color, 0.75, 0.42 * power);
+        for (const other of n.links) line(p, other.xy);
+        stroke(color, 0.76, 0.46 * power);
+        const mx = X + (p.x - X) * 0.54 + n.dz * S * 0.53,
+          my = Y + (p.y - Y) * 0.54 + n.dx * S * 0.5;
+        // Tapered bundles tie highlighted records to the shared center.
         c.beginPath();
         c.moveTo(X, Y);
-        c.quadraticCurveTo(
-          X + (p.x - X) * 0.54 + n.dz * S * 0.62,
-          Y + (p.y - Y) * 0.54 + n.dx * S * 0.5,
-          p.x,
-          p.y,
-        );
-        stroke(color, 0.68, (0.064 + n.sz * 0.15) * power);
-        if (n.sz > 0.76) {
-          const u = (t * 0.19 + n.phase) % 1;
-          const px = X + (p.x - X) * u + 2 * u * (1 - u) * ((p.x - X) * 0.04 + n.dz * S * 0.62),
-            py = Y + (p.y - Y) * u + 2 * u * (1 - u) * ((p.y - Y) * 0.04 + n.dx * S * 0.5);
-          glow(px, py, 6, color, 0.62 * power);
-          dot(px, py, 1, color, power);
+        c.quadraticCurveTo(mx, my, p.x, p.y);
+        stroke(color, 0.69, (0.05 + n.sz * 0.15) * power);
+        if (n.sz > 0.68) {
+          const u = (t * 0.34 + n.phase) % 1,
+            v = 1 - u;
+          const px = X * v * v + 2 * v * u * mx + p.x * u * u,
+            py = Y * v * v + 2 * v * u * my + p.y * u * u;
+          glow(px, py, 10, color, 0.88 * power);
+          dot(px, py, 1.2, color, power);
         }
       }
       for (const n of g.nodes) {
         const { x: px, y: py, p } = n.xy,
-          b = 0.66 + n.sz ** 2 * 2.48;
-        glow(px, py, b * 6.6 * p, color, (0.43 + 0.22 * sin(t + n.phase)) * power);
-        dot(px, py, b * p * (mobile ? 0.76 : 1), color, power);
+          b = (1.05 + n.sz ** 2 * 2.4) * p;
+        glow(px, py, b * 7.7, color, (0.53 + 0.26 * sin(t * 2 + n.phase)) * power);
+        dot(px, py, b, color, power);
+        dot(px, py, b * 0.52, '#fffefd', power);
         if (n.item === picked) {
           c.beginPath();
-          c.arc(px, py, 8, 0, tau);
+          c.arc(px, py, 9, 0, tau);
           stroke('#ffffff', 1, 1);
         }
       }
-      const l = g.label,
-        lw = l.offsetWidth,
-        lh = l.offsetHeight;
-      const lx = Math.max(6, Math.min(w - lw - 6, X + (hub.x - X) * 1.23 - lw / 2));
-      let ly = Math.max(mobile ? 51 : 74, Math.min(h - lh - 42, Y + (hub.y - Y) * 1.26 - lh / 2));
-      for (const box of rects)
-        if (Math.abs(ly - box.y) < lh + 4 && lx < box.x + box.w + 4 && lx + lw + 4 > box.x)
-          ly += ly < Y ? lh + 5 : -lh - 5;
-      rects.push({ x: lx, y: ly, w: lw });
-      l.style.transform = 'translate(' + Math.round(lx) + 'px,' + Math.round(ly) + 'px)';
-      l.setAttribute('aria-pressed', String(chosen === g.topic.id));
-      c.beginPath();
-      c.moveTo(lx + lw / 2, ly + lh / 2);
-      c.lineTo(hub.x, hub.y);
-      stroke(color, 0.85, 0.72);
     }
-    // Long, fine bridges run across the field at differing depths.
-    for (let k = 0; k < 48 && groups.length; k++) {
+    // Long connections and wandering impulses between different topic clouds.
+    for (let k = 0; k < 68 && groups.length; k++) {
       const g = groups[k % groups.length],
         other = groups[(k + 2 + (k % 4)) % groups.length];
-      const first = g.nodes[k % g.nodes.length]?.xy,
-        second = other.nodes[(k * 3) % other.nodes.length]?.xy;
-      if (!first || !second) continue;
-      const mx = X + sin(k * 6.6 + t * 0.044) * S * 0.65,
-        my = Y + cos(k * 3.1) * S * 0.43;
+      const a = g.nodes[k % g.nodes.length]?.xy,
+        b = other.nodes[(k * 3) % other.nodes.length]?.xy;
+      if (!a || !b) continue;
+      const mx = X + sin(k * 6.6 + t * 0.11) * sx * 0.61,
+        my = Y + cos(k * 3.1 + t * 0.074) * sy * 0.55;
       c.beginPath();
-      c.moveTo(first.x, first.y);
-      c.quadraticCurveTo(mx, my, second.x, second.y);
-      stroke(g.color, 0.65, 0.22);
-      const u = (k * 0.372 + t * 0.18) % 1,
+      c.moveTo(a.x, a.y);
+      c.quadraticCurveTo(mx, my, b.x, b.y);
+      stroke(g.color, 0.68, 0.19);
+      const u = (k * 0.372 + t * 0.25) % 1,
         v = 1 - u;
-      const px = first.x * v * v + 2 * v * u * mx + second.x * u * u,
-        py = first.y * v * v + 2 * v * u * my + second.y * u * u;
-      glow(px, py, 8, g.color, 0.54);
-      dot(px, py, 1.24, '#fff5cc', 0.9);
+      const px = a.x * v * v + 2 * v * u * mx + b.x * u * u,
+        py = a.y * v * v + 2 * v * u * my + b.y * u * u;
+      if (k % 3 === 0) {
+        // Draw the tail on the same curve as its leading point.
+        for (let j = 1; j <= 9; j++) {
+          const jx = u - 0.0055 * j;
+          if (jx < 0) break;
+          const jy = 1 - jx;
+          dot(
+            a.x * jy * jy + 2 * jy * jx * mx + b.x * jx * jx,
+            a.y * jy * jy + 2 * jy * jx * my + b.y * jx * jx,
+            1.65 - j * 0.1,
+            g.color,
+            0.96 - j * 0.09,
+          );
+        }
+      }
+      glow(px, py, 11, g.color, 0.65);
+      dot(px, py, 1.19, '#fff5dc', 0.94);
     }
+    // Keep light concentrated around the core so nearby nodes stay readable.
     for (const [a, r, z] of rays) {
-      const size = (0.09 + 1.53 * r ** 5) * S;
+      const size = (0.065 + 1.31 * r ** 5) * S,
+        theta = a + 0.095 * sin(t * 0.7 + z * 8);
       c.beginPath();
       c.moveTo(X, Y);
-      c.lineTo(X + size * cos(a), Y + size * sin(a));
-      stroke('#ffe5d9', 0.37 + z * 0.37, 0.05 + 0.135 * z);
+      c.lineTo(X + size * cos(theta), Y + size * sin(theta));
+      stroke('#ffe2cf', 0.42 + 0.32 * z, 0.04 + 0.095 * z);
     }
-    const radius = S * (1 + 0.038 * sin(t * 2));
-    glow(X, Y, radius * 0.57, '#ff8b70', 0.51);
-    glow(X, Y, radius * 0.31, '#ffb595', 0.74);
-    glow(X, Y, radius * 0.232, '#ffe6a2', 1);
-    glow(X, Y, radius * 0.15, '#ffffff', 1);
+    const radius = halo * (1 + 0.085 * sin(t * 2.5));
+    glow(X, Y, radius * 0.53, '#ff8b70', 0.57);
+    glow(X, Y, radius * 0.26, '#ffb18a', 0.86);
+    glow(X, Y, radius * 0.153, '#fff4db', 1);
+    glow(X, Y, radius * 0.106, '#ffffff', 1);
     c.save();
     c.translate(X, Y);
-    c.scale(1, 0.014);
-    glow(0, 0, S * 0.69, '#ffdeb6', 0.65);
+    c.scale(1, 0.012);
+    glow(0, 0, S * 0.75, '#ffdeb6', 0.77);
     c.restore();
-    hint.hidden = !hover || !!drag;
+    if (showLabels) placeLabels(X, Y);
+    hint.hidden = !hover || !!drag || !!pinch;
     if (!hint.hidden) {
       const { x, y } = hover.n.xy;
-      dot(x, y, 3.5, '#ffffff');
+      dot(x, y, 4, '#ffffff');
       hint.textContent = hover.n.item.title;
-      hint.style.left = Math.min(w - hint.offsetWidth - 8, Math.max(5, x + 12)) + 'px';
-      hint.style.top = Math.max(4, y - 52) + 'px';
+      hint.style.left = clamp(x + 12, 5, w - hint.offsetWidth - 8) + 'px';
+      hint.style.top = max(4, y - 52) + 'px';
     }
-    canvas.style.cursor = hover ? 'pointer' : drag ? 'grabbing' : 'grab';
+    canvas.style.cursor = drag ? 'grabbing' : hover ? 'pointer' : 'grab';
   }
+  function placeLabels(X, Y) {
+    // Resolve collisions in screen space after rotation, including when
+    // multiple topic anchors move beyond the same edge of a phone screen.
+    const boxes = groups.map((g) => ({
+      g,
+      width: g.label.offsetWidth,
+      height: g.label.offsetHeight,
+    }));
+    const placed = [];
+    for (const { g, width, height } of boxes) {
+      const x = clamp(X + (g.hub.x - X) * 1.14 - width / 2, 10, w - width - 10);
+      const y0 = clamp(Y + (g.hub.y - Y) * 1.18 - height / 2, 68, h - height - 62);
+      let y = y0;
+      for (let k = 1; k < 18; k++) {
+        if (
+          !placed.some(
+            (b) =>
+              x < b.right + 6 &&
+              x + width > b.left - 6 &&
+              y < b.bottom + 5 &&
+              y + height > b.top - 5,
+          )
+        )
+          break;
+        y = clamp(y0 + Math.ceil(k / 2) * (height + 7) * (k % 2 ? -1 : 1), 68, h - height - 62);
+      }
+      placed.push({ left: x, top: y, right: x + width, bottom: y + height });
+      g.label.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+      g.label.setAttribute('aria-pressed', String(chosen === g.topic.id));
+      c.beginPath();
+      c.moveTo(x + width / 2, y + height / 2);
+      c.lineTo(g.hub.x, g.hub.y);
+      stroke(g.color, 0.8, 0.7);
+    }
+  }
+  function pick(x, y) {
+    let d = 17,
+      hit;
+    for (const g of groups)
+      for (const n of g.nodes) {
+        if (!n.xy) continue;
+        const r = hypot(x - n.xy.x, y - n.xy.y);
+        if (r < d) {
+          hit = { g, n };
+          d = r;
+        }
+      }
+    if (hit) choose(hit.g.topic, hit.n.item);
+    else if (hypot(w * 0.5 - x, h * 0.506 - y) < min(w, h) * 0.08) choose(null);
+  }
+  const pointers = new Map();
+  const span = () => {
+    const [a, b] = pointers.values();
+    return max(1, hypot(a.x - b.x, a.y - b.y));
+  };
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.offsetX, y: e.offsetY, spin, tilt };
     mouse = { x: e.offsetX, y: e.offsetY };
+    pointers.set(e.pointerId, mouse);
+    if (pointers.size === 1) drag = { ...mouse, spin, tilt };
+    else {
+      drag = null;
+      pinch = { span: span(), zoom: goal };
+    }
+    schedule();
   };
   canvas.onpointermove = (e) => {
     mouse = { x: e.offsetX, y: e.offsetY };
-    if (drag) {
-      spin = drag.spin + (mouse.x - drag.x) * 0.006;
-      tilt = Math.max(-0.85, Math.min(0.85, drag.tilt + (mouse.y - drag.y) * 0.005));
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, mouse);
+    if (pinch && pointers.size >= 2) goal = clamp((pinch.zoom * span()) / pinch.span, 0.5, 3);
+    else if (drag) {
+      spin = drag.spin + (mouse.x - drag.x) * 0.005;
+      tilt = clamp(drag.tilt - (mouse.y - drag.y) * 0.005, -1.4, 1.4);
     }
+    schedule();
   };
-  canvas.onpointerup = (e) => {
-    if (drag && Math.hypot(e.offsetX - drag.x, e.offsetY - drag.y) < 6) {
-      let d = 18,
-        hit;
-      for (const g of groups)
-        for (const n of g.nodes)
-          if (n.xy) {
-            const r = Math.hypot(e.offsetX - n.xy.x, e.offsetY - n.xy.y);
-            if (r < d) {
-              hit = { g, n };
-              d = r;
-            }
-          }
-      if (hit) choose(hit.g.topic, hit.n.item);
-      else if (Math.hypot(w / 2 - e.offsetX, h * 0.51 - e.offsetY) < scale * 0.25) choose(null);
-    }
-    drag = null;
+  canvas.onpointerup = canvas.onpointercancel = (e) => {
+    pointers.delete(e.pointerId);
+    if (e.type === 'pointerup' && drag && hypot(e.offsetX - drag.x, e.offsetY - drag.y) < 6)
+      pick(e.offsetX, e.offsetY);
+    if (e.pointerType === 'touch') mouse = null;
+    drag = pinch = null;
+    schedule();
   };
-  canvas.onpointerleave = () => (mouse = null);
-  canvas.onpointercancel = () => (drag = null);
+  canvas.onpointerleave = () => {
+    mouse = null;
+    schedule();
+  };
   canvas.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
-      zoom = Math.max(0.68, Math.min(2.2, zoom * Math.exp(-e.deltaY * 0.001)));
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1;
+      goal = clamp(goal * Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.006 : 0.0012)), 0.5, 3);
+      schedule();
     },
     { passive: false },
   );
   return {
     load,
+    activity(jobs, devices) {
+      running = new Map();
+      for (const j of jobs)
+        if (j.status === 'running') running.set(j.station, (running.get(j.station) || 0) + 1);
+      connected = devices.length;
+      updateActivity();
+    },
+    deselect() {
+      chosen = '';
+      picked = null;
+      schedule();
+    },
     reset() {
       spin = tilt = 0;
-      zoom = 1;
-      choose(null);
+      zoom = goal = 1;
+      mouse = null;
+      schedule();
     },
-    visible(on) {
-      cancelAnimationFrame(frame);
-      root.hidden = !on;
-      if (on) {
-        resize();
-        frame = requestAnimationFrame(draw);
-      }
+    labels(show) {
+      showLabels = show;
+      for (const g of groups) g.label.hidden = !show;
+      schedule();
+    },
+    pause(on) {
+      paused = on;
+      last = 0;
+      schedule();
     },
   };
 }

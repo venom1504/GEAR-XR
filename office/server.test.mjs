@@ -5,15 +5,37 @@ import { brainIndex } from './brain.mjs';
 import { office } from './server.mjs';
 import { makeQueue } from './state.mjs';
 const hash = (t) => createHash('sha256').update(t).digest('hex');
-test('guest, member, worker and admin access remain separate', async (t) => {
+async function startOffice(t) {
   const [owner, worker] = [0, 1].map(() => randomBytes(32).toString('hex'));
   const srv = office({ GEAR_ADMIN_HASH: hash(owner), GEAR_WORKER_HASH: hash(worker) }, async () => {
     throw Error('offline');
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   t.after(() => srv.close());
+  return { origin: 'http://127.0.0.1:' + srv.address().port, owner, worker };
+}
+
+test('home loads the project network using only same-origin modules', async (t) => {
+  const { origin } = await startOffice(t);
+  const page = await fetch(origin);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self';/);
+  const html = await page.text();
+  assert.match(html, /id="network"/);
+  assert.match(html, /src="\/app\.js"/);
+  assert.doesNotMatch(html, /importmap|scene\.js|three\.module\.js/);
+  for (const path of ['/app.js', '/network.js']) {
+    const response = await fetch(origin + path);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /text\/javascript/);
+    assert.doesNotMatch(await response.text(), /scene\.js|three\.module\.js/);
+  }
+});
+
+test('guest, member, worker and admin access remain separate', async (t) => {
+  const { origin, owner, worker } = await startOffice(t);
   async function req(path, key, body, expected = 200) {
-    const r = await fetch('http://127.0.0.1:' + srv.address().port + '/api/' + path, {
+    const r = await fetch(origin + '/api/' + path, {
       headers: {
         'Content-Type': 'application/json',
         ...(key ? { Authorization: 'Bearer ' + key } : {}),

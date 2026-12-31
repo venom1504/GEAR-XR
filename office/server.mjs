@@ -7,13 +7,11 @@ import { makeQueue } from './state.mjs';
 import { brainIndex, advice } from './brain.mjs';
 
 const files = new Map(
-  ['index.html', 'style.css', 'app.js', 'scene.js', 'network.js'].map((f) => [
+  ['index.html', 'style.css', 'app.js', 'network.js'].map((f) => [
     '/' + f,
     'public/' + f,
   ]),
 );
-for (const f of ['OrbitControls.js', 'three.core.js', 'three.module.js'])
-  files.set('/lib/' + f, '../dist/assets/' + f);
 files.set('/', 'public/index.html');
 const catalog = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
 const brain = brainIndex(catalog);
@@ -55,9 +53,7 @@ export function office(env = process.env, fetchImpl = fetch) {
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' 'sha256-" +
-        hashMap +
-        "'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
     );
     try {
       const url = new URL(req.url, 'http://office'),
@@ -164,12 +160,5 @@ export function office(env = process.env, fetchImpl = fetch) {
   server.on('close', () => clearInterval(timer));
   return server;
 }
-const hashMap = createHash('sha256')
-  .update(
-    readFileSync(new URL('public/index.html', import.meta.url), 'utf8')
-      .split('<script type="importmap">')[1]
-      .split('</script>')[0],
-  )
-  .digest('base64');
 if (process.argv[1] === fileURLToPath(import.meta.url))
   office().listen(Number(process.env.PORT) || 8787, process.env.RENDER ? '0.0.0.0' : '127.0.0.1');

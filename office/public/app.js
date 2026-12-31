@@ -1,15 +1,15 @@
 import { knowledgeMap } from './network.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
-  home: ['Overview', '#71e3ff', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+  home: ['Activity', '#71e3ff', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   brain: [
-    'Brain',
+    'Search records',
     '#56e5ff',
     'M12 5C9 0 4 4 5 8C0 10 2 15 5 16C4 21 10 23 12 19C15 23 21 20 19 16C24 14 22 8 19 8C20 3 14 1 12 5V19 M5 8l3 2 M19 16l-3-2 M16 9l3-1 M5 16l3-2',
   ],
   sites: ['Uptime', '#61f4b2', 'M2 12h5l3-9 4 18 3-9h5'],
   release: [
-    'Releases',
+    'GitHub changes',
     '#ffbd62',
     'M6 8v8 M6 12c12 0 12-2 12-5 M3 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   ],
@@ -48,8 +48,8 @@ const docs = 'https://github.com/venom1504/GEAR-XR/blob/gear-office/office/';
 const panel = $('#panel');
 let token = sessionStorage.getItem('office') || '',
   name = sessionStorage.getItem('alias') || '',
-  view = 'home',
-  scene,
+  view = '',
+  topicId = '',
   st,
   selected = {},
   lastBeat = 0,
@@ -59,20 +59,18 @@ let token = sessionStorage.getItem('office') || '',
   online = false,
   refreshing = false;
 const id = crypto.randomUUID();
-let recordCount = 0,
-  mapVersion = '',
+const inspector = $('#inspector');
+let mapVersion = '',
   mapSeq = 0;
 const network = knowledgeMap($('#network'), (topic, item) => {
-  if (topic) expandMap(false);
-  if (!topic) {
-    query = '';
-    search().catch((e) => message(e.message));
-    return;
-  }
+  if (!topic) return go('brain');
+  inspector.hidden = true;
   searchSeq++;
   query = '';
+  view = 'brain';
+  topicId = topic.id;
   showHits(item ? [item] : topic.items, topic.title);
-  $('aside').scrollTop = 0;
+  openPanel();
 });
 async function refreshMap() {
   const version = [
@@ -86,9 +84,9 @@ async function refreshMap() {
   const seq = ++mapSeq;
   try {
     const data = await api('network');
-    if (seq !== mapSeq) return;
+    if (seq !== mapSeq || version !== mapVersion) return;
     network.load(data);
-    recordCount = data.reduce((n, g) => n + g.items.length, 0);
+    const recordCount = data.reduce((n, g) => n + g.items.length, 0);
     $('#counts').textContent = recordCount + ' records · ' + data.length + ' topics';
   } catch (e) {
     mapVersion = '';
@@ -100,11 +98,9 @@ const admin = () => st?.role === 'admin';
 const nav = $('nav');
 nav.innerHTML = Object.entries(stations)
   .map(
-    ([id, [name, tint, path]]) =>
+    ([id, [name, , path]]) =>
       '<button data-do="' +
       id +
-      '" style="--tint:' +
-      tint +
       '"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' +
       path +
       '"/></svg>' +
@@ -112,6 +108,10 @@ nav.innerHTML = Object.entries(stations)
       '</button>',
   )
   .join('');
+nav.insertAdjacentHTML(
+  'beforeend',
+  link('https://github.com/venom1504/GEAR-XR/tree/gear-office/office', 'Source code'),
+);
 async function api(path, data, key = token) {
   const headers = {};
   if (key) headers.Authorization = 'Bearer ' + key;
@@ -156,7 +156,7 @@ function changes(n = 12) {
           esc(c.url) +
           '">' +
           esc(c.title.replace(/\[skip render\]/gi, '').trim()) +
-          ' ↗<small>' +
+          '<small>' +
           esc(c.author) +
           ' · ' +
           esc(c.scope) +
@@ -193,22 +193,22 @@ function jobs(list) {
   );
 }
 const locked = () =>
-  '<div class="card"><h3>Team access</h3><p>Join to see people, computers, recommendations and check results.</p>' +
-  btn('login', 'Connect to office') +
+  '<div class="card"><h3>Team access</h3><p>Join to see people, computers, and check results.</p>' +
+  btn('login', 'Connect') +
   '</div>';
 function overview() {
   const x = st.advice;
   return (
-    '<h2>Office overview</h2>' +
-    heading('Websites', btn('sites', 'Details →')) +
+    '<h2>Activity</h2>' +
+    heading('Websites', btn('sites', 'Details')) +
     siteList() +
     (x
       ? '<div class="card"><div class="tiny">Second brain · Suggested check</div><p>' +
         esc(x.text) +
         '</p>' +
-        btn(x.preset ? 'pick/' + x.preset : x.station, 'Review suggestion →') +
+        btn(x.preset ? 'pick/' + x.preset : x.station, 'Review suggestion') +
         '</div>'
-      : locked()) +
+      : '') +
     (roles()
       ? heading('Validation queue') +
         jobs(
@@ -218,10 +218,10 @@ function overview() {
             .slice(0, 4),
         )
       : '') +
-    heading('Latest commits', btn('release', 'View all →')) +
+    heading('Latest commits', btn('release', 'View all')) +
     changes(3) +
     (roles()
-      ? heading('Activity') +
+      ? heading('Team activity') +
         st.events
           .slice(0, 10)
           .map(
@@ -335,21 +335,12 @@ function team() {
 }
 function render() {
   if (!st) return;
-  for (const b of nav.children) b.setAttribute('aria-pressed', String(b.dataset.do === view));
+  for (const b of nav.querySelectorAll('button'))
+    b.setAttribute('aria-pressed', String(b.dataset.do === view));
   $('#connect').textContent = roles() ? name : 'Connect';
-  $('#counts').textContent = roles()
-    ? st.devices.length +
-      ' connected · ' +
-      st.jobs.filter((j) => j.status === 'running').length +
-      ' running · ' +
-      st.jobs.filter((j) => j.status === 'queued').length +
-      ' queued'
-    : st.catalog.length + ' checks · Public view';
-  if (view === 'brain') {
-    $('#counts').textContent = recordCount + ' records · 7 topics';
-    refreshMap();
-  }
-  scene?.update(st, view);
+  refreshMap();
+  network.activity(st.jobs, st.devices);
+  if (!view) return;
   let html = '';
   if (view === 'home') html = overview();
   if (view === 'sites')
@@ -360,17 +351,33 @@ function render() {
       '<p>The free server can sleep when idle. Monitoring and alerts pause during sleep.</p>';
   if (view === 'release')
     html =
-      '<h2>Releases</h2><p>GitHub commits on main. Author and scope come from the repository. Deployment is unconfirmed.</p>' +
+      '<h2>GitHub changes</h2><p>GitHub commits on main. Author and scope come from the repository. Deployment is unconfirmed.</p>' +
       changes();
   if (view === 'ml' || view === 'ids') html = checks();
   if (view === 'team') html = team();
-  if (view === 'brain')
+  if (view === 'brain') {
+    const tools = {
+      ml: ['ml', 'Open ML lab'],
+      ids: ['ids', 'Open cell ID checks'],
+      team: ['team', 'Team & compute'],
+      release: ['release', 'View commits'],
+      atlas: ['sites', 'Website status'],
+    }[topicId];
     html =
-      '<h2>Project knowledge</h2><p>Choose a cluster to browse a topic or a point to read a record. The moving connections illustrate topics, not model activity.</p><form id="search"><input aria-label="Search project knowledge" id="query" type="search" placeholder="Search ABCA-2, leakage…" value="' +
+      '<h2>Project records</h2>' +
+      '<form id="search"><input aria-label="Search project records" id="query" type="search" placeholder="Search records…" value="' +
       esc(query) +
-      '"><button>Search</button></form><div id="results">' +
+      '"><button>Search</button></form>' +
+      (tools
+        ? '<div class="row">' +
+          btn(...tools) +
+          (topicId === 'team' ? btn('discord', 'Discord') : '') +
+          '</div>'
+        : '') +
+      '<div id="results">' +
       results +
       '</div>';
+  }
   if (view === 'discord')
     html =
       '<h2>Discord channels</h2><p>Each channel receives a separate stream of updates. Connect webhooks in Render to activate delivery.</p>' +
@@ -401,13 +408,35 @@ function render() {
       '<p>' +
       link(docs + 'DISCORD.md', 'Discord setup') +
       '</p>';
+  if (
+    view === 'brain' &&
+    !inspector.hidden &&
+    panel.querySelector('#query') &&
+    panel.dataset.html
+  ) {
+    // Refresh the results without replacing a search field while someone types.
+    if (panel.dataset.html !== html) {
+      const field = $('#query');
+      if (field.value === query || document.activeElement !== field) field.value = query;
+      $('#results').innerHTML = results;
+      const actions = panel.querySelector('.row');
+      if (!topicId) actions?.remove();
+      panel.dataset.html = html;
+    }
+    return;
+  }
   if (panel.dataset.html !== html) {
     panel.innerHTML = html;
     panel.dataset.html = html;
   }
 }
+let messageTimer;
 function message(t) {
+  clearTimeout(messageTimer);
   $('#activity').textContent = t;
+  messageTimer = setTimeout(() => {
+    $('#activity').textContent = '';
+  }, 5500);
 }
 async function search() {
   const seq = ++searchSeq;
@@ -435,34 +464,47 @@ function showHits(hits, title) {
   if (!hits.length) results = '<p>No matching records.</p>';
   render();
 }
+function menu(on) {
+  nav.hidden = !on;
+  $('#menu').setAttribute('aria-expanded', String(on));
+}
+function openPanel() {
+  menu(false);
+  inspector.hidden = false;
+  inspector.scrollTop = 0;
+  $('#closePanel').focus({ preventScroll: true });
+}
+function closePanel() {
+  inspector.hidden = true;
+  view = topicId = '';
+  searchSeq++;
+  results = '';
+  query = '';
+  network.deselect();
+  for (const b of nav.querySelectorAll('button')) b.setAttribute('aria-pressed', 'false');
+  panel.replaceChildren();
+  delete panel.dataset.html;
+}
 function go(next) {
+  if (!st) return message('Waiting for the project data…');
+  closePanel();
   view = next;
-  const expanded = view === 'brain';
-  $('#scene').hidden = expanded;
-  scene?.pause(expanded);
-  expandMap(expanded);
-  $('#wideMap').hidden = !expanded;
-  $('#floorLink').hidden = !expanded;
-  network.visible(expanded);
-  $('.top h1').textContent = expanded ? 'Second brain' : 'Operations floor';
-  $('.top .tiny').textContent = expanded ? 'SHARED MEMORY  /  02' : 'MOUSE ATLAS  /  01';
-  if (expanded || location.hash === '#brain')
-    history.replaceState(null, '', expanded ? '#brain' : location.pathname);
-
+  openPanel();
   render();
-  $('aside').scrollTop = 0;
-  if (view === 'brain') search().catch((e) => message(e.message));
-  if (view === 'home' || view === 'discord') scene?.reset();
-  else scene?.focus(view);
+  if (next === 'brain') {
+    $('#query').focus();
+    search().catch((e) => message(e.message));
+  }
 }
 function clear() {
   mapSeq++;
   mapVersion = '';
-  recordCount = 0;
+  $('#counts').textContent = '';
   network.load([]);
   token = '';
   name = '';
-  sessionStorage.clear();
+  sessionStorage.removeItem('office');
+  sessionStorage.removeItem('alias');
   lastBeat = 0;
   query = '';
   results = '';
@@ -476,7 +518,8 @@ function clear() {
       devices: [],
       role: 'visitor',
     };
-    go('home');
+    closePanel();
+    render();
   }
 }
 async function refresh() {
@@ -490,9 +533,7 @@ async function refresh() {
     }
     const next = await api('state');
     if (token !== key) return;
-    const first = !st;
     st = next;
-    if (first && location.hash === '#brain') go('brain');
     online = true;
     $('#sync').innerHTML = '<span class="up"><i class="dot"></i>Live</span>';
     render();
@@ -529,24 +570,52 @@ $('#login').onsubmit = async (e) => {
     $('#modal').close();
     await refresh();
     message('Connected as ' + name);
-    if (view === 'brain') await search();
+    if (view === 'brain' && !topicId) await search();
   } catch (err) {
     $('#loginError').textContent = err.message;
   }
 };
 $('.close').onclick = () => $('#modal').close();
 $('#connect').onclick = () => (roles() ? go('team') : login());
-function expandMap(on) {
-  document.body.classList.toggle('wide-map', on);
-  $('#wideMap').textContent = on ? 'Browse' : '⛶ Expand';
-  $('#wideMap').setAttribute('aria-pressed', String(on));
-}
-$('#floorLink').onclick = () => go('home');
-$('#wideMap').onclick = () => expandMap(!document.body.classList.contains('wide-map'));
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') expandMap(false);
+$('#menu').onclick = () => menu(nav.hidden);
+$('#closePanel').onclick = closePanel;
+$('#browse').onclick = () => go('brain');
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('nav, #menu')) menu(false);
 });
-$('#reset').onclick = () => (view === 'brain' ? network.reset() : scene?.reset());
+document.addEventListener('keydown', (e) => {
+  if ($('#modal').open) return;
+  if (e.key === 'Escape') {
+    if (!nav.hidden) menu(false);
+    else closePanel();
+  }
+  if (e.key === '/' && !e.target.closest('input,select,textarea')) {
+    e.preventDefault();
+    go('brain');
+  }
+});
+$('#reset').onclick = () => {
+  network.reset();
+  closePanel();
+};
+$('#labels').onclick = (e) => {
+  const b = e.currentTarget;
+  const show = b.getAttribute('aria-pressed') === 'false';
+  network.labels(show);
+  b.setAttribute('aria-pressed', String(show));
+  b.title = show ? 'Hide labels' : 'Show labels';
+  b.setAttribute('aria-label', b.title);
+};
+function setPaused(paused) {
+  network.pause(paused);
+  const button = $('#motion');
+  button.title = paused ? 'Resume animation' : 'Pause animation';
+  button.setAttribute('aria-label', button.title);
+  button.querySelector('path').setAttribute('d', paused ? 'M6 4v16l13-8Z' : 'M8 5v14M16 5v14');
+}
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+setPaused(paused);
+$('#motion').onclick = () => setPaused((paused = !paused));
 panel.onchange = (e) => {
   if (e.target.id === 'preset') {
     selected[view] = e.target.value;
@@ -555,6 +624,8 @@ panel.onchange = (e) => {
 };
 panel.onsubmit = (e) => {
   e.preventDefault();
+  topicId = '';
+  network.deselect();
   query = $('#query').value.trim();
   search().catch((err) => message(err.message));
 };
@@ -622,16 +693,5 @@ document.addEventListener('click', async (e) => {
     message(err.message);
   }
 });
-message('Select a station to explore · site monitoring pauses during server sleep');
 refresh();
 setInterval(refresh, 4000);
-import('./scene.js')
-  .then(({ createOffice }) => {
-    scene = createOffice($('#scene'), go);
-    scene.pause(view === 'brain');
-    render();
-  })
-  .catch(() => {
-    $('#scene').innerHTML =
-      '<p style="text-align:center;padding:125px 15px">3D requires WebGL 2. Use the station menu to access every tool.</p>';
-  });
