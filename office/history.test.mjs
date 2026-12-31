@@ -24,11 +24,11 @@ test('published history links exact evidence, including push vs authorship and c
         row.title,
       );
   }
-  assert.ok(graph.nodes.get('person:' + commit.author).items.includes(commit));
+  assert.equal(graph.people.size, 0);
   assert.ok(rows.some((r) => r.source === 'GitHub push'));
   assert.ok(rows.some((r) => r.id.startsWith('preset:') && !r.status));
   assert.equal(graph.links.length, new Set(graph.links.map((e) => e.id)).size);
-  assert.ok(!projectGraph([commit]).links.some((e) => e.item !== commit));
+  assert.ok(projectGraph([commit]).links.every((e) => e.trunk || e.item === commit));
 });
 test('new commits arrive once and workflows link to their exact revision during partial outages', async () => {
   const sha = 'd'.repeat(40);
@@ -127,6 +127,7 @@ test('a history of bot runs connects related evidence without treating a local r
   });
   const rows = timeline.records({
     entries: [
+      row('office:0', 'Example connected · browser', 'Office presence changed.', 'Connections', -1),
       row('archive:1', 'Tree benchmark', 'Summary\nRelated check ml-trees', 'Local ML report'),
       row('a:queued', 'Test', 'Preset ml-trees\nRequested by Example\nStatus queued', 'ML bot'),
       row(
@@ -143,7 +144,41 @@ test('a history of bot runs connects related evidence without treating a local r
   const { nodes } = projectGraph(rows);
   assert.equal(nodes.get('run:archive:1').item.preset, undefined);
   assert.ok(nodes.get('run:archive:1').links.some((e) => e.b.id === 'preset:ml-trees'));
-  assert.equal(nodes.get('person:Example').items.length, 2);
+  assert.equal(nodes.get('person:Example').items.length, 3);
   assert.ok(nodes.get('run:a:running').links.some((e) => e.b.id === 'run:a:queued'));
   assert.ok(nodes.get('run:office:3').links.some((e) => e.b.id === 'run:office:2'));
+});
+
+test('people require a browser join and persist as one branch after disconnect and rejoin', () => {
+  const entries = [
+    'Sam connected · worker',
+    'Taylor connected · browser',
+    'Taylor disconnected',
+    'Taylor connected · browser',
+  ].map((title, i) => ({
+    title,
+    source: 'Connections',
+    id: 'run:office:' + i,
+    body: 'Office presence changed.',
+    at: 100 + i,
+  }));
+  const timeline = projectHistory();
+  const rows = timeline.records({ entries });
+  const before = projectGraph(rows.filter((r) => r.at < 101));
+  assert.equal(before.people.size, 0);
+  const graph = projectGraph(rows);
+  assert.deepEqual([...graph.people.keys()], ['Taylor']);
+  assert.equal(graph.people.get('Taylor').items.length, 3);
+  assert.equal(graph.routes.get('person:Taylor').b, graph.core);
+  assert.equal(projectGraph(rows.filter((r) => r.at <= 102)).people.size, 1);
+  assert.equal(projectGraph(timeline.records()).people.size, 0);
+});
+test('all records, including partial timelines, have a direct or shared path into the brain', () => {
+  const rows = projectHistory().records();
+  for (const end of [0, 1, 54, rows.length]) {
+    const graph = projectGraph(rows.slice(0, end));
+    const reached = new Set([graph.core]);
+    for (let i = 0; i < 3; i++) for (const e of graph.links) if (reached.has(e.b)) reached.add(e.a);
+    assert.equal(reached.size, graph.nodes.size);
+  }
 });

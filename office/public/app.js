@@ -15,6 +15,8 @@ const stations = {
     '#ffbd62',
     'M6 8v8 M6 12c12 0 12-2 12-5 M3 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   ],
+  ids: ['Cell ID bots', '#62a9ff', 'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6z M8 12l3 3 5-6'],
+  ml: ['ML bots', '#c196ff', 'M8 3h8 M10 3v7l-7 10q0 1 2 1h14q2 0 2-1l-7-10V3 M7 15h10'],
 };
 const esc = (s) =>
   String(s ?? '')
@@ -219,7 +221,8 @@ function overview() {
 }
 function checks() {
   const group = [...st.catalog].sort((a, b) => a.title.localeCompare(b.title));
-  const p = group.find((p) => p.id === selected[view]) || group[0];
+  const p =
+    group.find((p) => p.id === selected[view]) || group.find((p) => p.station === view) || group[0];
   selected[view] = p.id;
   const workers = st.devices.filter((d) => d.allowed.includes(p.id));
   const command =
@@ -396,6 +399,8 @@ function render() {
   if (view === 'team') html = team();
   if (view === 'brain') {
     const tools = {
+      ml: ['ml', 'Open ML lab'],
+      ids: ['ids', 'Open cell ID checks'],
       release: ['release', 'View recent main commits'],
       statusBot: ['statusBot', 'View site monitor'],
       updatesBot: ['updatesBot', 'View update monitor'],
@@ -462,11 +467,8 @@ function connections(item) {
 function showHits(hits, title) {
   results =
     heading(esc(title) + ' · ' + hits.length) +
-    (topicId === 'people'
-      ? '<p>Names and accounts appear as recorded. One person may use several names.</p>' +
-        [...network.node('people').names]
-          .map((name) => btn('trace/' + encodeURIComponent('person:' + name), name, 'trace'))
-          .join('')
+    (topicId.startsWith('person:')
+      ? '<p>Office activity for this display name. GitHub matches use the exact recorded name and do not verify account ownership.</p>'
       : '') +
     (topicId === 'updatesBot' && !recordId
       ? '<p>File changes, deployment records and monitor activity are listed separately. These records do not confirm Discord delivery.</p>'
@@ -606,6 +608,10 @@ function reflectActivity() {
       'aria-label',
       dot.parentElement.textContent.trim() + ' · ' + dot.title,
     );
+  }
+  if (st) {
+    for (const k of ['ml', 'ids'])
+      $('#' + k + 'Count').textContent = st.catalog.filter((p) => p.station === k).length;
   }
   network.activity(currentRuns, commitSha);
 }

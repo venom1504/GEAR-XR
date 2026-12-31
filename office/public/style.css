@@ -790,17 +790,42 @@ header {
   color: #ffb08e;
 }
 #network {
+  left: 196px;
+  top: var(--top);
   bottom: 58px;
 }
 .rail {
   position: absolute;
   top: var(--top);
+  bottom: 58px;
   left: 0;
+  width: 196px;
+  padding: 15px;
+  overflow: auto;
+  border-right: 1px solid #262425;
   background: #050505;
 }
-.rail button {
+.railTitle {
+  font: 10px/1.5 monospace;
+  color: #a39b98;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin: 24px 4px 9px;
+  border-top: 1px solid #282426;
+  padding-top: 18px;
+}
+.railTitle:first-child {
+  margin-top: 0;
+  border: none;
+  padding-top: 9px;
+}
+.rail button,
+.density {
   display: flex;
+  width: 100%;
   align-items: center;
+  justify-content: space-between;
+  padding: 8px 5px;
   font: 13px/1.4 Arial;
   color: #e3deda;
   background: none;
@@ -825,6 +850,11 @@ header {
 .rail i.stopped {
   background: #ee8762;
 }
+#forms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
 #forms button {
   border: 1px solid #332f2d;
   justify-content: center;
@@ -834,13 +864,84 @@ header {
   background: #eee8e4;
   color: #0a0808;
 }
+.density {
+  font-size: 12px;
+  margin-top: 12px;
+  color: #bcb5b2;
+}
+#density {
+  width: 55%;
+  padding: 0;
+  border: none;
+  accent-color: #dfaa95;
+  height: 14px;
+}
 .mapLayer {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
+.pin {
+  position: absolute;
+  z-index: 1;
+  background: #100c0cdf;
+  border: 1px solid #815043;
+  border-radius: 2px;
+  padding: 5px 8px;
+  color: #ffe1cc;
+  font: 12px/1.25 Arial;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pin:hover,
+.pin:focus-visible {
+  background: #ffddca;
+  color: #170d09;
+}
+@container (max-width:780px) {
+  .rail {
+    width: 145px;
+    padding: 9px;
+  }
+  #network {
+    left: 145px;
+  }
+  .rail button {
+    font-size: 12px;
+  }
+}
 #stage {
   container-type: inline-size;
+}
+@container (max-width:600px) {
+  .rail {
+    top: var(--top);
+    height: 82px;
+    width: 100%;
+    border: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px 12px;
+    gap: 3px;
+  }
+  .railTitle,
+  .rail > button:not([data-do$='Bot']),
+  .density {
+    display: none;
+  }
+  #forms {
+    grid-template-columns: repeat(4, 1fr);
+    grid-column: 1/-1;
+  }
+  #network {
+    left: 0;
+    top: calc(var(--top) + 84px);
+  }
+  .pin {
+    font-size: 10px;
+    padding: 4px;
+  }
 }
 .mapLayer .memoryCore {
   position: absolute;
@@ -1159,109 +1260,7 @@ header {
   cursor: pointer;
   padding-bottom: 9px;
 }
-/* The wide map aligns the names with the endpoints of their own links. */
-#stage .rail {
-  width: 100%;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px var(--edge);
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  border: 0;
-  border-bottom: 1px solid #241a16;
-  scrollbar-width: thin;
-}
-#stage .rail #forms {
-  display: flex;
-  gap: 4px;
-  margin-right: auto;
-}
-#stage .rail button {
-  width: auto;
-  gap: 8px;
-  flex: none;
-  padding: 6px 10px;
-}
-#stage .rail button small {
-  font-size: 11px;
-}
-#stage #network {
-  left: 0;
-  top: calc(var(--top) + 48px);
-}
-.botPins {
-  position: absolute;
-  inset: 0 0 48px;
-  pointer-events: none;
-}
-.botPin {
-  pointer-events: auto;
-  position: absolute;
-  transform: translateY(-50%);
-  left: 0;
-  display: block;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  text-align: right;
-  border: 0;
-  padding: 4px 5px 4px 10px;
-  background: linear-gradient(90deg, #050404d4, #080303a8);
-  color: #debfb2;
-  font:
-    12px/1.35 system-ui,
-    sans-serif;
-  cursor: pointer;
-}
-.botPin.east {
-  left: auto;
-  right: 0;
-  text-align: left;
-  padding: 4px 10px 4px 5px;
-  background: linear-gradient(270deg, #050404d4, #080303a8);
-}
-.botPin:is(:hover, :focus-visible, [aria-pressed='true']) {
-  color: #fff1d3;
-  background: #4d1a0a;
-}
-.botPin[data-active='true'] {
-  color: #ffe3ab;
-  font-weight: 650;
-  text-shadow: 0 0 11px #ff6724;
-}
-.botPins.strip {
-  inset: auto 0 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  pointer-events: auto;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #85533b transparent;
-  padding: 0 8px;
-  background: #080606;
-  border-top: 1px solid #2a1e17;
-}
-.strip .botPin {
-  position: static;
-  transform: none;
-  flex: none;
-  text-align: center;
-  padding: 9px 12px;
-  background: none;
-  border-right: 1px solid #513021;
-}
-.strip .botPin::before {
-  content: '•';
-  color: #ff814c;
-  padding-right: 6px;
-}
-.strip .botPin:is(:hover, :focus-visible, [aria-pressed='true']) {
-  background: #471809;
-}
+
 .achievements {
   position: fixed;
   top: calc(var(--top) + 10px);
@@ -1395,36 +1394,100 @@ header {
     animation: none;
   }
 }
-@container (max-width:780px) {
-  #stage .rail {
-    gap: 5px;
-    padding: 4px 8px;
-  }
-  #stage .rail button {
-    font-size: 11.5px;
-    padding: 6px 7px;
-  }
-  #stage .rail button[data-do='release'] {
-    display: none;
-  }
+.memberPins {
+  position: absolute;
+  display: flex;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 4%;
+  gap: 10px;
+  width: 88%;
+  justify-content: space-evenly;
+  pointer-events: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  z-index: 1;
+}
+.memberPin {
+  pointer-events: auto;
+}
+.memberPin,
+.botTag {
+  flex: none;
+  background: #100c0cf5;
+  color: #ffdfbc;
+  border: 0;
+  border-left: 2px solid #ffcf87;
+  text-overflow: ellipsis;
+  max-width: min(170px, 37vw);
+  overflow: hidden;
+  white-space: nowrap;
+  font: 550 13px system-ui;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+.memberPin:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: #fff3da;
+  color: #160806;
+}
+.botTag {
+  position: absolute;
+  pointer-events: none;
+  max-width: 75%;
+  border-color: #ff5c34;
+}
+.botList {
+  margin-top: 15px;
+  padding: 9px 0;
+  border-top: 1px solid #282426;
+}
+.botList summary {
+  cursor: pointer;
+  font-size: 12px;
+  padding: 6px;
+  color: #ebc1a8;
+}
+#botNames button {
+  font-size: 12px;
+  text-align: left;
+}
+#botNames button[data-active='true'],
+#botNames button[aria-pressed='true'] {
+  color: #ffb784;
 }
 @container (max-width:600px) {
-  #stage .rail {
-    height: 76px;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-content: center;
-    gap: 1px 14px;
+  .memberPins {
+    gap: 4px;
+    bottom: 1%;
   }
-  #stage .rail #forms {
-    width: 100%;
-    justify-content: center;
+  .memberPin {
+    font-size: 11px;
+    padding: 6px;
   }
-  #stage .rail #forms button {
-    flex: 1;
-    justify-content: center;
+  .rail {
+    grid-template-columns: 1fr 1fr auto;
+    overflow: visible;
   }
-  #stage #network {
-    top: calc(var(--top) + 76px);
+  .botList {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    align-self: center;
+  }
+  .botList summary {
+    font-size: 11px;
+    padding: 4px 0;
+  }
+  #botNames {
+    position: absolute;
+    z-index: 6;
+    right: 6px;
+    top: 100%;
+    background: #090706;
+    border: 1px solid #412820;
+    width: min(280px, 94%);
+    max-height: 55vh;
+    overflow: auto;
+    padding: 6px;
   }
 }

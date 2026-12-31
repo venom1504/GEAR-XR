@@ -7,7 +7,7 @@ export const groups = {
   statusBot: ['Site status', -0.75, 0, '#ff8042'],
   updatesBot: ['Code updates', 0.75, 0, '#ff5232'],
   team: ['Office', 0, -0.88, '#ffad77'],
-  people: ['Contributors', 0, 0.88, '#ffcf87'],
+  people: ['People', 0, 0.88, '#ffcf87'],
 };
 export function projectGraph(rows) {
   const nodes = new Map(),
@@ -15,7 +15,25 @@ export function projectGraph(rows) {
     links = [],
     files = new Map(),
     runs = new Map(),
-    previousEvents = new Map();
+    previousEvents = new Map(),
+    people = new Map();
+  const core = { id: 'brain', title: 'Second Brain', core: true };
+  nodes.set(core.id, core);
+  // Only a team-visible browser join establishes a person, including when
+  // building a historical slice. Signatures on commits alone never do.
+  for (const row of rows) {
+    if (
+      row.source !== 'Connections' ||
+      !row.participant ||
+      row.title !== row.participant + ' connected · browser'
+    )
+      continue;
+    const name = row.participant;
+    if (people.has(name)) continue;
+    const person = { id: 'person:' + name, title: name, topic: 'people', items: [], person: true };
+    people.set(name, person);
+    nodes.set(person.id, person);
+  }
   function topic(id) {
     if (!topics.has(id)) {
       const [title, x, y, color] = groups[id];
@@ -77,28 +95,21 @@ export function projectGraph(rows) {
       if (last) connect(last, 'Previous record for ' + service + ' · ' + last.item.title);
       previousEvents.set(key, a);
     }
-    const name = item.author || item.participant;
-    if (name) {
-      const people = topic('people'),
-        id = 'person:' + name;
-      if (!nodes.has(id))
-        nodes.set(id, { id, title: name, topic: 'people', items: [], person: true });
-      const person = nodes.get(id);
-      people.items.push(item);
-      people.names ??= new Set();
-      people.names.add(name);
+    const name =
+      item.source === 'Connections' && / connected · (worker|compute enabled)$/.test(item.title)
+        ? undefined
+        : item.author || item.participant;
+    const person = people.get(name);
+    if (person) {
       person.items.push(item);
-      connect(
-        person,
-        name +
-          (item.participant
-            ? ' · Office presence'
-            : item.source === 'GitHub push'
-              ? ' · pushed the branch'
-              : item.topic === 'release'
-                ? ' · Git commit author'
-                : ' · requested this check'),
-      );
+      const reason = item.participant
+        ? 'Office presence'
+        : item.source === 'GitHub push'
+          ? 'GitHub push · matching name'
+          : item.topic === 'release'
+            ? 'Git commit author · matching name'
+            : 'requested this check';
+      connect(person, name + ' · ' + reason);
     }
     if (item.id.startsWith('commit:')) {
       if (/Main|Prototype/.test(item.scope))
@@ -119,13 +130,28 @@ export function projectGraph(rows) {
   }
   for (const e of links) if (e.b.item) e.b.links.push(e);
   for (const node of nodes.values()) if (node.items) node.items.reverse();
-  return { nodes, topics, links };
+  // The shared segments represent paths to the index, never new events.
+  // Each item either has a source, is a definition, or points to a definition.
+  const routes = new Map();
+  for (const a of nodes.values()) {
+    if (!a.person && !a.hub && !a.id.startsWith('preset:')) continue;
+    const route = {
+      a,
+      b: core,
+      trunk: true,
+      id: JSON.stringify([a.id, core.id]),
+      reason: (a.title || a.item.title) + ' → Second Brain',
+    };
+    routes.set(a.id, route);
+    links.push(route);
+  }
+  return { nodes, topics, links, core, people, routes };
 }
 export function hitTest(nodes, links, x, y, radius = 5) {
   let best,
     limit = radius * radius;
   for (const n of nodes) {
-    if (n.hub) continue;
+    if (n.hub || n.core) continue;
     const d = (n.xp - x) ** 2 + (n.yp - y) ** 2;
     if (d < limit) {
       limit = d;
