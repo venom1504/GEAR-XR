@@ -1,30 +1,30 @@
-import { createGenePicker } from './mouse-gene-picker.js?v=weight-1';
-import { parsePattern } from './mouse-projection-input.js';
+import { createGenePicker } from './mouse-gene-picker.js?v=guide-2';
+import { parsePattern, validateWeights, weightGuide } from './mouse-projection-input.js?v=guide-2';
 
-const basis = 'Gene\tSet_A\tSet_B\nSlc17a7\t1\t0\nSlc17a6\t1\t0.2\nGad2\t0\t1\nSlc32a1\t0.2\t1';
+const basis = 'Gene\tSet_A\tSet_B\nSlc17a7\t1\t0\nSlc17a6\t1\t0.5\nGad2\t0\t1\nSlc32a1\t0.5\t1';
 const methods = {
   pca: {
     label: 'Principal Component Analysis (PCA)',
     description:
-      'Apply existing PCA loadings to each cell. Weights may be signed. Without weights, the score is a sum of expression.',
+      'Scores each cell using the gene weights you provide. Use it to contrast two gene groups by giving them opposite signs. It does not learn new components.',
     example: 'Gene\tContrast\nSlc17a7\t0.5\nSlc17a6\t0.5\nGad2\t-0.5\nSlc32a1\t-0.5',
   },
   ls: {
     label: 'Least-squares optimization for NMF',
     description:
-      'Fit all patterns together by least squares. Gene weights must be nonnegative. Cell scores can be negative.',
+      'Fits several gene patterns together and allows negative scores. Use it to compare overlapping patterns when signed scores are useful.',
     example: basis,
   },
   nmf: {
     label: 'Fixed gene weights in NMF re-run',
     description:
-      'Keep gene weights fixed and refit each cell. Both weights and scores must be nonnegative.',
+      'Keeps your gene patterns fixed and estimates how much each contributes to a cell. Use it when contributions must be zero or positive.',
     example: basis,
   },
   binary: {
     label: 'Binary Gene Count',
     description:
-      'Count the genes with measured RNA above zero in each cell. Use an unweighted list.',
+      'Counts selected genes with RNA above zero in each cell. Use it when you care about how many genes are detected, regardless of expression level.',
     example: 'Slc17a7\nSlc17a6\nGad2\nSlc32a1',
   },
 };
@@ -50,6 +50,7 @@ export function createProjection({ base, onChange }) {
     algorithm.append(new Option(method.label, key));
   }
   const description = element('p');
+  description.setAttribute('aria-live', 'polite');
   description.id = 'mouseProjectionDescription';
   algorithm.setAttribute('aria-describedby', description.id);
   const input = element('textarea');
@@ -169,6 +170,7 @@ export function createProjection({ base, onChange }) {
       source === example
         ? 'Illustrative data. Choose another algorithm to see its example.'
         : 'Paste a pattern or choose a file. Your input stays here when you switch views.';
+    if (source === custom) hint.textContent = weightGuide(algorithm.value);
     info.hidden = source !== custom;
   }
   for (const button of sources) button.onclick = () => switchSource(button);
@@ -231,14 +233,7 @@ export function createProjection({ base, onChange }) {
       }
       const { genes, names, weights } = parsePattern(text, availableGenes);
       const method = algorithm.value;
-      if (method === 'binary' && weights) throw Error('Remove the weights for Binary Gene Count.');
-      if (
-        (method === 'ls' || method === 'nmf') &&
-        (!weights || weights.some((row) => row.some((w) => w < 0)))
-      )
-        throw Error(
-          'Supply nonnegative gene weights for NMF. Choose “Example data” to see the format.',
-        );
+      validateWeights(method, { genes, names, weights });
       worker = new Worker(new URL('./mouse-projection-worker.js?v=panel-1', import.meta.url), {
         type: 'module',
       });

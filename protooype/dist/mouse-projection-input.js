@@ -101,3 +101,30 @@ export function parsePattern(text, genes) {
   }
   return { genes: [...matched], names, weights };
 }
+
+const allowed = { pca: [-1, -0.5, 0, 0.5, 1], ls: [0, 0.5, 1], nmf: [0, 0.5, 1] };
+export function weightGuide(method) {
+  if (method === 'binary') return 'Use a gene list without weights.';
+  return 'Only ' + allowed[method].join(', ') + ' are valid weights.';
+}
+export function validWeight(method, value) {
+  return number.test(value) && allowed[method].includes(Number(value));
+}
+export function validateWeights(method, { genes, names, weights }) {
+  if (method === 'binary') {
+    if (weights) throw Error('Remove the weights for Binary Gene Count.');
+    return;
+  }
+  if (!weights) {
+    if (method !== 'pca') throw Error('Supply weights for NMF. ' + weightGuide(method));
+    return;
+  }
+  weights.forEach((row, i) =>
+    row.forEach((value, j) => {
+      if (!validWeight(method, value))
+        throw Error(
+          'Invalid weight for ' + genes[i].symbol + ' in ' + names[j] + '. ' + weightGuide(method),
+        );
+    }),
+  );
+}

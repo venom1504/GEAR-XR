@@ -1,3 +1,4 @@
+import { weightGuide, validWeight } from './mouse-projection-input.js?v=guide-2';
 // A searchable view of the specimen's source catalog. Values are fetched only
 // for the chosen genes, after the user requests a projection.
 export function createGenePicker(change) {
@@ -33,6 +34,11 @@ export function createGenePicker(change) {
       ' selected · ' +
       matches.length.toLocaleString('en-US') +
       ' matches';
+    if (algorithm !== 'binary') {
+      const invalid = [...selection].find(([, v]) => !validWeight(algorithm, v));
+      if (invalid)
+        count.textContent += ' · Invalid weight for ' + invalid[0] + '. ' + weightGuide(algorithm);
+    }
     all.disabled = !matches.length;
     all.textContent = search.value.trim() ? 'Select matches' : 'Select all';
     clear.disabled = !selection.size;
@@ -62,9 +68,11 @@ export function createGenePicker(change) {
       row.append(label);
       const weight = document.createElement('input');
       weight.type = 'number';
-      weight.step = 'any';
+      weight.step = '0.5';
+      weight.min = algorithm === 'pca' ? '-1' : '0';
+      weight.max = '1';
       weight.setAttribute('aria-describedby', key.id);
-      if (algorithm !== 'pca') weight.min = '0';
+
       weight.setAttribute('aria-label', g.symbol + ' weight');
       weight.value = selection.get(g.symbol) ?? '1';
       weight.hidden = !check.checked;
@@ -118,8 +126,9 @@ export function createGenePicker(change) {
         method === 'binary'
           ? '<strong>Binary count</strong> Each selected gene adds 1 if its measured RNA is above zero, otherwise 0. Weights are ignored.'
           : method === 'pca'
-            ? '<strong>Gene weight · PCA</strong> The number multiplies each gene’s measured RNA when calculating the score.<br><b>1</b> default · <b>0.5</b> half · <b>2</b> double · <b>0</b> omit · <b>−1</b> subtract'
-            : '<strong>Gene weight · NMF</strong> The number sets the gene’s relative level in the pattern. A weight of <b>2</b> means twice the expected RNA of a gene weighted <b>1</b> (default). Use zero or positive weights.';
+            ? '<strong>Gene weight · PCA</strong> 1 adds the full value, 0.5 adds half and 0 skips the gene. Negative weights subtract the same amounts.'
+            : '<strong>Gene weight · NMF</strong> 1 sets the full level, 0.5 sets half and 0 sets no contribution to this pattern.';
+      if (method !== 'binary') key.append(document.createElement('br'), weightGuide(method));
 
       render();
     },
