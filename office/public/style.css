@@ -989,7 +989,7 @@ header {
   background: #060304;
   overflow: hidden;
   cursor: pointer;
-  animation: welcomeFade 4.2s both;
+  animation: welcomeFade 6.5s both;
 }
 .brainWelcome .burst {
   position: absolute;
@@ -1005,7 +1005,7 @@ header {
   position: absolute;
   object-fit: cover;
   mix-blend-mode: screen;
-  animation: brainZoom 4.2s cubic-bezier(0.2, 0.74, 0.26, 1) both;
+  animation: brainZoom 6.5s cubic-bezier(0.2, 0.74, 0.26, 1) both;
 }
 .brainWelcome i {
   position: absolute;
@@ -1044,6 +1044,34 @@ header {
   margin-top: 16px;
   font: 600 clamp(23px, min(7.5vw, 8vh), 72px) / 1.04 system-ui;
   letter-spacing: -0.045em;
+}
+.brainWelcome .greeting span {
+  display: block;
+  max-width: 92%;
+  margin: clamp(8px, 2vh, 18px) auto 0;
+  font: 500 clamp(15px, 2.5vh, 24px) / 1.35 system-ui;
+  color: #ffbe9c;
+  text-wrap: balance;
+}
+.brainWelcome .mobileBreak {
+  display: none;
+}
+@media (max-width: 600px) {
+  .brainWelcome .greeting span {
+    font-size: min(4.6vw, 18px);
+    text-wrap: wrap;
+  }
+  .brainWelcome .mobileBreak {
+    display: block;
+  }
+}
+@media (max-height: 520px) {
+  .brainWelcome .greeting {
+    top: 50%;
+  }
+  .brainWelcome strong {
+    margin-top: 6px;
+  }
 }
 @keyframes signalRing {
   from {

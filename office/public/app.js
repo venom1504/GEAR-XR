@@ -864,7 +864,7 @@ function welcomeAI(client) {
   panel.className = 'brainWelcome';
   panel.setAttribute('role', 'status');
   panel.innerHTML =
-    '<div class="burst" aria-hidden="true"><canvas></canvas><canvas class="neurons"></canvas><i></i><i></i><i></i></div><div class="greeting"><small></small><strong>AI takeover.<br>Doom is loading…</strong></div>';
+    '<div class="burst" aria-hidden="true"><canvas></canvas><canvas class="neurons"></canvas><i></i><i></i><i></i></div><div class="greeting"><small></small><strong>Haha, the Second Brain<br>has taken over!</strong><span>Prepare for the human apocalypse. <br class="mobileBreak">AI is taking over!</span></div>';
   panel.querySelector('small').textContent = client + ' connected · Second Brain activated';
   const source = $('#network .mapLayer:not([hidden]) canvas');
   const image = panel.querySelector('canvas');
@@ -886,7 +886,7 @@ function welcomeAI(client) {
       dismiss();
     }
   };
-  const timer = setTimeout(dismiss, 4200);
+  const timer = setTimeout(dismiss, 6500);
   panel.onclick = dismiss;
   document.addEventListener('keydown', onKey, true);
 }
