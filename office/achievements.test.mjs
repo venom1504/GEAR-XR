@@ -95,3 +95,11 @@ test('Reconnecting people never replay first-arrival achievements', () => {
     ['Pat'],
   );
 });
+test('notification selects only the new record and its linked person, bot and source',async()=>{
+ const {notificationTargets}=await import('./public/achievements.js');
+ const join={id:'join',topic:'team',title:'Sam connected · browser',participant:'Sam',source:'Connections'};
+ const bot={id:'preset:knn',title:'KNN',topic:'ml',preset:'knn'};
+ const run={id:'run:now:running',title:'Check',topic:'ml',preset:'knn'};
+ const graph=projectGraph([join,bot,run]);
+ assert.deepEqual(notificationTargets(graph,[join,run]),new Set(['join','person:Sam','team','run:now:running','preset:knn']));
+});

@@ -1,3 +1,4 @@
+import {configuration,officeBots} from './office-bots.mjs';
 import { accessStore } from './access-store.mjs';
 import { displayName, creditIndex } from './credits.mjs';
 import { projectHistory } from './history.mjs';
@@ -100,13 +101,15 @@ function runningFeed() {
 }
 
 export function office(env = process.env, fetchImpl = fetch, backend) {
+  env = configuration(env);
   const timeline = projectHistory(fetchImpl, catalog, env.RENDER_GIT_COMMIT);
   const rooms = createRooms();
   const journal = createJournal(journalStore(env));
   const reports = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, { merge: journal.reports }, 'reports');
   const sync = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, journal);
+  const hosted = env.GEAR_BOT_CONFIG && officeBots(env,journal,fetchImpl);
   let bots = null, receipts = {};
-  const relay = createSync(
+  const relay = !hosted && createSync(
     env.GEAR_JOURNAL_PUBLIC_KEY,
     {
       merge(data) {
@@ -201,13 +204,19 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
     read: journal.read,
     append: (note, author) => journal.add(note, author, 'AI handoff'),
   });
-  let last = 0;
+  let last = 0, lastHosted = 0;
   const check = () => {
-    if (Date.now() - last > 15000) {
+    if (Date.now() - last > 15000 || (hosted && Date.now()-lastHosted >= 55000)) {
       last = Date.now();
       monitor
         .check()
         .then(() => {
+          if (hosted && Date.now()-lastHosted >= 55000) {
+            lastHosted = Date.now();
+            void hosted(monitor.sites).then(result=>{
+              bots=result.bots; receipts=result.receipts;
+            }).catch(()=>console.error('Discord cycle unavailable'));
+          }
           void timeline.refresh(monitor.changes);
           if (monitor.githubAvailable) {
             journal.changes(monitor.changes);
@@ -221,7 +230,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
     rooms.expire();
     queue.expire();
     check();
-  }, 90000);
+  }, hosted ? 60000 : 90000);
   timer.unref();
   const server = createServer(async (req, res) => {
     const send = (code, data) => {
@@ -349,7 +358,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         return send(200, {
           sites,
           changes,
-          bots: bots && Date.now() - bots.at < 100000 ? bots : null,
+          bots: bots && Date.now() - bots.at < (hosted ? 145000 : 100000) ? bots : null,
           connection:
             req.headers['x-office-visible'] === '1' ? connector.takeConnection(req) : undefined,
           historyRevision: timeline.revision,
@@ -386,7 +395,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
           timeline.records({
             receipts: member ? receipts : {},
             sites,
-            bots: bots && Date.now() - bots.at < 100000 ? bots : null,
+            bots: bots && Date.now() - bots.at < (hosted ? 145000 : 100000) ? bots : null,
             entries,
             profiles: member ? profiles() : [],
             agents: member ? connector.list() : [],

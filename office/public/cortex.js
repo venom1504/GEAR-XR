@@ -1,4 +1,4 @@
-import { tracker, achievements } from './achievements.js';
+import { tracker, achievements, notificationTargets } from './achievements.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
@@ -126,7 +126,21 @@ export function cortex(root, select) {
     active = new Set();
   const changes = tracker(),
     alerts = achievements(
-      (id) => inspect(graph.nodes.get(id)),
+      (id, records) => {
+        if (cut) { cut = null; rebuild(); }
+        const targets = notificationTargets(graph, records);
+        const hit = graph.nodes.get(id) || graph.nodes.get([...targets][0]);
+        if (!hit) return;
+        scale = 1;
+        layout();
+        for (const key of targets) pulses.set(key, performance.now() + 5100);
+        inspect(hit);
+        for (const key of targets) {
+          const pin = pins.get(key) || people.get(key);
+          if (pin) pin.scrollIntoView({block:'nearest',inline:'nearest'});
+        }
+        draw();
+      },
       (records) => {
         if (cut || paused) return;
         for (const record of records) pulses.set(record.id, performance.now() + 5100);
@@ -479,12 +493,12 @@ export function cortex(root, select) {
     light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
     for (const [id, b] of pins) {
       const n = graph.nodes.get(id);
-      b.setAttribute('aria-pressed', String(focus === id));
+      b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(!cut && n.links.some((e) => active.has(e.item.id)));
     }
     let moving = false;
     for (const [id, b] of labels) {
-      b.setAttribute('aria-pressed', String(id === focus));
+      b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(!cut && graph.topics.get(id).items.some((r) => active.has(r.id)));
     }
     for (const e of graph.links) {
@@ -551,6 +565,14 @@ export function cortex(root, select) {
       const lit = !paused && !cut && pulses.get(n.id) > now;
       const point = contributions.get(n.id);
       const match = lit || n.id === focus || n.id === hover?.b?.id;
+      if (selected && routes.has(n.id) && !hover) {
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(n.xp,n.yp,n.id === selected ? 13 : 9,0,2*Math.PI);
+        ctx.strokeStyle = '#ffe29c';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       if (lit) {
         const phase = ((1 - (pulses.get(n.id) - now) / 5100) * 3) % 1;
         ctx.beginPath();

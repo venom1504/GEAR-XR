@@ -320,7 +320,7 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
       const id = 'receipt:' + key + ':' + r.count + ':' + r.changed;
       map.set(id,{id,topic:key+'Bot',title:label + ' · journal updated',
         source:'Discord archive',status:'saved',at:r.changed,
-        text:'Verified in the encrypted backup and local journal. Total saved since tracking began: ' + r.count});
+        text:'Saved in the encrypted journal. Total saved since tracking began: ' + r.count});
     }
     if (bots)
       for (const key of Object.keys(labels)) {
@@ -329,7 +329,7 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
         map.set(id, {
           id,
           topic: key + 'Bot',
-          source: 'Latest companion report',
+          source: bots.host === 'Render' ? 'Render bot check' : 'Latest companion report',
           title:
             labels[key] +
             (bots[key].running ? ' · running' : ' · stopped'),

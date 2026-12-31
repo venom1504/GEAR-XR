@@ -124,7 +124,7 @@ export function achievements(open, activate) {
       .filter(Boolean)
       .join('  ·  ');
     box.querySelector('.inspectUnlock').onclick = () => {
-      open(row.id);
+      open(row.id, records || [row]);
       next();
     };
     box.querySelector('.dismissUnlock').onclick = next;
@@ -150,4 +150,18 @@ export function achievements(open, activate) {
       if (!host.childElementCount) next();
     },
   };
+}
+
+export function notificationTargets(graph, records) {
+  const ids = new Set();
+  for (const row of records) {
+    const node = graph.nodes.get(row.id);
+    if (!node) continue;
+    ids.add(node.id);
+    for (const edge of node.links || []) {
+      if (edge.a === node && (edge.b.person || edge.b.hub || edge.b.id.startsWith('preset:')))
+        ids.add(edge.b.id);
+    }
+  }
+  return ids;
 }

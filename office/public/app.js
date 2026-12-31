@@ -406,8 +406,9 @@ function render() {
   if (view === 'journalBot') {
     const info = online && st.bots?.journal;
     html = '<small>DISCORD</small><h2>Discord Journal</h2>' +
-      pill(!info ? 'No recent report' : info.running ? 'Reader active' : 'Reader stopped') +
-      '<p>Archives team discussions, site alerts and code updates. A pulse marks a verified batch saved to the encrypted backup and local journal.</p>';
+      pill(!info ? 'No recent report' : info.running ? 'Reader active' : 'Reader check failed or stopped') +
+      (st.bots?.host === 'Render' ? '<p>Hosted on Render · catches up after sleep</p>' : '') +
+      '<p>Archives team discussions, site alerts and code updates. A pulse marks a verified batch saved to the encrypted journal.</p>';
   } else if (view === 'statusBot' || view === 'updatesBot') {
     const status = view === 'statusBot',
       key = status ? 'status' : 'updates';
@@ -418,7 +419,7 @@ function render() {
       '</small><h2>' +
       stations[view][0] +
       '</h2>' +
-      pill(!info ? 'No recent report' : info.running ? 'Process running' : 'Process stopped') +
+      pill(!info ? 'No recent report' : info.running ? 'Checks passing' : 'Check failed or stopped') +
       '<p>' +
       (status
         ? 'Checks both websites every minute and reports outages, recovery and deployment changes.'
@@ -431,7 +432,7 @@ function render() {
           (info.changed ? time(info.changed) : 'None') +
           '</p>'
         : '<p>Waiting for the Office Bot Link on the host Mac.</p>') +
-      '<p>Process status alone cannot confirm Discord delivery.</p>' +
+      (st.bots?.host === 'Render' ? '<p>Running on Render while the Office is awake. A successful check does not confirm message delivery.</p>' : '<p>Process status alone cannot confirm Discord delivery.</p>') +
       (status
         ? heading('Website checks') +
           st.sites.map((s) => '<p>' + link(s.url, s.name) + ' · ' + esc(s.status) + '</p>').join('')
@@ -653,7 +654,7 @@ function reflectActivity() {
     const dot = document.querySelector('.rail [data-do="' + key + 'Bot"] i');
     const info = online && st?.bots?.[key];
     dot.className = info ? (info.running ? 'active' : 'stopped') : '';
-    dot.title = info ? (info.running ? 'Process running' : 'Process stopped') : 'No recent report';
+    dot.title = info ? (info.running ? 'Checks passing' : 'Check failed or stopped') : 'No recent report';
     dot.parentElement.setAttribute(
       'aria-label',
       dot.parentElement.textContent.trim() + ' · ' + dot.title,
