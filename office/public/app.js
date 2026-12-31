@@ -321,7 +321,7 @@ function team() {
       : '') +
     (admin()
       ? heading('Private invites') +
-        '<p>Create one key per teammate. Their name links their Office activity, GitHub work and authorized AI tools. Team keys include the project journal and exclude private chat history. Worker keys are for running checks. ' +
+        '<p>Create one key per teammate. Each person adds their real name and GitHub username when connecting an AI. Team keys include the project journal and exclude private chat history. Worker keys are for running checks. ' +
         (st.durable
           ? 'Keys and AI connections survive Office restarts until you revoke them.'
           : 'Access lasts until revocation or an Office restart.') +
@@ -509,7 +509,7 @@ function showHits(hits, title) {
   results =
     heading(esc(title) + ' · ' + hits.length) +
     (topicId.startsWith('person:')
-      ? '<p>AI links use the name assigned to each Office key. GitHub credits use recorded authors and handles. Display names alone cannot verify account ownership.</p>'
+      ? '<p>Hover over a name to trace authored commits in gold and pushes in red. GitHub usernames are self-reported. A push can include work by other authors.</p>'
       : '') +
     (topicId === 'updatesBot' && !recordId
       ? '<p>File changes, deployment records and monitor activity are listed separately. These records do not confirm Discord delivery.</p>'
@@ -935,23 +935,13 @@ document.addEventListener('click', async (e) => {
         act === 'worker'
           ? prompt('Which computer is this key for? Use a recognizable label for revocation.')
           : prompt(
-              'Who is this key for? Their Office activity and AI connections will use this name.',
+              'Enter a short label for this key. Your teammate enters their real name and GitHub username when connecting their AI.',
             );
       if (!person?.trim()) return;
-      const github =
-        act === 'worker'
-          ? ''
-          : prompt(
-              'GitHub username for ' +
-                person +
-                ' (optional). Leave blank if unsure. Older commits and pushes will also use this credit.',
-            );
-      if (github === null) return;
       const { key } = await api('invite', {
         role: full ? 'member' : act,
         chat: full,
         name: person,
-        github,
       });
       try {
         await navigator.clipboard.writeText(key);

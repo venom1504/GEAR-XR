@@ -1,5 +1,5 @@
 import { tracker, achievements } from './achievements.js';
-import { groups, projectGraph, hitTest, recordLabel } from './network.js';
+import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
 function fraction(id) {
@@ -156,11 +156,16 @@ export function cortex(root, select) {
         people.delete(id);
       }
     for (const n of graph.people.values()) {
-      if (people.has(n.id)) continue;
+      const description =
+        n.title + ' · ' + n.commits + ' commits · ' + n.pushes + ' pushes · Open activity';
+      if (people.has(n.id)) {
+        people.get(n.id).title = description;
+        continue;
+      }
       const b = document.createElement('button');
       b.className = 'memberPin';
       b.textContent = n.title;
-      b.title = n.title + ' · Open activity';
+      b.title = description;
       b.onclick = () => inspect(graph.nodes.get(n.id));
       b.onpointerenter = b.onfocus = () => {
         hover = graph.nodes.get(n.id);
@@ -291,7 +296,7 @@ export function cortex(root, select) {
       e.bend = (fraction(e.id) - 0.5) * (e.trunk ? 0.22 : 0.65);
       e.points = new Float32Array(26);
     }
-    hover = null;
+    hover = hover?.person ? graph.nodes.get(hover.id) : null;
     tip.hidden = true;
     layout();
   }
@@ -450,6 +455,7 @@ export function cortex(root, select) {
       focus = hover?.trunk ? hover.a.id : hover?.item?.id || hover?.id || selected;
     const edge = hover?.reason ? hover.id : !hover && selectedEdge;
     const cy = h / 2;
+    const contributions = contributionLines(graph.nodes.get(focus));
     const routes = new Set([focus]);
     const signals = new Map();
     const showRoute = (id, end) => {
@@ -482,11 +488,14 @@ export function cortex(root, select) {
       b.dataset.active = String(!cut && graph.topics.get(id).items.some((r) => active.has(r.id)));
     }
     for (const e of graph.links) {
+      const contribution = e.b.id === focus && contributions.get(e.a.id);
       const match = e.trunk
         ? routes.has(e.a.id)
-        : edge
-          ? e.id === edge
-          : e.a.id === focus || e.b.id === focus || e.a.topic === focus;
+        : contributions.size && e.b.id === focus && e.item.source !== 'AI connection'
+          ? !!contribution
+          : edge
+            ? e.id === edge
+            : e.a.id === focus || e.b.id === focus || e.a.topic === focus;
       const color = groups[e.a.topic || e.a.id][3];
       const alpha = e.trunk
         ? e.a.person
@@ -502,9 +511,23 @@ export function cortex(root, select) {
       stroke(
         ctx,
         e,
-        match ? '#ffcf8e' : color,
-        match ? 1.9 : e.trunk && e.a.person ? 1.6 : e.trunk ? 1 : 0.77,
-        match ? 0.98 : focus ? alpha * 0.27 : alpha,
+        contribution || (match ? '#ffcf8e' : color),
+        contribution
+          ? Math.max(0.9, 2.3 - contributions.size / 100)
+          : match
+            ? 1.9
+            : e.trunk && e.a.person
+              ? 1.6
+              : e.trunk
+                ? 1
+                : 0.77,
+        contribution
+          ? Math.max(0.28, Math.min(1, 22 / contributions.size))
+          : match
+            ? 0.98
+            : focus
+              ? alpha * 0.27
+              : alpha,
       );
       const until = e.trunk
         ? signals.get(e.a.id)
@@ -526,6 +549,7 @@ export function cortex(root, select) {
       if (n.core) continue;
       if (n.fork) light(ctx, n.fork.xp, n.fork.yp, 8, '#ffca78');
       const lit = !paused && !cut && pulses.get(n.id) > now;
+      const point = contributions.get(n.id);
       const match = lit || n.id === focus || n.id === hover?.b?.id;
       if (lit) {
         const phase = ((1 - (pulses.get(n.id) - now) / 5100) * 3) % 1;
@@ -537,8 +561,8 @@ export function cortex(root, select) {
         ctx.stroke();
         moving = true;
       }
-      const color = groups[n.topic || n.id][3],
-        r = match ? 5 : n.hub || n.person ? 3.8 : 1.65 + n.depth;
+      const color = point || groups[n.topic || n.id][3],
+        r = match ? 5 : point ? 3.25 : n.hub || n.person ? 3.8 : 1.65 + n.depth;
       light(ctx, n.xp, n.yp, r * 6, color, match ? 1 : 0.46);
       ctx.fillStyle = match
         ? '#ffffff'
@@ -547,7 +571,7 @@ export function cortex(root, select) {
           : n.person
             ? '#ffffc7'
             : color;
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = contributions.size && !match && !point ? 0.25 : 1;
       ctx.beginPath();
       ctx.arc(n.xp, n.yp, r, 0, Math.PI * 2);
       ctx.fill();
@@ -700,7 +724,17 @@ export function cortex(root, select) {
     search(q) {
       return visible
         .filter((r) =>
-          [r.title, recordLabel(r), r.participant, r.source, r.worker, r.text, groups[r.topic][0]]
+          [
+            r.title,
+            recordLabel(r),
+            r.login,
+            r.author,
+            r.participant,
+            r.source,
+            r.worker,
+            r.text,
+            groups[r.topic][0],
+          ]
             .join(' ')
             .toLowerCase()
             .includes(q.toLowerCase()),

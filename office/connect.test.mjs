@@ -102,6 +102,8 @@ async function setup(t, secret = randomBytes(32).toString('hex'), relay) {
     assert(!page.includes('BAD'));
     assert.match(page, /name="chat" value="yes">/);
     assert(!page.includes(key));
+    assert.match(page, /Real name<input [^>]+name="realName" required/);
+    assert.match(page, /GitHub username<input [^>]+name="github" required/);
     assert.match(res.headers.get('Set-Cookie'), /HttpOnly; SameSite=Lax; Secure/);
     assert.equal(res.headers.get('referrer-policy'), 'same-origin');
     return {
@@ -113,7 +115,15 @@ async function setup(t, secret = randomBytes(32).toString('hex'), relay) {
     const c = await ticket(client);
     browser.cookie = c.cookie;
     const req = form(
-      { ticket: c.ticket, key, decision: 'allow', ...other, ...(write ? { write: 'yes' } : {}) },
+      {
+        ticket: c.ticket,
+        key,
+        decision: 'allow',
+        realName: 'Taylor Lee',
+        github: 'taylor-lee',
+        ...other,
+        ...(write ? { write: 'yes' } : {}),
+      },
       { origin, cookie: c.cookie },
     );
     const r = await get('/oauth/authorize', req);
@@ -164,7 +174,13 @@ test('OAuth metadata, origin check, callback allowlist, consent, PKCE and audien
   assert.equal((await authorize(client, { resource: origin + '/api/state' })).status, 400);
   assert.equal((await authorize(client, { code_challenge_method: 'plain' })).status, 400);
   const c = await ticket(client);
-  const consent = { ticket: c.ticket, key, decision: 'allow' };
+  const consent = {
+    ticket: c.ticket,
+    key,
+    decision: 'allow',
+    realName: 'Taylor Lee',
+    github: 'taylor-lee',
+  };
   assert.equal((await get('/oauth/authorize', form(consent, { origin }))).status, 403);
   assert.equal(
     (
@@ -244,7 +260,7 @@ test('Registered clients survive restart, explicit note consent, token rotation 
   const note = { title: 'Example', body: 'A note' };
   assert.equal((await call(a, 'add_note', { ...note, author: 'owner' })).error.code, -32602);
   assert.equal((await call(a, 'add_note', note)).result.structuredContent.id, 'b');
-  assert.match(entries[1].author, /^ChatGPT · /);
+  assert.match(entries[1].author, /^Taylor Lee · ChatGPT · /);
   const refresh = {
     grant_type: 'refresh_token',
     client_id,
@@ -284,7 +300,17 @@ test('Transcript requests require both an eligible key and explicit consent on t
   const c = await ticket(client);
   const denied = await get(
     '/oauth/authorize',
-    form({ ticket: c.ticket, key, decision: 'allow', chat: 'yes' }, { origin, cookie: c.cookie }),
+    form(
+      {
+        ticket: c.ticket,
+        key,
+        decision: 'allow',
+        realName: 'Taylor Lee',
+        github: 'taylor-lee',
+        chat: 'yes',
+      },
+      { origin, cookie: c.cookie },
+    ),
   );
   assert.equal(denied.status, 403);
   const issue = async (fields) =>
@@ -375,7 +401,18 @@ test('Consent retries keep the browser and callback, never echo keys or grant re
   const submit = (ticket, key, chat) =>
     get(
       '/oauth/authorize',
-      form({ ticket, key, decision: 'allow', write: 'yes', chat }, { origin, cookie: c.cookie }),
+      form(
+        {
+          ticket,
+          key,
+          decision: 'allow',
+          realName: 'Taylor Lee',
+          github: 'taylor-lee',
+          write: 'yes',
+          chat,
+        },
+        { origin, cookie: c.cookie },
+      ),
     );
   let current = c.ticket;
   for (const [input, reason] of [
@@ -401,4 +438,25 @@ test('Consent retries keep the browser and callback, never echo keys or grant re
   assert.equal(dest.origin, new URL(chatgpt).origin);
   assert.equal(dest.searchParams.get('state'), state);
   assert.equal((await submit(current, key, 'no')).status, 403);
+});
+
+test('a malformed GitHub username can be corrected on the same Claude authorization', async (t) => {
+  const { get, register, ticket } = await setup(t);
+  const client = await (await register(claude)).json();
+  const c = await ticket(client);
+  const submit = (ticket, github) =>
+    get(
+      '/oauth/authorize',
+      form(
+        { ticket, key, decision: 'allow', realName: 'Taylor Lee', github },
+        { origin, cookie: c.cookie },
+      ),
+    );
+  const invalid = await submit(c.ticket, 'https://github.com/taylor');
+  assert.equal(invalid.status, 403);
+  const html = await invalid.text();
+  assert.match(html, /Enter your GitHub username/);
+  assert.ok(!html.includes(key));
+  const next = html.match(/name="ticket" value="([^"]+)"/)[1];
+  assert.equal((await submit(next, '@taylor')).status, 303);
 });

@@ -159,7 +159,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
       journal.event(
         'GitHub identity',
         c.name,
-        'GitHub @' + c.github,
+        'GitHub @' + c.github + (c.alias && c.alias !== c.name ? '\nAlias ' + c.alias : ''),
         'credit:' + hash(c.name + '@' + c.github).slice(0, 20),
       );
       c.recorded = true;
@@ -180,8 +180,9 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         return { role: cred.role, until: cred.until };
       return { ...cred, owner: hash(key), chat: cred.role === 'admin' || cred.chat === true };
     },
-    connected: (client, person, tag) => {
-      rememberIdentity(profiles().find((c) => c.name === person));
+    connected: (client, person, tag, owner) => {
+      queue.renameOwner(owner, person);
+      rememberIdentity(access.get(owner));
       journal.event(
         'AI connection',
         client + ' connected',
@@ -527,7 +528,9 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
             b.role === 'member' &&
             name &&
             profiles().some(
-              (p) => p.name.toLowerCase() === name.toLowerCase() || (github && p.github === github),
+              (p) =>
+                [p.name, p.alias].some((label) => label?.toLowerCase() === name.toLowerCase()) ||
+                (github && p.github === github),
             )
           )
             throw Object.assign(

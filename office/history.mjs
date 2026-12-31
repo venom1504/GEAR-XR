@@ -1,4 +1,4 @@
-import { creditIndex, notes, noteRecord, displayName } from './credits.mjs';
+import { creditIndex, notes, noteRecord } from './credits.mjs';
 import { readFileSync } from 'node:fs';
 const baseline = JSON.parse(readFileSync(new URL('project-history.json', import.meta.url), 'utf8'));
 const catalog = baseline.catalog;
@@ -331,10 +331,14 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
     const historical = [];
     for (const r of entries) {
       if (r.restricted || r.source !== 'GitHub identity') continue;
-      const github = r.body?.match(/^GitHub @([a-z0-9-]+)$/)?.[1];
-      if (github) historical.push({ name: r.title, github });
+      const identity = r.body?.match(/^GitHub @([a-z0-9-]+)(?:\nAlias (.+))?$/);
+      if (identity)
+        historical.push({ name: r.title, github: identity[1], alias: identity[2], at: r.at });
     }
-    const credit = creditIndex([...historical, ...profiles]);
+    const latest = new Map();
+    for (const profile of historical.sort((a, b) => a.at - b.at).concat(profiles))
+      if (profile.github) latest.set(profile.github.toLowerCase(), profile);
+    const credit = creditIndex(latest.values());
     const active = new Set(agents.map((g) => g.tag));
     // A restored grant can precede journal sync. Give it the same record ID.
     for (const g of agents) {
@@ -361,7 +365,8 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
           row.participant &&
           !row.title.match(/ connected · (worker|compute enabled)$/)
         )
-          return { ...row, credit: displayName(row.participant) };
+          return { ...row, credit: credit.member(row.participant) };
+        if (row.credit) row = { ...row, credit: credit.member(row.credit) };
         if (row.source === 'AI connection')
           return {
             ...row,

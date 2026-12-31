@@ -1418,7 +1418,7 @@ header {
   border: 0;
   border-left: 2px solid #ffcf87;
   text-overflow: ellipsis;
-  max-width: min(170px, 37vw);
+  max-width: min(260px, 65vw);
   overflow: hidden;
   white-space: nowrap;
   font: 550 13px system-ui;

@@ -1,5 +1,6 @@
 // The connector is a separate resource. Team keys are accepted only on the
 // consent form. The MCP endpoint accepts only access tokens minted for /mcp.
+import { readProfile, profileConflict } from './credits.mjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const callbacks = new Map([
@@ -139,8 +140,8 @@ function consentPage(ticket, client, message = '', write = false, chat = false, 
 *{box-sizing:border-box}body{margin:0;background:#070e19;color:#ebf3ff;font:16px/1.5 system-ui,sans-serif}
 main{max-width:30rem;margin:8vh auto;padding:1.5rem}h1{font-size:1.7rem;line-height:1.2}
 p,small{color:#b6c4d9}small{display:block}b{color:#8ce7ff;font-size:.85rem}
-input[type=password],button{padding:.8rem 1rem;border-radius:.45rem;border:1px solid #41516b;font:inherit;background:#111d30;color:inherit}
-input[type=password]{width:100%;margin:.3rem 0 1rem}
+input:is([type=password],[type=text]),button{padding:.8rem 1rem;border-radius:.45rem;border:1px solid #41516b;font:inherit;background:#111d30;color:inherit}
+input:is([type=password],[type=text]){width:100%;margin:.3rem 0 1rem}
 button{cursor:pointer;margin:.9rem .5rem 0 0}button[value=allow]{background:#96e5fc;color:#050e1e;font-weight:650}
 input[type=checkbox]{accent-color:#96e5fc;width:1em;height:1em}
 </style>
@@ -154,7 +155,10 @@ ${
 <p>Only continue if you started this connection. Use your team key here. Your key stays with GEAR-XR.</p>
 <form action="/oauth/authorize" method="post" autocomplete="off">
 <input type="hidden" name="ticket" value="${ticket}">
-<label>Team key<input type="password" name="key" required autofocus autocomplete="off"></label>
+<label>Real name<input type="text" name="realName" required maxlength="60" autocomplete="name" autofocus></label>
+<label>GitHub username<input type="text" name="github" required maxlength="40" autocapitalize="none" spellcheck="false" placeholder="@username" aria-describedby="profile-info"></label>
+<small id="profile-info">Your team sees your real name on the map. Your GitHub username can be different. We use it to match commits and pushes without verifying account ownership. Use the same details for each AI you connect.</small>
+<label>Team key<input type="password" name="key" required autocomplete="off"></label>
 <label><input type="checkbox" name="write" value="yes"${write ? ' checked' : ''}> Also allow ${client} to add shared notes and exchange messages in your live rooms</label>
 <p>Notes are visible to the team and connected apps. Keep personal details out of shared notes.</p>
 <label><input type="checkbox" name="chat" value="yes"${chat ? ' checked' : ''}> Also share the restricted project transcript</label>
@@ -547,6 +551,9 @@ export function createConnector(options) {
         return retry(
           'Your team key works for the shared journal. We unchecked restricted transcript access because it requires a full-history key. Paste your team key again to continue without the transcript.',
         );
+      const profile = readProfile(b);
+      const error = profile.error || profileConflict(profile, user.owner, options.storage?.access);
+      if (error) return retry(error, true);
       const until = user.until ?? Number.MAX_SAFE_INTEGER;
       if (codes.size >= 128 || grants.size >= 128) reject('temporarily_unavailable', 429);
       const code = random();
@@ -557,7 +564,7 @@ export function createConnector(options) {
         write: b.write === 'yes',
         chat,
         owner: user.owner,
-        person: user.name,
+        profile,
         confirmation: pending.cookie,
         grantUntil: until,
         until: Math.min(until, Date.now() + minute),
@@ -603,9 +610,17 @@ export function createConnector(options) {
       if (grants.size >= 128) reject('temporarily_unavailable', 429);
       const id = random().slice(0, 18);
       const tag = random().slice(0, 12);
-      const person = code.person || options.storage?.access.get(code.owner)?.name;
-      if (options.storage && !options.storage.access.has(code.owner)) reject('invalid_grant');
-      return issue({
+      const person = code.profile.name;
+      const access = options.storage?.access;
+      const credential = access?.get(code.owner);
+      if (
+        access &&
+        (!credential ||
+          credential.until <= Date.now() ||
+          profileConflict(code.profile, code.owner, access))
+      )
+        reject('invalid_grant');
+      const tokens = issue({
         tag,
         person,
         id,
@@ -621,6 +636,21 @@ export function createConnector(options) {
         until: code.grantUntil,
         used: new Set(),
       });
+      // Only bind identity after PKCE succeeds, in the same transaction as the grant.
+      if (credential && !credential.profileSet) {
+        Object.assign(credential, {
+          alias: credential.name,
+          ...code.profile,
+          profileSet: true,
+          recorded: false,
+        });
+        for (const g of grants.values()) {
+          if (g.owner !== code.owner) continue;
+          g.person = person;
+          g.author = [person, g.client, g.tag].join(' · ');
+        }
+      }
+      return tokens;
     }
     if (b.grant_type !== 'refresh_token') reject('unsupported_grant_type');
     const hash = digest(b.refresh_token || '');
@@ -710,7 +740,7 @@ export function createConnector(options) {
         if (tokens.replay) reject('invalid_grant');
         if (b.grant_type === 'authorization_code') {
           const g = [...grants.values()].find((g) => g.access === digest(tokens.access_token));
-          if (g) options.connected?.(g.client, g.person, g.tag);
+          if (g) options.connected?.(g.client, g.person, g.tag, g.owner);
         }
         json(res, 200, tokens);
       } else if (path === '/oauth/revoke') {

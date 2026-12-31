@@ -45,6 +45,11 @@ export function accessStore(env, backend) {
     for (const [k, v] of configured) access.set(k, { ...v });
     if (!data) return;
     if (data.version !== 1) throw Error('Unknown access version');
+    const saved = data.ownerProfile;
+    if (saved && saved.owner === env.GEAR_ADMIN_HASH) {
+      const { name, github, alias } = saved;
+      Object.assign(access.get(saved.owner), { name, github, alias, profileSet: true });
+    }
     for (const [k, v] of data.invites) {
       if (
         !v.invited ||
@@ -89,7 +94,10 @@ export function accessStore(env, backend) {
     }
   }
   function snapshot() {
+    const owner = env.GEAR_ADMIN_HASH;
+    const { name, github, alias, profileSet } = access.get(owner);
     return {
+      ownerProfile: profileSet ? { owner, name, github, alias } : undefined,
       version: 1,
       invites: [...access].filter(([, c]) => c.invited),
       grants: [...grants.values()].map(({ confirmation, ...g }) => ({ ...g, used: [...g.used] })),

@@ -28,7 +28,15 @@ export function projectGraph(rows) {
       row.source === 'Connections' && row.title === row.participant + ' connected · browser';
     const name = ai ? row.credit : browser ? row.credit || row.participant : undefined;
     if (!name || people.has(name)) continue;
-    const person = { id: 'person:' + name, title: name, topic: 'people', items: [], person: true };
+    const person = {
+      id: 'person:' + name,
+      title: name,
+      topic: 'people',
+      items: [],
+      person: true,
+      commits: 0,
+      pushes: 0,
+    };
     people.set(name, person);
     nodes.set(person.id, person);
   }
@@ -106,6 +114,8 @@ export function projectGraph(rows) {
     const person = people.get(name);
     if (person) {
       person.items.push(item);
+      if (item.id.startsWith('commit:')) person.commits++;
+      if (item.id.startsWith('push:')) person.pushes++;
       connect(
         person,
         item.attribution ? item.attribution + ' ' + name : name + ' · Office presence',
@@ -146,6 +156,16 @@ export function projectGraph(rows) {
     links.push(route);
   }
   return { nodes, topics, links, core, people, routes };
+}
+// Keep the original contribution edges. Hover only changes their emphasis.
+export function contributionLines(person) {
+  const lines = new Map();
+  if (!person?.person) return lines;
+  for (const item of person.items) {
+    if (item.id.startsWith('commit:')) lines.set(item.id, '#ffcf8e');
+    if (item.id.startsWith('push:')) lines.set(item.id, '#ff6851');
+  }
+  return lines;
 }
 export function hitTest(nodes, links, x, y, radius = 5) {
   let best,

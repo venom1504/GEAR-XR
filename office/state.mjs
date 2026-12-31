@@ -197,6 +197,10 @@ export function makeQueue(
     };
   }
   return {
+    renameOwner(owner, name) {
+      for (const device of devices.values())
+        if (device.owner === owner && device.kind === 'browser') device.name = name;
+    },
     removeOwner(owner) {
       for (const [id, device] of devices) if (device.owner === owner) devices.delete(id);
     },

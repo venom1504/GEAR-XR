@@ -95,7 +95,13 @@ test('named key and scoped AI grant survive multiple restarts, refresh and targe
   const ticket = (await page.text()).match(/name="ticket" value="([^"]+)"/)[1];
   const approved = await req(
     '/oauth/authorize',
-    new URLSearchParams({ ticket, decision: 'allow', key: member.key }),
+    new URLSearchParams({
+      ticket,
+      decision: 'allow',
+      realName: 'Taylor Lee',
+      github: '@Taylor-Lee',
+      key: member.key,
+    }),
     null,
     303,
     page.headers.get('set-cookie').split(';')[0],
@@ -131,7 +137,9 @@ test('named key and scoped AI grant survive multiple restarts, refresh and targe
   await restart();
   const state = await api('state', member.key);
   assert.equal(state.durable, true);
-  assert.equal(state.agents[0].person, 'Taylor');
+  assert.equal(state.agents[0].person, 'Taylor Lee');
+  const saved = (await api('state', owner)).invites.find((i) => i.name === 'Taylor Lee');
+  assert.equal(saved.github, 'taylor-lee');
   assert.equal(state.invites, undefined);
   const { connections } = await api('journal/search', owner, {});
   assert.equal(connections[0].chat, false);
@@ -169,4 +177,19 @@ test('failed checkpoint cannot issue a new key or accept corrupted records', asy
   const cold = accessStore(env, backend);
   await assert.rejects(cold.ready(), { status: 503 });
   assert.ok(!cold.access.has(id));
+});
+
+test('owner profile survives restart and stays bound to the original owner key', async () => {
+  const { env, backend } = fixture();
+  const store = accessStore(env, backend);
+  const profile = { name: 'Alex Park', github: 'alex-park', alias: 'Owner', profileSet: true };
+  await store.change(() => Object.assign(store.access.get(env.GEAR_ADMIN_HASH), profile));
+  assert.ok(!backend.blob.includes(profile.github));
+  const restored = accessStore(env, backend);
+  await restored.ready();
+  assert.deepEqual(restored.access.get(env.GEAR_ADMIN_HASH), { ...profile, role: 'admin' });
+  const replacement = random();
+  const rotated = accessStore({ ...env, GEAR_ADMIN_HASH: replacement }, backend);
+  await rotated.ready();
+  assert.equal(rotated.access.get(replacement).github, undefined);
 });

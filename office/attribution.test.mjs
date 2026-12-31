@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { office } from './server.mjs';
-import { projectGraph, recordLabel } from './public/network.js';
-import { creditIndex } from './credits.mjs';
+import { projectGraph, recordLabel, contributionLines } from './public/network.js';
+import { creditIndex, readProfile, profileConflict } from './credits.mjs';
 import { projectHistory } from './history.mjs';
 
 const hash = (s) => createHash('sha256').update(s).digest('hex');
@@ -47,11 +47,12 @@ test('individual keys associate two ChatGPT connections, GitHub and AI notes, wi
     })
   ).json();
   const keys = [];
-  for (const [name, github] of [
-    ['Ritvik', 'venom1504'],
-    ['Ronav', 'ronavkataria2405-ops'],
+  for (const [name, github, realName] of [
+    ['Ritvik', '@Venom1504', 'Ritvik Srivastava'],
+    ['Ronav', 'ronavkataria2405-ops', 'Ronav Kataria'],
   ]) {
-    const { key } = await api('invite', owner, { role: 'member', name, github });
+    const { key } = await api('invite', owner, { role: 'member', name });
+    await api('join', key, { id: 'member-test-' + name, name });
     keys.push(key);
     const code_verifier = randomBytes(32).toString('base64url');
     const page = await get(
@@ -70,11 +71,12 @@ test('individual keys associate two ChatGPT connections, GitHub and AI notes, wi
     const ticket = (await page.text()).match(/name="ticket" value="([^"]+)"/)[1];
     const approval = await get(
       '/oauth/authorize',
-      new URLSearchParams({ ticket, key, decision: 'allow', write: 'yes' }),
+      new URLSearchParams({ ticket, key, realName, github, decision: 'allow', write: 'yes' }),
       null,
       page.headers.get('set-cookie').split(';')[0],
     );
     const code = new URL(approval.headers.get('location')).searchParams.get('code');
+    assert.ok((await api('state', owner)).invites.some((i) => i.name === name && !i.github));
     const token = await (
       await get(
         '/oauth/token',
@@ -104,15 +106,29 @@ test('individual keys associate two ChatGPT connections, GitHub and AI notes, wi
       )
     ).json();
     assert.ok(reply.result?.structuredContent?.id);
+    assert.equal(
+      (await api('state', key)).devices.find((d) => d.id === 'member-test-' + name).name,
+      realName,
+    );
     const joined = await api('join', key, { id: 'member-test-' + name, name: 'Unrelated' });
-    assert.equal(joined.name, name);
+    assert.equal(joined.name, realName);
   }
   const rows = await api('connections', keys[0]);
   assert.ok(!JSON.stringify(rows).includes('private note body'));
   const network = projectGraph(rows);
   const agents = rows.filter((r) => r.authorized);
   assert.equal(new Set(agents.map((r) => r.agent)).size, 2);
-  assert.equal(network.people.size, 2);
+  assert.deepEqual([...network.people.keys()].sort(), ['Ritvik Srivastava', 'Ronav Kataria']);
+  for (const person of network.people.values()) {
+    const lines = contributionLines(person);
+    assert.ok(person.commits > 0);
+    assert.equal(lines.size, person.commits + person.pushes);
+    for (const id of lines.keys()) {
+      const node = network.nodes.get(id);
+      assert.equal(node.item.credit, person.title);
+      assert.ok(node.links.some((edge) => edge.b === person));
+    }
+  }
   for (const g of agents) {
     const person = network.people.get(g.credit);
     assert.ok(person.items.some((r) => r.id === g.id));
@@ -162,4 +178,69 @@ test('GitHub noreply metadata cannot replace a recorded team author', () => {
   assert.equal(row.credit, 'NeuroAtlas Team');
   assert.equal(recordLabel(row), 'Authored by NeuroAtlas Team');
   assert.equal(row.linkedCredit, false);
+});
+
+test('profile matching accepts independent real names and handles and rejects conflicting claims', () => {
+  const profile = readProfile({ realName: '  Renée  O’Connor ', github: ' @R-Oc ' });
+  assert.deepEqual(profile, { name: 'Renée O’Connor', github: 'r-oc' });
+  const access = new Map([
+    ['a', { ...profile, profileSet: true }],
+    ['b', { name: 'Lee' }],
+  ]);
+  assert.equal(profileConflict(profile, 'a', access), undefined);
+  assert.ok(profileConflict({ ...profile, github: 'other' }, 'a', access));
+  assert.ok(profileConflict({ ...profile, name: 'Other' }, 'b', access));
+  assert.ok(profileConflict({ ...profile, github: 'other' }, 'b', access));
+  for (const github of ['', 'https://github.com/x', 'a--b', '-user', 'user-', 'a'.repeat(40)])
+    assert.ok(readProfile({ realName: 'Lee', github }).error);
+  for (const realName of ['', '<script>', 'User · ChatGPT', 'User\nAgent abc'])
+    assert.ok(readProfile({ realName, github: 'lee' }).error);
+  const credit = creditIndex([profile]);
+  assert.equal(credit({ author: 'Renée O’Connor', login: 'unrelated' }).linkedCredit, false);
+  assert.equal(credit({ author: 'Renée O’Connor' }).credit, profile.name);
+  assert.equal(credit({ author: 'Renée' }).linkedCredit, false);
+  assert.equal(credit({ author: 'Git Name', login: 'R-OC' }).credit, profile.name);
+});
+
+test('hover highlights only the selected contributor’s matching commits and pushes', () => {
+  const rows = [
+    {
+      id: 'agent',
+      topic: 'team',
+      source: 'AI connection',
+      agent: 'A',
+      title: 'Claude connected',
+      credit: 'Lee',
+    },
+    {
+      id: 'commit:1',
+      topic: 'release',
+      source: 'GitHub · main',
+      credit: 'Lee',
+      linkedCredit: true,
+      title: 'Feature',
+    },
+    {
+      id: 'push:1',
+      topic: 'release',
+      source: 'GitHub push',
+      credit: 'Lee',
+      linkedCredit: true,
+      title: 'Push',
+    },
+    {
+      id: 'commit:2',
+      topic: 'release',
+      source: 'GitHub · main',
+      credit: 'Other',
+      linkedCredit: true,
+      title: 'Fix',
+    },
+  ];
+  const graph = projectGraph(rows);
+  const person = graph.people.get('Lee');
+  assert.deepEqual([...contributionLines(person).keys()].sort(), ['commit:1', 'push:1']);
+  assert.ok(graph.routes.has(person.id));
+  assert.equal(graph.people.size, 1);
+  assert.equal(contributionLines(undefined).size, 0);
 });
