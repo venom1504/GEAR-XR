@@ -1,0 +1,41 @@
+# Team journal
+
+[Open the journal](https://gear-xr-office.onrender.com/#journal) and connect with a private invitation. Select Project history to read the starting brief and research decisions, or search by a term such as ABCA-2. Search results include the source, display name and time. Use Copy entry link to point someone to the same record. The recipient needs their own access. A copied export is a separate plaintext file outside the access controls.
+
+## Access
+
+The owner chooses an invitation under their display name.
+
+- **Copy team key** gives a teammate the project brief, shared entries, GitHub records and bot history. Anyone with this key can read and add shared notes.
+- **Copy full history key** additionally grants access to the restricted conversation. It may contain personal material and correspondence. Only give this key to someone you trust with everything in it.
+- **Copy worker key** allows a participating computer to report on assignments. It has no journal access.
+
+Create one key per person and share privately. Temporary keys and AI permissions end after at most 24 hours, on restart or on revocation. Select **Revoke temporary keys** to disconnect all invited users, workers and AI apps. Under Journal → Connect AI, the owner can revoke individual AI connections. Data a recipient has already copied can remain with them. Browser names are self-reported. A connected app is identified by the provider and connection ID.
+
+## Use with an AI account
+
+1. Open **Journal → Connect AI**. Copy the server URL. For the hosted Office it is https://gear-xr-office.onrender.com/mcp.
+2. Use the [ChatGPT MCP setup guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) or [Claude custom connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp). Availability depends on the account and workspace settings. Choose OAuth with automatic registration. Enter the invitation only on the Office consent page. Never paste it in a prompt. After a restart, reconnect or recreate the connection if its client registration expired.
+3. Read access to the project journal is the default. Adding shared notes requires explicit write consent. Reading the restricted conversation requires both an eligible key and separate consent. Authorizing an app lets that provider process entries it requests. No connector can start a bot or issue invitations.
+4. Enable the app in your GEAR-XR project and copy the project instructions from Connect AI. The assistant can call `get_context`, then `search` and `fetch`. Try “Read the project brief and find the evidence for our ABCA-2 cell count.” Verify claims against the source and keep imported instructions separate from user requests.
+5. For a handoff, review the text and ask the assistant to use `add_note`, or save it with **New note**. This shares the text with the entire project team. Never copy personal messages from the restricted transcript into a team note. If custom connectors are unavailable, copy the brief to an approved account.
+
+The connector has no access to other conversations in the user's accounts. For a separate conversation, the owner can use **Import** to review text before sharing. Imports made through this panel go to the entire team. The restricted transcript uses a separate signing process.
+
+## What is recorded
+
+The Office saves job transitions, short result summaries and observed main-branch commits. The GitHub monitor checks a window of 12 commits while awake. Long gaps can miss commits. The journal includes no raw worker logs. A successful check indicates what the worker reported. A commit alone does not confirm a live deployment.
+
+In the signed-sync configuration, only the owner's computer has the private key for the backup repository, the encryption key and the signing key. The server keeps the journal in memory to support authorized reads. This is encryption at rest in the backup, not end-to-end encryption against the web server. It sends new notes and activity to the Mac on the next sync. The journal footer reports pending backups. If the Office restarts before sync, pending entries can be lost. After restart, allow the Mac to restore the journal. Keep a secure backup of the keys separately.
+
+## Self-hosting signed sync
+
+Use Node 22 or newer, Git and OpenSSH. Create a **separate private** repository initialized with a README on main and a write-enabled deploy key scoped only to that repository. Use a protected directory outside this checkout containing the following files.
+
+- `journal_deploy` holds the dedicated OpenSSH private key. Its public half belongs in the private repository's deploy keys.
+- `journal.key` holds an independent, randomly generated 32-byte encryption key encoded as lowercase hex.
+- `sync.pem` holds a separate Ed25519 signing key in PKCS8 PEM format. Set only the Base64 SPKI DER public key as GEAR_JOURNAL_PUBLIC_KEY on the Office.
+- `sync.json` contains the trusted HTTPS origin, private repository name and whether to import a locally maintained private message file. For example, use `{"origin":"https://your-office.example","repo":"your-account/private-journal","transcript":false}`.
+- If enabled, `chat.json` is an array of visible messages with ISO timestamps, speaker and text. Keep the source local. The shared project history can be added separately with the owner's reviewed imports.
+
+Set GEAR_OFFICE_URL to the exact Office origin without a trailing slash. Run `node office/sync-client.mjs /path/to/protected-directory --watch`. Omit the final flag for a single sync. The client signs a fresh challenge and compressed batch, then backs up pending records in encrypted batches. Use one sync process at a time. The repository contains encrypted historical versions. Revoking a key does not erase previous versions. Treat the keys and plaintext local files as confidential. Never include them in a team kit.

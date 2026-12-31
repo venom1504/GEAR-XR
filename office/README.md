@@ -6,6 +6,10 @@ The map has three clusters. **Cell ID bots** and **ML bots** show available chec
 
 The network is still when idle. A signed-in viewer sees moving signals in the cluster of each running check. A new live GitHub head triggers a single pulse for up to five seconds after detection. Opening the page, connecting a computer, queueing a job and loading saved commits do not start animations. With reduced motion enabled the labels still show activity. You can always move the view by hand.
 
+## Shared project memory
+
+Use [the journal and AI connection guide](JOURNAL.md) to choose a project-only invitation, grant separate access to restricted chat history, and connect a supported ChatGPT or Claude account. The journal is outside the public network. Bot activity and observed commits are recorded while the service is awake. Signed sync on the owner’s computer preserves the journal across restarts.
+
 ## Getting started
 
 1. Choose **Connect** with your display name and an owner or team key. A tab keeps the key in session storage until you disconnect or close it. Use a trusted device. Names are self-reported. Use distinct labels for people and workers.
@@ -28,7 +32,7 @@ python3 -B office/worker.py --check --allow ml-smoke
 - A worker accepts only locally enabled presets. The server assigns eligible jobs oldest first, one per worker process. Several workers can run independent jobs. No shared GPU memory, network storage or distributed training is provided. A result is a trusted teammate's report. Consult the local output before using results for research.
 - The GitHub panel labels saved history when the feed is unavailable. On a cold start, it can display the 12 public main commits through ed6968e from main-history.json. This file excludes emails and commit bodies. The first successful fetch establishes the live alert baseline. Saved history never triggers notifications or recommendations.
 - The browser receives running check IDs through an authenticated stream and reconciles state every four seconds. If streaming is unavailable, polling alone can miss very short runs. GitHub is checked about every three minutes while the service is awake, subject to rate limits. Workers check in about every ten seconds. A stale device disappears after 45 seconds. A missing job heartbeat closes the job after 90 seconds. Check local logs before retrying. Pending jobs expire after 30 minutes.
-- This is a single-instance preview. Temporary invitations, job state, event history and alert history live in memory. Sleep or restart can interrupt checks and lose that state. Documents are reindexed from the checkout on boot. Detailed job logs stay on the participating computer. Webhook messages, if enabled, can include display names and short run summaries.
+- This is a single-instance preview. Temporary invitations, live job state, AI grants and alert history live in memory. Only synced journal entries are backed up. Sleep or restart can interrupt checks and lose that state. After restart the journal waits for a fresh sync. Detailed job logs stay on the participating computer. Webhook messages, if enabled, can include display names and short run summaries.
 - The two atlas websites remain independent. Current viewer changes must be merged deliberately into this branch to update checks on a fresh worker checkout.
 
 ## Operator notes

@@ -1,4 +1,5 @@
 import { knowledgeMap } from './network.js';
+import { mountJournal } from './journal.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
   home: ['Activity', '#71e3ff', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
@@ -58,6 +59,7 @@ let mapVersion = '',
   mapSeq = 0;
 const network = knowledgeMap($('#network'), (topic, item) => {
   if (!topic) return go('brain');
+  if (view === 'journal') closePanel();
   inspector.hidden = true;
   searchSeq++;
   query = '';
@@ -283,9 +285,12 @@ function team() {
       : locked()) +
     (admin()
       ? heading('Private invites') +
-        '<p>Copy one key per person or worker. They expire in 24 hours or when the service restarts.</p><div class="row">' +
+        '<p>Team keys include the project journal and exclude private chat history. Worker keys are for running checks. Each key expires after 24 hours, on restart or when revoked.</p><div class="row">' +
         btn('member', 'Copy team key') +
         btn('worker', 'Copy worker key') +
+        '</div><div class="history-invite"><h3>Full chat history</h3>' +
+        '<p>Includes personal messages and private correspondence. Share only with a trusted teammate.</p>' +
+        btn('history', 'Copy full history key') +
         '</div>' +
         btn('revoke', 'Revoke temporary keys')
       : '') +
@@ -308,9 +313,24 @@ function render() {
   for (const b of nav.querySelectorAll('button'))
     b.setAttribute('aria-pressed', String(b.dataset.do === view));
   $('#connect').textContent = roles() ? name : 'Connect';
+  $('#journal').hidden = !roles();
+  $('#journal').setAttribute('aria-expanded', String(view === 'journal'));
   refreshMap();
 
   if (!view) return;
+  if (view === 'journal') {
+    // Leave drafts, selections and expanded entries intact during state polls.
+    if (panel.dataset.journalRole === st.role) return;
+    panel.dataset.journalRole = st.role;
+    if (roles()) {
+      mountJournal(panel, { api, esc, message, admin: admin(), deviceId: id, name });
+    } else {
+      panel.innerHTML =
+        '<h2>Team journal</h2><p>Connect with a team key to browse project history, write notes, or connect an AI tool.</p>' +
+        btn('login', 'Connect', 'primary');
+    }
+    return;
+  }
   let html = '';
   if (view === 'home') html = overview();
   if (view === 'release')
@@ -402,6 +422,11 @@ function openPanel() {
   $('#closePanel').focus({ preventScroll: true });
 }
 function closePanel() {
+  if (view === 'journal' && isJournalLink())
+    history.replaceState(null, '', location.pathname + location.search);
+  $('#journal').setAttribute('aria-expanded', 'false');
+  inspector.setAttribute('aria-label', 'Bots and GitHub');
+  delete panel.dataset.journalRole;
   inspector.hidden = true;
   view = topicId = recordId = '';
   searchSeq++;
@@ -414,8 +439,13 @@ function closePanel() {
 }
 function go(next) {
   if (!st) return message('Waiting for the project data…');
+  const route = isJournalLink() ? location.hash : '#journal';
   closePanel();
   view = next;
+  if (next === 'journal') {
+    inspector.setAttribute('aria-label', 'Team journal');
+    history.replaceState(null, '', route);
+  }
   openPanel();
   render();
   if (next === 'brain') {
@@ -560,6 +590,7 @@ async function refresh() {
     const before = revision;
     const next = await api('state');
     if (token !== key) return;
+    const firstLoad = !st;
     st = next;
     online = true;
     if (before === revision)
@@ -568,6 +599,7 @@ async function refresh() {
     reflectActivity();
     watchRuns(key);
     render();
+    if (firstLoad && isJournalLink()) go('journal');
   } catch (e) {
     if (token !== key) return;
     if (e.status === 401 || e.status === 403) {
@@ -611,6 +643,13 @@ $('#connect').onclick = () => (roles() ? go('team') : login());
 $('#menu').onclick = () => menu(nav.hidden);
 $('#closePanel').onclick = closePanel;
 $('#browse').onclick = () => go('brain');
+$('#journal').onclick = () => (view === 'journal' ? closePanel() : go('journal'));
+const isJournalLink = () => /^#journal(?:\/|$)/.test(location.hash);
+window.addEventListener('hashchange', () => {
+  if (!st) return;
+  if (isJournalLink()) go('journal');
+  else if (view === 'journal') closePanel();
+});
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('nav, #menu')) menu(false);
 });
@@ -654,6 +693,7 @@ panel.onchange = (e) => {
   }
 };
 panel.onsubmit = (e) => {
+  if (e.target.id !== 'search') return;
   e.preventDefault();
   topicId = recordId = '';
   network.deselect();
@@ -703,10 +743,22 @@ document.addEventListener('click', async (e) => {
       message('Queued · ' + p.title);
     }
     if (act === 'cancel') await api('cancel', { id: arg });
-    if (act === 'member' || act === 'worker') {
-      const { key } = await api('invite', { role: act });
+    if (act === 'member' || act === 'worker' || act === 'history') {
+      const full = act === 'history';
+      if (
+        full &&
+        !confirm(
+          'Create a full history key? Anyone with it can read the project journal and personal chat history, including private correspondence. They can also authorize an AI tool to read it. Access ends after 24 hours, on restart or when revoked. Copies already made can remain.',
+        )
+      )
+        return;
+      const { key } = await api('invite', full ? { role: 'member', chat: true } : { role: act });
       await navigator.clipboard.writeText(key);
-      message('Private ' + act + ' key copied. Send only to your teammate.');
+      message(
+        full
+          ? 'Full history key copied. Share privately.'
+          : 'Private ' + act + ' key copied. Send only to your teammate.',
+      );
     }
     if (
       act === 'revoke' &&

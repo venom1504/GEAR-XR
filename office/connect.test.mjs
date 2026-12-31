@@ -1,0 +1,316 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createHash, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { createConnector } from './connect.mjs';
+
+const origin = 'https://example.org';
+const resource = origin + '/mcp';
+const claude = 'https://claude.ai/api/mcp/auth_callback';
+const chatgpt = 'https://chatgpt.com/connector_platform_oauth_redirect';
+const key = randomBytes(32).toString('hex');
+const historyKey = randomBytes(32).toString('hex');
+const code_verifier = randomBytes(32).toString('base64url');
+const code_challenge = createHash('sha256').update(code_verifier).digest('base64url');
+const state = 'return-to-client';
+const redirect = 'manual';
+const json = (value, headers = {}) => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json', ...headers },
+  body: JSON.stringify(value),
+});
+const form = (value, headers = {}) => ({
+  method: 'POST',
+  headers,
+  body: new URLSearchParams(value),
+  redirect,
+});
+
+async function setup(t, secret = randomBytes(32).toString('hex')) {
+  const entries = [
+    {
+      id: 'a',
+      title: 'Note',
+      body: 'Tissue sections',
+      at: 1234,
+      source: 'team',
+      author: 'Member',
+      internal: 'exclude',
+    },
+  ];
+  const until = Date.now() + 1200000;
+  const connector = createConnector({
+    origin,
+    secret,
+    authenticate: (s) =>
+      s === historyKey
+        ? { role: 'member', until, chat: true }
+        : s === key
+          ? { role: 'member', until }
+          : { role: 'worker' },
+    read: async ({ id, query, chat }) => ({
+      brief: 'Mouse atlas',
+      entries: entries
+        .concat(chat === true ? [{ id: 'priv', title: 'Restricted', body: 'Personal data' }] : [])
+        .filter((e) => (!id || e.id === id) && (!query || e.body.includes(query))),
+    }),
+    append: async (b, author) => {
+      const item = { ...b, author, id: 'b' };
+      entries.push(item);
+      return item;
+    },
+  });
+  const server = createServer(async (req, res) => {
+    if (!(await connector.handle(req, res))) {
+      res.writeHead(404);
+      res.end();
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const get = (path, opts) => fetch('http://127.0.0.1:' + server.address().port + path, opts);
+  const register = async (uri = claude, method = 'none') =>
+    get(
+      '/oauth/register',
+      json({
+        redirect_uris: [uri],
+        client_name: '<script>BAD</script>',
+        token_endpoint_auth_method: method,
+      }),
+    );
+  const authorize = async (client, overrides = {}) => {
+    const q = {
+      client_id: client.client_id,
+      redirect_uri: client.redirect_uris[0],
+      state,
+      response_type: 'code',
+      resource,
+      scope: 'journal offline_access',
+      code_challenge,
+      code_challenge_method: 'S256',
+      ...overrides,
+    };
+    return get('/oauth/authorize?' + new URLSearchParams(q));
+  };
+  const ticket = async (client) => {
+    const res = await authorize(client);
+    assert.equal(res.status, 200);
+    const page = await res.text();
+    assert(!page.includes('BAD'));
+    assert.match(page, /name="chat" value="yes">/);
+    assert(!page.includes(key));
+    assert.match(res.headers.get('Set-Cookie'), /HttpOnly; SameSite=Lax; Secure/);
+    assert.equal(res.headers.get('referrer-policy'), 'same-origin');
+    return {
+      cookie: res.headers.get('Set-Cookie').split(';')[0],
+      ticket: page.match(/name="ticket" value="([^"]+)"/)[1],
+    };
+  };
+  const approve = async (client, write = false, other = {}) => {
+    const c = await ticket(client);
+    const req = form(
+      { ticket: c.ticket, key, decision: 'allow', ...other, ...(write ? { write: 'yes' } : {}) },
+      { origin, cookie: c.cookie },
+    );
+    const r = await get('/oauth/authorize', req);
+    assert.equal(r.status, 303);
+    const url = new URL(r.headers.get('location'));
+    assert.equal(url.origin + url.pathname, client.redirect_uris[0]);
+    assert.equal(url.searchParams.get('state'), state);
+    assert.equal(url.searchParams.get('iss'), origin);
+    assert(!url.href.includes(key));
+    return {
+      code: url.searchParams.get('code'),
+      code_verifier,
+      client_id: client.client_id,
+      redirect_uri: client.redirect_uris[0],
+      resource,
+      grant_type: 'authorization_code',
+    };
+  };
+  const token = async (q, headers) => get('/oauth/token', form(q, headers));
+  const rpc = async (token, method, params = {}, headers = {}) =>
+    get(
+      '/mcp',
+      json(
+        { id: 1, jsonrpc: '2.0', method, params },
+        { authorization: 'Bearer ' + token, ...headers },
+      ),
+    );
+  const call = async (token, name, args) =>
+    (await rpc(token, 'tools/call', { name, arguments: args })).json();
+  return { get, connector, register, authorize, ticket, approve, token, rpc, call, entries, until };
+}
+
+test('OAuth metadata, origin check, callback allowlist, consent, PKCE and audience', async (t) => {
+  const { get, register, authorize, ticket, approve, token, rpc } = await setup(t);
+  const unauthorized = await rpc(key, 'tools/list');
+  assert.equal(unauthorized.status, 401);
+  assert.match(unauthorized.headers.get('www-authenticate'), /oauth-protected-resource\/mcp/);
+  const metadata = await (await get('/.well-known/oauth-protected-resource/mcp')).json();
+  assert.equal(metadata.resource, resource);
+  assert.deepEqual(metadata.authorization_servers, [origin]);
+  const auth = await (await get('/.well-known/oauth-authorization-server')).json();
+  assert.equal(auth.authorization_response_iss_parameter_supported, true);
+  assert.deepEqual(auth.code_challenge_methods_supported, ['S256']);
+  assert.equal((await get('/api/state')).status, 404);
+  assert.equal((await register(claude + '?other')).status, 400);
+  const client = await (await register()).json();
+  assert.equal((await authorize(client, { redirect_uri: chatgpt })).status, 400);
+  assert.equal((await authorize(client, { resource: origin + '/api/state' })).status, 400);
+  assert.equal((await authorize(client, { code_challenge_method: 'plain' })).status, 400);
+  const c = await ticket(client);
+  const consent = { ticket: c.ticket, key, decision: 'allow' };
+  assert.equal((await get('/oauth/authorize', form(consent, { origin }))).status, 403);
+  assert.equal(
+    (
+      await get(
+        '/oauth/authorize',
+        form(consent, { origin: 'https://other.test', cookie: c.cookie }),
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await get(
+        '/oauth/authorize',
+        form({ ...consent, key: code_verifier }, { origin, cookie: c.cookie }),
+      )
+    ).status,
+    403,
+  );
+  const q = await approve(client);
+  assert.equal((await token({ ...q, resource: origin })).status, 400);
+  assert.equal((await token({ ...q, code_verifier: key })).status, 400);
+  assert.equal((await token({ ...q, redirect_uri: chatgpt })).status, 400);
+  assert.equal((await token(q)).status, 200);
+  assert.equal((await token(q)).status, 400);
+});
+
+test('A read grant can search, fetch and receive the brief, without note or worker access', async (t) => {
+  const { register, approve, token, rpc, call, entries, connector, until } = await setup(t);
+  const client = await (await register()).json();
+  const { access_token: a } = await (await token(await approve(client))).json();
+  assert.equal(connector.list()[0].until, until);
+  assert.equal(connector.list()[0].write, false);
+  assert(!JSON.stringify(connector.list()).includes(a));
+  const invoke = async (method, params, headers) => (await rpc(a, method, params, headers)).json();
+  const init = await invoke('initialize', { protocolVersion: '2025-06-18' });
+  assert.equal(init.result.protocolVersion, '2025-06-18');
+  const modern = '2026-07-28';
+  const headers = { 'mcp-protocol-version': modern, 'mcp-method': 'server/discover' };
+  const meta = { _meta: { 'io.modelcontextprotocol/protocolVersion': modern } };
+  assert.equal((await invoke('server/discover', meta, headers)).result.resultType, 'complete');
+  assert.equal((await invoke('tools/list', meta, headers)).error.code, -32020);
+  assert.deepEqual(
+    (await invoke('tools/list')).result.tools.map((x) => x.name),
+    ['get_context', 'search', 'fetch'],
+  );
+  const context = (await call(a, 'get_context', {})).result;
+  assert.deepEqual(JSON.parse(context.content[0].text), context.structuredContent);
+  assert.equal(context.structuredContent.brief, 'Mouse atlas');
+  assert(!context.content[0].text.includes('exclude'));
+  const results = (await call(a, 'search', { query: 'Tissue' })).result.structuredContent.results;
+  assert.deepEqual(results, [{ id: 'a', title: 'Note', url: origin + '/#journal/a' }]);
+  assert.equal(
+    (await call(a, 'fetch', { id: 'a' })).result.structuredContent.text,
+    entries[0].body,
+  );
+  assert.equal((await call(a, 'fetch', { id: 'missing' })).result.isError, true);
+  assert.equal((await call(a, 'add_note', { title: 'Test', body: 'Test' })).error.code, -32602);
+  assert.equal((await call(a, 'queue', {})).error.code, -32602);
+  assert.equal(entries.length, 1);
+  assert.equal((await rpc(a, 'ping', {}, { origin: 'https://other.test' })).status, 403);
+  assert.equal(connector.revoke(connector.list()[0].id), 1);
+  assert.equal((await rpc(a, 'ping')).status, 401);
+});
+
+test('Registered clients survive restart, explicit note consent, token rotation and replay revocation', async (t) => {
+  const secret = randomBytes(32).toString('hex');
+  const old = await setup(t, secret);
+  const client = await (await old.register(chatgpt, 'client_secret_post')).json();
+  const { approve, token, call, rpc, entries, connector } = await setup(t, secret);
+  const { client_id, client_secret } = client;
+  const args = await approve(client, true);
+  assert.equal((await token(args)).status, 401);
+  const { access_token: a, refresh_token } = await (await token({ ...args, client_secret })).json();
+  assert.equal((await old.rpc(a, 'ping')).status, 401);
+  assert.equal(connector.list()[0].write, true);
+  const note = { title: 'Example', body: 'A note' };
+  assert.equal((await call(a, 'add_note', { ...note, author: 'owner' })).error.code, -32602);
+  assert.equal((await call(a, 'add_note', note)).result.structuredContent.id, 'b');
+  assert.match(entries[1].author, /^ChatGPT · /);
+  const refresh = {
+    grant_type: 'refresh_token',
+    client_id,
+    client_secret,
+    resource,
+    refresh_token,
+  };
+  const next = await (await token(refresh)).json();
+  assert.notEqual(next.refresh_token, refresh_token);
+  assert.equal((await rpc(a, 'ping')).status, 401);
+  assert.equal((await rpc(next.access_token, 'ping')).status, 200);
+  assert.equal((await token(refresh)).status, 400);
+  assert.equal((await rpc(next.access_token, 'ping')).status, 401);
+  assert.equal(connector.list().length, 0);
+});
+
+test('Basic client authentication and pending consent cancellation', async (t) => {
+  const { get, register, approve, token, connector } = await setup(t);
+  const c = await (await register(claude, 'client_secret_basic')).json();
+  const headers = {
+    authorization: 'Basic ' + Buffer.from(c.client_id + ':' + c.client_secret).toString('base64'),
+  };
+  const auth = await approve(c);
+  const r = await token(auth, headers);
+  assert.equal(r.status, 200);
+  const { refresh_token } = await r.json();
+  const pending = await approve(c);
+  assert.equal((await get('/oauth/revoke', form({ token: refresh_token }, headers))).status, 200);
+  assert.equal(connector.list().length, 0);
+  connector.revoke();
+  assert.equal((await token(pending, headers)).status, 400);
+});
+
+test('Transcript requests require both an eligible key and explicit consent on that connection', async (t) => {
+  const { get, register, ticket, approve, token, call, connector } = await setup(t);
+  const client = await (await register()).json();
+  const c = await ticket(client);
+  const denied = await get(
+    '/oauth/authorize',
+    form({ ticket: c.ticket, key, decision: 'allow', chat: 'yes' }, { origin, cookie: c.cookie }),
+  );
+  assert.equal(denied.status, 403);
+  const issue = async (fields) =>
+    (await (await token(await approve(client, false, { key: historyKey, ...fields }))).json())
+      .access_token;
+  const base = await issue({});
+  assert.equal(connector.list()[0].chat, false);
+  assert.equal((await call(base, 'get_context', { chat: true })).error.code, -32602);
+  assert.equal((await call(base, 'fetch', { id: 'priv' })).result.isError, true);
+  assert.deepEqual(
+    (await call(base, 'search', { query: 'Personal' })).result.structuredContent.results,
+    [],
+  );
+  const privateRead = await issue({ chat: 'yes' });
+  assert.equal(connector.list()[1].chat, true);
+  assert.equal(connector.list()[1].write, false);
+  assert.equal(
+    (await call(privateRead, 'search', { query: 'Personal' })).result.structuredContent.results[0]
+      .id,
+    'priv',
+  );
+  assert.equal(
+    (await call(privateRead, 'fetch', { id: 'priv' })).result.structuredContent.text,
+    'Personal data',
+  );
+  assert.equal(
+    (await call(privateRead, 'get_context', {})).result.structuredContent.entries[1].id,
+    'priv',
+  );
+  assert.equal((await call(base, 'get_context', {})).result.structuredContent.entries.length, 1);
+});

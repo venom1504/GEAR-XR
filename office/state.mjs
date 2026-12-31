@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
-export function makeQueue(catalog, emit, notify, now = Date.now, runningChanged = () => {}) {
+export function makeQueue(
+  catalog,
+  emit,
+  notify,
+  now = Date.now,
+  runningChanged = () => {},
+  onJob = () => {},
+) {
   const devices = new Map(),
     jobs = [];
   const presets = new Map(catalog.map((p) => [p.id, p]));
@@ -20,6 +27,7 @@ export function makeQueue(catalog, emit, notify, now = Date.now, runningChanged 
       status +
       (j.worker ? ' on ' + j.worker : '') +
       (summary ? ' · ' + summary : '');
+    onJob(j);
     emit({ station: j.station, text });
     Promise.resolve(notify(j.station, text)).catch(() => {});
   }
@@ -62,6 +70,7 @@ export function makeQueue(catalog, emit, notify, now = Date.now, runningChanged 
     if (j.status === 'queued') change(j, 'cancelled');
     else if (!j.cancel) {
       j.cancel = true;
+      onJob({ ...j, status: 'cancellation requested', updatedAt: now() });
       runningChanged(snapshot());
     }
   }
@@ -133,6 +142,10 @@ export function makeQueue(catalog, emit, notify, now = Date.now, runningChanged 
     };
   }
   return {
+    browserName(id, owner) {
+      const d = devices.get(id);
+      return d?.owner === owner && d.kind === 'browser' && d.online ? d.name : null;
+    },
     snapshot,
     queue,
     cancel,

@@ -1,3 +1,4 @@
+import { createSync } from './sync.mjs';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -6,8 +7,15 @@ import { createMonitor } from './monitor.mjs';
 import { makeQueue } from './state.mjs';
 import { brainIndex, advice } from './brain.mjs';
 
+import { createJournal } from './journal.mjs';
+import { journalStore } from './journal-store.mjs';
+import { createConnector } from './connect.mjs';
+
 const files = new Map(
-  ['index.html', 'style.css', 'app.js', 'network.js'].map((f) => ['/' + f, 'public/' + f]),
+  ['index.html', 'style.css', 'app.js', 'network.js', 'journal.js'].map((f) => [
+    '/' + f,
+    'public/' + f,
+  ]),
 );
 files.set('/', 'public/index.html');
 const catalog = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
@@ -64,6 +72,8 @@ function runningFeed() {
 }
 
 export function office(env = process.env, fetchImpl = fetch) {
+  const journal = createJournal(journalStore(env));
+  const sync = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, journal);
   const events = [];
   const emit = (e) => {
     events.unshift({ ...e, at: Date.now() });
@@ -71,7 +81,7 @@ export function office(env = process.env, fetchImpl = fetch) {
   };
   const monitor = createMonitor({ emit, env, fetchImpl });
   const feed = runningFeed();
-  const queue = makeQueue(catalog, emit, monitor.notify, Date.now, feed.publish);
+  const queue = makeQueue(catalog, emit, monitor.notify, Date.now, feed.publish, journal.activity);
   const access = new Map();
   for (const role of ['admin', 'worker']) {
     const key = env['GEAR_' + role.toUpperCase() + '_HASH'];
@@ -79,11 +89,31 @@ export function office(env = process.env, fetchImpl = fetch) {
       throw Error('Configure unique office access hashes');
     access.set(key, { role });
   }
+  const connector = createConnector({
+    origin:
+      env.GEAR_OFFICE_URL ||
+      (env.RENDER ? 'https://gear-xr-office.onrender.com' : 'http://127.0.0.1:8787'),
+    secret: env.GEAR_CONNECTOR_SECRET,
+    authenticate(key) {
+      const cred = access.get(hash(key));
+      if (!cred || !(cred.role === 'member' || cred.role === 'admin') || cred.until <= Date.now())
+        return null;
+      return { ...cred, chat: cred.role === 'admin' || cred.chat === true };
+    },
+    read: journal.read,
+    append: (note, author) => journal.add(note, author, 'AI handoff'),
+  });
   let last = 0;
   const check = () => {
     if (Date.now() - last > 15000) {
       last = Date.now();
-      monitor.check().catch(() => emit({ station: 'sites', text: 'Refresh failed' }));
+      monitor
+        .check()
+        .then(() => {
+          if (monitor.githubAvailable) journal.changes(monitor.changes);
+          else void journal.flush();
+        })
+        .catch(() => emit({ station: 'sites', text: 'Refresh failed' }));
     }
   };
   const timer = setInterval(() => {
@@ -119,6 +149,8 @@ export function office(env = process.env, fetchImpl = fetch) {
         return;
       }
       if (path === '/healthz') return send(200, { ok: true });
+      if (await connector.handle(req, res)) return;
+      if (sync && path === '/api/journal/sync') return await sync(req, send);
       const token = req.headers.authorization?.match(/^Bearer ([\w-]{32,128})$/)?.[1];
       const owner = hash(token || '');
       const credential = access.get(owner);
@@ -127,6 +159,8 @@ export function office(env = process.env, fetchImpl = fetch) {
       if (token && !role) return send(401, { error: 'Invalid or expired access key.' });
       const admin = role === 'admin',
         member = admin || role === 'member';
+      const chat = admin || (member && credential.chat === true);
+      const allowed = () => access.get(owner) === credential && !(credential.until <= Date.now());
       if (req.method === 'GET' && path === '/api/running') {
         if (!member) return send(role ? 403 : 401, { error: 'Team access required.' });
         queue.expire();
@@ -166,16 +200,61 @@ export function office(env = process.env, fetchImpl = fetch) {
         );
       }
       if (!role) return send(401, { error: 'Connect to the team first.' });
+      if (member && path === '/api/journal/export' && req.method === 'GET') {
+        const data = await journal.read({ chat, all: true });
+        if (!allowed()) return send(401, { error: 'Access expired.' });
+        return send(200, { ...data, chat });
+      }
       if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
         return send(400, { error: 'JSON required' });
+      const max =
+        admin && path === '/api/journal/import'
+          ? 3100000
+          : member && path === '/api/journal'
+            ? 80000
+            : 16384;
       let raw = '';
       req.setEncoding('utf8');
       for await (const chunk of req) {
         raw += chunk;
-        if (raw.length > 16384) return send(413, { error: 'Too large' });
+        if (raw.length > max) return send(413, { error: 'Too large' });
       }
       const b = JSON.parse(raw);
       if (!b || typeof b !== 'object') return send(400, { error: 'Missing body' });
+      if (!allowed()) return send(401, { error: 'Access expired.' });
+      if (member && path === '/api/journal/search') {
+        const data = await journal.read({
+          chat,
+          filter: String(b.filter || ''),
+          query: String(b.q || '').slice(0, 160),
+          id: String(b.id || '').slice(0, 200),
+          limit: b.limit,
+          offset: b.offset,
+        });
+        if (!allowed()) return send(401, { error: 'Access expired.' });
+        const connections = admin
+          ? connector.list().map(({ author, ...grant }) => ({ ...grant, name: author }))
+          : undefined;
+        return send(200, { ...data, chat, connections });
+      }
+      if (admin && path === '/api/journal/revoke') {
+        if (typeof b.id !== 'string' || !b.id) return send(400, { error: 'Choose a connection.' });
+        return send(200, { revoked: connector.revoke(b.id) });
+      }
+      if ((member && path === '/api/journal') || (admin && path === '/api/journal/import')) {
+        const importing = path.endsWith('/import');
+        if (importing && b.reviewed !== true)
+          return send(400, { error: 'Confirm you reviewed the import.' });
+        const author = queue.browserName(b.deviceId, owner);
+        if (!author) return send(403, { error: 'Connect your browser again.' });
+        const result = await journal.add(
+          b,
+          author,
+          importing ? 'Reviewed import' : 'Team note',
+          importing,
+        );
+        return send(200, { id: result.id });
+      }
       if (role === 'worker' && path === '/api/heartbeat')
         return send(200, queue.presence(b, owner, 'worker'));
       if (role === 'worker' && path === '/api/result') {
@@ -203,12 +282,17 @@ export function office(env = process.env, fetchImpl = fetch) {
         for (const [k, v] of access) if (v.until < Date.now()) access.delete(k);
         if (access.size > 100) return send(429, { error: 'Invite limit reached' });
         const key = randomBytes(32).toString('hex');
-        access.set(hash(key), { role: b.role, until: Date.now() + 86400000 });
+        access.set(hash(key), {
+          role: b.role,
+          chat: b.role === 'member' && b.chat === true,
+          until: Date.now() + 86400000,
+        });
         return send(200, { key });
       }
       if (admin && path === '/api/revoke') {
         for (const [k, v] of access) if (v.until) access.delete(k);
         feed.revokeInvites();
+        connector.revoke();
         return send(200, { ok: true });
       }
       send(403, { error: 'Access denied' });
@@ -216,7 +300,10 @@ export function office(env = process.env, fetchImpl = fetch) {
       send(e.status || 400, { error: e.status ? e.message : 'Invalid request' });
     }
   });
-  server.on('listening', check);
+  server.on('listening', () => {
+    void journal.flush();
+    check();
+  });
   server.on('close', () => clearInterval(timer));
   return server;
 }
