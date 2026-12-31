@@ -115,7 +115,7 @@ function fromJournal(r) {
     worker: preset ? r.author : undefined,
   };
 }
-export function projectHistory(fetchImpl) {
+export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha) {
   const events = new Map();
   let revision = 0,
     next = 0;
@@ -149,6 +149,24 @@ export function projectHistory(fetchImpl) {
         source: 'Check added · definition only',
         url: repo + '/blob/' + added.id.slice(7) + '/office/catalog.json',
       });
+  // Keep the original definition date for archived checks. For a check first
+  // seen in a later build, report observation time instead of inventing an origin.
+  for (const p of currentCatalog) {
+    const id = 'preset:' + p.id;
+    if (events.has(id)) continue;
+    const sha = shaPattern.test(deployedSha) ? deployedSha : undefined;
+    save({
+      id,
+      topic: p.station,
+      preset: p.id,
+      title: p.title,
+      text: p.description,
+      at: Date.now(),
+      parent: sha ? 'commit:' + sha : undefined,
+      source: 'Office catalog · observed in this build',
+      url: repo + '/blob/' + (sha || 'gear-office') + '/office/catalog.json',
+    });
+  }
   async function get(path) {
     const response = await fetchImpl(endpoint + path, {
       headers: { 'user-agent': 'gear-xr-office' },

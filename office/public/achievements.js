@@ -1,0 +1,136 @@
+// One announcement per observed change, even if an event touches several edges.
+// The first snapshot for each access level is a baseline, never a replay queue.
+export function tracker() {
+  let previous, scope;
+  const seen = new Set();
+  return function update(rows, audience, now) {
+    const before = scope === audience ? previous : null;
+    if (!before || !rows.length) seen.clear();
+    scope = audience;
+    previous = rows.length ? new Map(rows.map((r) => [r.id, r.status])) : null;
+    const notices = [],
+      changes = [],
+      starts = new Set();
+    for (const row of rows) {
+      const { id, status, title, source, at } = row;
+      const first = !seen.has(id);
+      seen.add(id);
+      if (!before || !Number.isFinite(at) || at > now + 60000) continue;
+      const changed = before.has(id) && before.get(id) !== status;
+      if (!first && !changed) continue;
+      if (id.startsWith('process:')) {
+        if (status === 'running') starts.add(id.slice(8));
+        continue;
+      }
+      // Probes update in place. A heartbeat is not a new connection.
+      if (id.startsWith('site:') && !changed) continue;
+      const github = /^(commit|push|ci):/.test(id);
+      if (!changed && now - at > (github ? 960000 : 45000)) continue;
+      if (source === 'Connections') {
+        const join = title.match(/^(.+) connected · (browser|worker|compute enabled)$/);
+        if (join)
+          notices.push({
+            row,
+            label: join[2] === 'browser' ? 'New teammate connected' : 'Worker connected',
+            detail: join[1],
+          });
+      } else if (source === 'AI connection') {
+        notices.push({ row, label: 'AI connected', detail: title });
+      } else if (source === 'Discord' && title.endsWith(' started')) {
+        starts.add(row.topic === 'statusBot' ? 'status' : 'updates');
+      } else if (id.startsWith('preset:')) {
+        notices.push({ row, label: 'New bot added', detail: title });
+      } else if (id.startsWith('run:') && row.preset && status === 'running') {
+        notices.push({ row, label: 'Bot activated', detail: title });
+      } else if (first || id.startsWith('site:') || id.startsWith('ci:')) {
+        changes.push(row);
+      }
+    }
+    for (const key of starts) {
+      const name = key === 'status' ? 'Site status' : 'Code updates';
+      const row =
+        rows.findLast(
+          (r) => r.source === 'Discord' && r.title === name + ' started' && now - r.at <= 45000,
+        ) || rows.find((r) => r.id === 'process:' + key);
+      if (row) notices.push({ row, label: 'Bot connected', detail: name });
+    }
+    // The team may also see the journal entry for the same probe transition.
+    const batch = changes.filter(
+      (r) =>
+        !r.id.startsWith('site:') ||
+        !changes.some((x) => x.source === 'Website status' && x.title === r.title),
+    );
+    if (batch.length) {
+      const row = batch.at(-1);
+      notices.push({
+        row,
+        records: batch,
+        label:
+          batch.length === 1 ? 'New neural connection' : batch.length + ' new neural connections',
+        detail: row.title,
+      });
+    }
+    return notices;
+  };
+}
+
+export function achievements(open, activate) {
+  const host = document.createElement('div');
+  host.className = 'achievements';
+  host.setAttribute('role', 'status');
+  host.setAttribute('aria-live', 'polite');
+  document.body.append(host);
+  let pending = [],
+    timer;
+  function clear() {
+    clearTimeout(timer);
+    pending = [];
+    host.replaceChildren();
+  }
+  function next() {
+    clearTimeout(timer);
+    host.replaceChildren();
+    if (!pending.length) return;
+    if (document.hidden || document.querySelector('.brainWelcome')) {
+      timer = setTimeout(next, 500);
+      return;
+    }
+    const { row, label, detail, records } = pending.shift();
+    activate(records || [row]);
+    const box = document.createElement('div');
+    box.className = 'unlock';
+    box.innerHTML =
+      '<button class="inspectUnlock"><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 2 43 13v22L24 46 5 35V13Z"/><path d="M12 30 23 16 35 28 12 30 26 36 35 28"/><g><circle cx="12" cy="30" r="3"/><circle cx="23" cy="16" r="4"/><circle cx="35" cy="28" r="3"/><circle cx="26" cy="36" r="2"/></g></svg><span><strong></strong><span></span><small></small></span></button><button class="dismissUnlock" aria-label="Dismiss achievement">×</button>';
+    box.querySelector('strong').textContent = label;
+    box.querySelector('span span').textContent = detail;
+    box.querySelector('small').textContent = [row.author || row.worker, row.source]
+      .filter(Boolean)
+      .join('  ·  ');
+    box.querySelector('.inspectUnlock').onclick = () => {
+      open(row.id);
+      next();
+    };
+    box.querySelector('.dismissUnlock').onclick = next;
+    host.append(box);
+    const resume = () => {
+      clearTimeout(timer);
+      timer = setTimeout(next, 5100);
+    };
+    box.onmouseenter = () => clearTimeout(timer);
+    box.addEventListener('focusin', () => clearTimeout(timer));
+    box.onmouseleave = resume;
+    box.addEventListener('focusout', resume);
+    resume();
+  }
+  return {
+    clear,
+    pause(value) {
+      host.classList.toggle('quiet', value);
+    },
+    add(notices) {
+      if (!notices.length) return;
+      pending.push(...notices);
+      if (!host.childElementCount) next();
+    },
+  };
+}

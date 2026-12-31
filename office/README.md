@@ -4,6 +4,10 @@ Open [the project network](https://gear-xr-office.onrender.com/) to explore the 
 
 Hover a strand for its source and relationship. Click it or tap it to follow the connected records. **Search** also opens records by keyboard. Use the slider to stop at a point in project history and **Latest** to return. The map stays still between events. New activity briefly lights its links. Running Office checks keep moving while active. New AI connections use the visible paths for the welcome effect.
 
+Each check has an individual name along the edge of the map. On smaller screens, swipe the row of names above the timeline. Select a name to see its linked history and choose **Inspect bot** for run controls. The **Site status** and **Code updates** monitors have separate controls. AI labels identify recorded authorization events and do not guarantee a currently active session.
+
+While viewing the latest records, watch for a gold badge and a pulse along the new connections. Select the badge to open its record or dismiss it with ×. Events arriving together may share one notification. Initial history, timeline scrubbing and repeated heartbeats stay quiet. Team joins and worker activity are visible only to signed-in teammates. The motion control also pauses the badge animation.
+
 **Contributors** groups exact recorded names and account handles. The same person may appear under multiple names. A commit credits its author. A separate push event identifies the account that pushed the branch when GitHub provides one. Website file changes, deployments, site checks, bot process states and Discord message delivery are different events. A check definition describes what the bot can run. A completed benchmark shows what it recorded.
 
 ## History coverage

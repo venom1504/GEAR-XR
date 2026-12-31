@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { tracker } from './public/achievements.js';
+import { projectHistory } from './history.mjs';
+import { projectGraph } from './public/network.js';
+const now = Date.now();
+const probe = { id: 'site:Main', title: 'Main · up', at: now, status: 'up' };
+const change = { id: 'commit:abc', title: 'Viewer change', source: 'GitHub', at: now };
+
+test('new records announce once, never on initial snapshot, replay, access change or old sync', () => {
+  const update = tracker();
+  const sync = (rows, role = 'visitor') => update(rows, role, now);
+  assert.deepEqual(sync([probe]), []);
+  const events = sync([probe, change]);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].row, change);
+  assert.deepEqual(sync([probe]), []);
+  assert.deepEqual(sync([probe, change]), []);
+  assert.deepEqual(sync([probe, change, { ...change, id: 'old', at: 0 }]), []);
+  assert.deepEqual(sync([probe, { ...change, id: 'member' }], 'member'), []);
+  assert.deepEqual(sync([]), []);
+  assert.deepEqual(sync([probe, change]), []);
+});
+test('new teammate and worker notifications use actual Office presence records and skip departures', () => {
+  const t = projectHistory();
+  const update = tracker();
+  update(t.records(), 'member', now);
+  const entries = [
+    'Sam connected · browser',
+    'Test machine connected · compute enabled',
+    'Pat disconnected',
+    'AI connected',
+  ].map((title, i) => ({
+    at: now,
+    id: 'run:' + i,
+    title,
+    source: i === 3 ? 'AI connection' : 'Connections',
+    body: 'Office presence changed.',
+  }));
+  const data = t.records({ entries });
+  const messages = update(data, 'member', now);
+  assert.deepEqual(
+    messages.map((e) => e.detail),
+    ['Sam', 'Test machine', 'AI connected'],
+  );
+  assert.deepEqual(update(data, 'member', now), []);
+});
+test('Discord monitor starts announce once even with a matching team event and heartbeat', () => {
+  const update = tracker(),
+    process = {
+      id: 'process:updates',
+      title: 'Code updates · running',
+      status: 'running',
+      at: now,
+    };
+  update([probe], 'member', now);
+  const started = {
+    id: 'run:office:a',
+    title: 'Code updates started',
+    source: 'Discord',
+    topic: 'updatesBot',
+    at: now,
+  };
+  const data = [probe, started, process];
+  const alerts = update(data, 'member', now);
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].detail, 'Code updates');
+  assert.deepEqual(update([probe, started, { ...process, at: now + 1 }], 'member', now + 1), []);
+});
+test('all individual bot definitions have their own links and a single addition gets its own achievement', () => {
+  const rows = projectHistory().records();
+  const defs = rows.filter((r) => r.id.startsWith('preset:'));
+  assert.equal(defs.length, 37);
+  const graph = projectGraph(rows);
+  assert.ok(!graph.topics.has('ml') && !graph.topics.has('ids'));
+  for (const r of defs) assert.ok(graph.nodes.get(r.id).links.some((e) => e.b.id === r.parent));
+  const update = tracker();
+  update(rows, 'member', now);
+  const extra = { ...defs[0], id: 'preset:new', preset: 'new', title: 'New test', at: now };
+  assert.equal(update([...rows, extra], 'member', now)[0].detail, 'New test');
+});

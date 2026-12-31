@@ -14,10 +14,15 @@ import { journalStore } from './journal-store.mjs';
 import { createConnector } from './connect.mjs';
 
 const files = new Map(
-  ['index.html', 'style.css', 'app.js', 'network.js', 'cortex.js', 'journal.js'].map((f) => [
-    '/' + f,
-    'public/' + f,
-  ]),
+  [
+    'index.html',
+    'style.css',
+    'app.js',
+    'network.js',
+    'cortex.js',
+    'achievements.js',
+    'journal.js',
+  ].map((f) => ['/' + f, 'public/' + f]),
 );
 files.set('/', 'public/index.html');
 // Support byte-range probes from mobile audio players.
@@ -93,7 +98,7 @@ function runningFeed() {
 }
 
 export function office(env = process.env, fetchImpl = fetch) {
-  const timeline = projectHistory(fetchImpl);
+  const timeline = projectHistory(fetchImpl, catalog, env.RENDER_GIT_COMMIT);
   const rooms = createRooms();
   const journal = createJournal(journalStore(env));
   const reports = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, { merge: journal.reports }, 'reports');
@@ -255,6 +260,7 @@ export function office(env = process.env, fetchImpl = fetch) {
           connection:
             req.headers['x-office-visible'] === '1' ? connector.takeConnection(req) : undefined,
           historyRevision: timeline.revision,
+          serverTime: Date.now(),
           commitPulse: monitor.commitPulse,
           role: role || 'visitor',
           catalog,

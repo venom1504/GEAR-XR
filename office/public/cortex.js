@@ -1,3 +1,4 @@
+import { tracker, achievements } from './achievements.js';
 import { groups, projectGraph, hitTest } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
@@ -55,11 +56,17 @@ function curve(e) {
   e.top = Math.min(y, v) - Math.abs((dx * k) / 4);
   e.bottom = Math.max(y, v) + Math.abs((dx * k) / 4);
 }
-function stroke(ctx, e, color, width, opacity) {
+function stroke(ctx, e, color, width, opacity, progress = 1) {
   const p = e.points;
   ctx.beginPath();
   ctx.moveTo(p[0], p[1]);
-  for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+  const end = progress * 12;
+  for (let i = 1; i <= Math.floor(end); i++) ctx.lineTo(p[2 * i], p[2 * i + 1]);
+  if (progress < 1) {
+    const i = Math.floor(end) * 2,
+      t = end % 1;
+    ctx.lineTo(p[i] + (p[i + 2] - p[i]) * t, p[i + 1] + (p[i + 3] - p[i + 1]) * t);
+  }
   ctx.globalAlpha = opacity;
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
@@ -116,6 +123,74 @@ export function cortex(root, select) {
     selectedEdge = '',
     frame,
     active = new Set();
+  const changes = tracker(),
+    alerts = achievements(
+      (id) => inspect(graph.nodes.get(id)),
+      (records) => {
+        if (cut || paused) return;
+        for (const record of records) pulses.set(record.id, performance.now() + 5100);
+        draw();
+      },
+    );
+  const pins = new Map(),
+    directory = document.createElement('div');
+  directory.className = 'botPins';
+  directory.setAttribute('aria-label', 'Individual bots');
+  directory.setAttribute('role', 'group');
+  root.append(directory);
+  let audience,
+    ordered = [],
+    compact = false;
+  function recordTopic(item) {
+    const definition = graph.nodes.get('preset:' + (item.preset || item.related));
+    return definition
+      ? { id: definition.id, title: definition.item.title }
+      : graph.topics.get(item.topic);
+  }
+  function syncPins() {
+    const definitions = visible.filter((r) => r.id.startsWith('preset:'));
+    const clients = new Map();
+    for (const row of visible) {
+      if (row.source === 'AI connection') clients.set(row.title, row);
+      if (row.source === 'Connections' && row.participant) {
+        if (/ connected · (worker|compute enabled)$/.test(row.title))
+          clients.set(row.participant, row);
+        else if (row.title.endsWith(' disconnected')) clients.delete(row.participant);
+      }
+    }
+    definitions.push(...clients.values());
+    definitions.sort((a, b) => a.title.localeCompare(b.title));
+    const ids = new Set(definitions.map((d) => d.id));
+    for (const [id, b] of pins)
+      if (!ids.has(id)) {
+        b.remove();
+        pins.delete(id);
+      }
+    ordered = definitions.map((r, index) => {
+      if (!pins.has(r.id)) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'botPin';
+        b.dataset.bot = r.preset || r.id;
+        b.dataset.record = r.id;
+        b.onclick = () => inspect(graph.nodes.get(r.id));
+        b.onpointerenter = b.onfocus = () => {
+          hover = graph.nodes.get(r.id);
+          draw();
+        };
+        b.onpointerleave = b.onblur = leave;
+        directory.insertBefore(b, directory.children[index] || null);
+        pins.set(r.id, b);
+      }
+      const b = pins.get(r.id);
+      b.textContent = r.preset
+        ? r.title
+        : r.participant || r.title.replace(/ connected$/, '') + ' · AI';
+      b.title = r.title + ' · ' + r.text;
+      return b;
+    });
+    directory.hidden = !show || !ordered.length;
+  }
   function inspect(hit) {
     if (!hit) return;
     selected = hit.item?.id || hit.id;
@@ -123,7 +198,7 @@ export function cortex(root, select) {
     leave();
     if (hit.item) {
       const item = hit.item;
-      select(graph.topics.get(item.topic), { ...item, connection: hit.reason || item.source });
+      select(recordTopic(item), { ...item, connection: hit.reason || item.source });
     } else select(hit);
   }
   function rebuild() {
@@ -135,6 +210,7 @@ export function cortex(root, select) {
           ) + 1;
     visible = rows.slice(0, end);
     graph = projectGraph(visible);
+    syncPins();
     slider.max = Math.max(1, rows.length);
     slider.value = Math.max(1, end);
     slider.disabled = !rows.length;
@@ -191,13 +267,41 @@ export function cortex(root, select) {
       canvas.height = Math.round(h * dpr);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const half = Math.ceil(ordered.length / 2);
+    compact = w < 990 || h < half * 25;
+    directory.classList.toggle('strip', compact);
+    const band = show && compact && half ? 52 : 0;
+    const margin = show && !compact && half ? Math.min(252, w * 0.22) : 0;
+    const width = w - margin * 2,
+      height = h - band;
+    core.style.top = height / 2 + 'px';
+    for (const [i, b] of ordered.entries()) {
+      const n = graph.nodes.get(b.dataset.record);
+      const right = i >= half;
+      const t = ((i % half) + 0.5) / (right ? ordered.length - half : half);
+      b.classList.toggle('east', right);
+      if (margin) {
+        n.depth = 0;
+        n.xp = right ? w - margin : margin;
+        n.yp = height * t;
+        b.style.width = margin - 9 + 'px';
+        b.style.top = n.yp + 'px';
+      } else {
+        b.style.width = '';
+        b.style.top = '';
+      }
+    }
     let i = 0;
     for (const n of graph.nodes.values()) {
+      if (margin && pins.has(n.id)) continue;
       if (n.hub) {
         const b = labels.get(n.id),
-          px = w * (0.5 + 0.46 * n.x),
-          py = h * (0.5 + 0.455 * n.y);
-        n.xp = Math.max(b.offsetWidth / 2 + 5, Math.min(w - b.offsetWidth / 2 - 5, px));
+          px = margin + width * (0.5 + 0.46 * n.x),
+          py = height * (0.5 + 0.455 * n.y);
+        n.xp = Math.max(
+          margin + b.offsetWidth / 2 + 5,
+          Math.min(w - margin - b.offsetWidth / 2 - 5, px),
+        );
         n.yp = py;
         b.style.transform = 'translate(' + n.xp + 'px,' + n.yp + 'px) translate(-50%,-50%)';
         continue;
@@ -207,8 +311,8 @@ export function cortex(root, select) {
         tz = z * Math.cos(yaw) - x * Math.sin(yaw);
       n.depth = y * Math.sin(tilt) + tz * Math.cos(tilt);
       const zoom = (scale * 0.475) / (1 - n.depth * 0.19);
-      n.xp = w * (0.5 + tx * zoom);
-      n.yp = h * (0.5 + (y * Math.cos(tilt) - tz * Math.sin(tilt)) * zoom);
+      n.xp = margin + width * (0.5 + tx * zoom);
+      n.yp = height * (0.5 + (y * Math.cos(tilt) - tz * Math.sin(tilt)) * zoom);
     }
     graph.links.forEach(curve);
     draw();
@@ -221,8 +325,14 @@ export function cortex(root, select) {
     const now = performance.now(),
       focus = hover?.item?.id || hover?.id || selected;
     const edge = hover?.reason ? hover.id : !hover && selectedEdge;
+    const cy = (h - (compact && !directory.hidden ? 52 : 0)) / 2;
     const center = Math.min(w, h) * 0.37;
-    light(ctx, w / 2, h / 2, center, '#ff2a09', 0.18);
+    light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
+    for (const [id, b] of pins) {
+      const n = graph.nodes.get(id);
+      b.setAttribute('aria-pressed', String(focus === id));
+      b.dataset.active = String(!cut && n.links.some((e) => active.has(e.item.id)));
+    }
     let moving = false;
     for (const [id, b] of labels) {
       b.setAttribute('aria-pressed', String(id === focus));
@@ -245,12 +355,29 @@ export function cortex(root, select) {
         match ? 0.98 : focus ? alpha * 0.27 : alpha,
       );
       if (!paused && !cut && (active.has(e.item.id) || pulses.get(e.item.id) > now)) {
+        const remaining = (pulses.get(e.item.id) || 0) - now;
+        if (remaining > 0) {
+          const t = Math.min(1, (5100 - remaining) / 780);
+          stroke(ctx, e, '#ffae56', 2, Math.min(0.94, remaining / 1800), Math.max(0.01, t));
+          signal(ctx, e, Math.max(0, t));
+        }
         signal(ctx, e, (now / 1800 + e.bend + 1) % 1);
         moving = true;
       }
     }
     for (const n of graph.nodes.values()) {
-      const match = n.id === focus || n.id === hover?.b?.id;
+      const lit = !paused && !cut && pulses.get(n.id) > now;
+      const match = lit || n.id === focus || n.id === hover?.b?.id;
+      if (lit) {
+        const phase = ((1 - (pulses.get(n.id) - now) / 5100) * 3) % 1;
+        ctx.beginPath();
+        ctx.arc(n.xp, n.yp, 7 + 28 * phase, 0, 2 * Math.PI);
+        ctx.strokeStyle = '#ffbe61';
+        ctx.globalAlpha = 1 - phase;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        moving = true;
+      }
       const color = groups[n.topic || n.id][3],
         r = match ? 5 : n.hub || n.person ? 3.8 : 1.65 + n.depth;
       light(ctx, n.xp, n.yp, r * 6, color, match ? 1 : 0.46);
@@ -272,7 +399,7 @@ export function cortex(root, select) {
       [31, '#ffb847'],
       [23, '#fffcd5'],
     ])
-      light(ctx, w / 2, h / 2, r, c);
+      light(ctx, w / 2, cy, r, c);
     if (moving) frame = requestAnimationFrame(draw);
   }
   function leave() {
@@ -334,7 +461,7 @@ export function cortex(root, select) {
       tip.textContent = r
         ? [
             r.title,
-            hit.reason || groups[r.topic][0] + ' · ' + r.source,
+            hit.reason || recordTopic(r).title + ' · ' + r.source,
             [r.author, stamp(r.at)].filter(Boolean).join(' · '),
           ].join('\n')
         : hit.title + ' · ' + hit.items.length + ' records';
@@ -359,6 +486,8 @@ export function cortex(root, select) {
     layout();
   };
   slider.oninput = () => {
+    alerts.clear();
+    pulses.clear();
     cut = +slider.value === rows.length ? null : rows[+slider.value - 1];
     selected = selectedEdge = '';
     rebuild();
@@ -380,17 +509,17 @@ export function cortex(root, select) {
     };
   new ResizeObserver(layout).observe(layer);
   return {
-    load(data) {
-      const old = new Map(rows.map((r) => [r.id, r]));
-      if (data.length && rows.length)
-        for (const r of data) {
-          const prev = old.get(r.id);
-          if (
-            (!prev || prev.status !== r.status) &&
-            Math.abs(Date.now() - r.at) < (r.journal ? 30000 : 960000)
-          )
-            pulses.set(r.id, performance.now() + 4800);
-        }
+    recordTopic,
+    load(data, role, serverTime = Date.now()) {
+      if (audience !== role || !data.length) {
+        alerts.clear();
+        pulses.clear();
+        audience = role;
+      }
+      const notices = changes(data, role, serverTime);
+      if (!cut) {
+        alerts.add(notices);
+      }
       for (const [id, end] of pulses) if (end < performance.now()) pulses.delete(id);
       if (!data.length) {
         cut = null;
@@ -419,6 +548,7 @@ export function cortex(root, select) {
     },
     activity(runs, sha) {
       const next = new Set(runs.map((j) => 'run:' + j.id + ':running'));
+      for (const j of runs) next.add('preset:' + j.preset);
       if (sha) next.add('commit:' + sha);
       if (next.size !== active.size || [...next].some((id) => !active.has(id))) {
         active = next;
@@ -437,11 +567,13 @@ export function cortex(root, select) {
     },
     labels(on) {
       show = on;
+      directory.hidden = !on || !ordered.length;
       for (const b of labels.values()) b.hidden = !show;
       layout();
     },
     pause(on) {
       paused = on;
+      alerts.pause(on);
       draw();
     },
     fire(target) {

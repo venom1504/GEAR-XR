@@ -15,7 +15,9 @@ test('published history links exact evidence, including push vs authorship and c
   assert.ok(rows.every((r, i) => !i || r.at >= rows[i - 1].at));
   for (const row of rows) {
     const node = graph.nodes.get(row.id);
-    assert.ok(node.links.some((e) => e.b.id === row.topic));
+    if (row.id.startsWith('preset:')) {
+      assert.ok(node.links.every((e) => !e.b.hub));
+    } else assert.ok(node.links.some((e) => e.b.id === row.topic));
     if (row.parent)
       assert.ok(
         node.links.some((e) => e.b.id === row.parent),

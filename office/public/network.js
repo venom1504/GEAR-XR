@@ -1,9 +1,9 @@
 // Coordinates are layout choices. Every vertex and edge must be backed by a record.
 export const groups = {
   release: ['GitHub', -0.62, -0.67, '#ff6748'],
-  checks: ['GitHub Actions', 0.6, 0.67, '#fd965c'],
-  ml: ['ML bots', 0.62, -0.67, '#ff4337'],
-  ids: ['Cell ID checks', -0.6, 0.67, '#ffb36b'],
+  checks: ['Research viewer checks', 0.6, 0.67, '#fd965c'],
+  ml: ['Benchmark reports', 0.62, -0.67, '#ff4337'],
+  ids: ['Viewer test logs', -0.6, 0.67, '#ffb36b'],
   statusBot: ['Site status', -0.75, 0, '#ff8042'],
   updatesBot: ['Code updates', 0.75, 0, '#ff5232'],
   team: ['Office', 0, -0.88, '#ffad77'],
@@ -35,7 +35,11 @@ export function projectGraph(rows) {
       a.links.push(edge);
       links.push(edge);
     }
-    connect(topic(item.topic), groups[item.topic][0] + ' · ' + item.source);
+    // Check definitions are their own named vertices. Runs link directly to
+    // the relevant definition. Unmatched archived reports retain their source.
+    const definition = nodes.get('preset:' + (item.preset || item.related));
+    if (!definition || !['ml', 'ids'].includes(item.topic))
+      connect(topic(item.topic), groups[item.topic][0] + ' · ' + item.source);
     if (item.parent) {
       const parent = nodes.get(item.parent);
       if (parent)
@@ -44,7 +48,7 @@ export function projectGraph(rows) {
           (item.topic === 'checks'
             ? 'Checked '
             : item.preset
-              ? 'Defined in '
+              ? 'Included in '
               : 'Recorded revision ') +
             item.parent.slice(7, 15) +
             ' · ' +
@@ -52,7 +56,10 @@ export function projectGraph(rows) {
         );
     }
     if (item.preset && !item.id.startsWith('preset:'))
-      connect(nodes.get('preset:' + item.preset), 'Ran check · ' + item.preset);
+      connect(
+        nodes.get('preset:' + item.preset),
+        'Check · ' + (definition?.item.title || item.preset),
+      );
     if (item.id.startsWith('run:') && item.preset) {
       const key = item.id.slice(0, item.id.lastIndexOf(':'));
       connect(runs.get(key), 'Previous stage of this run · ' + runs.get(key)?.item.status);

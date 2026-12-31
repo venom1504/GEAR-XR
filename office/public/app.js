@@ -15,8 +15,6 @@ const stations = {
     '#ffbd62',
     'M6 8v8 M6 12c12 0 12-2 12-5 M3 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   ],
-  ids: ['Cell ID bots', '#62a9ff', 'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6z M8 12l3 3 5-6'],
-  ml: ['ML bots', '#c196ff', 'M8 3h8 M10 3v7l-7 10q0 1 2 1h14q2 0 2-1l-7-10V3 M7 15h10'],
 };
 const esc = (s) =>
   String(s ?? '')
@@ -93,11 +91,11 @@ async function refreshMap() {
   try {
     const data = await api('connections');
     if (seq !== mapSeq || version !== mapVersion) return;
-    const topics = network.load(data);
+    const topics = network.load(data, st.role, st.serverTime);
     $('#gitCount').textContent = data.filter((r) => r.id.startsWith('commit:')).length;
     if (view === 'brain' && recordId) {
       const hit = network.node(recordId)?.item;
-      if (hit) showHits([{ ...hit, connection: relation }], topics.get(hit.topic).title);
+      if (hit) showHits([{ ...hit, connection: relation }], network.recordTopic(hit).title);
       else closePanel();
     }
     if (view === 'brain' && !recordId) {
@@ -220,7 +218,7 @@ function overview() {
   );
 }
 function checks() {
-  const group = st.catalog.filter((p) => p.station === view);
+  const group = [...st.catalog].sort((a, b) => a.title.localeCompare(b.title));
   const p = group.find((p) => p.id === selected[view]) || group[0];
   selected[view] = p.id;
   const workers = st.devices.filter((d) => d.allowed.includes(p.id));
@@ -228,10 +226,8 @@ function checks() {
     'python3 office/worker.py --url ' + location.origin + ' --name "My computer" --allow ' + p.id;
   return (
     '<h2>' +
-    (view === 'ml' ? 'ML validation' : 'Cell ID checks') +
-    '</h2><p>' +
-    group.length +
-    ' checks · Mouse MERFISH</p><label>Choose a check<select id="preset">' +
+    esc(p.title) +
+    '</h2><p>Mouse MERFISH</p><label>Choose a bot<select id="preset">' +
     group
       .map(
         (x) =>
@@ -276,7 +272,7 @@ function checks() {
     btn('copy', 'Copy command') +
     ' &nbsp; ' +
     link(docs + 'WORKER.md', 'Install guide') +
-    (roles() ? heading('Recent runs') + jobs(st.jobs.filter((j) => j.station === view)) : '')
+    (roles() ? heading('Recent runs') + jobs(st.jobs.filter((j) => j.preset === p.id)) : '')
   );
 }
 function team() {
@@ -400,8 +396,6 @@ function render() {
   if (view === 'team') html = team();
   if (view === 'brain') {
     const tools = {
-      ml: ['ml', 'Open ML lab'],
-      ids: ['ids', 'Open cell ID checks'],
       release: ['release', 'View recent main commits'],
       statusBot: ['statusBot', 'View site monitor'],
       updatesBot: ['updatesBot', 'View update monitor'],
@@ -499,7 +493,9 @@ function showHits(hits, title) {
               link('https://github.com/venom1504/GEAR-XR/commit/' + h.parent.slice(7), 'Commit')
             : '') +
           '</small>' +
-          (h.preset ? btn('pick/' + h.preset, 'Inspect check') : '') +
+          (st.catalog.some((p) => p.id === h.preset)
+            ? btn('pick/' + h.preset, 'Inspect bot')
+            : '') +
           (recordId
             ? connections(h)
             : btn('trace/' + encodeURIComponent(h.id), 'View connections', 'trace')) +
@@ -610,10 +606,6 @@ function reflectActivity() {
       'aria-label',
       dot.parentElement.textContent.trim() + ' · ' + dot.title,
     );
-  }
-  if (st) {
-    for (const k of ['ml', 'ids'])
-      $('#' + k + 'Count').textContent = st.catalog.filter((p) => p.station === k).length;
   }
   network.activity(currentRuns, commitSha);
 }
@@ -797,6 +789,7 @@ setPaused(paused);
 $('#motion').onclick = () => setPaused((paused = !paused));
 panel.onchange = (e) => {
   if (e.target.id === 'preset') {
+    view = st.catalog.find((p) => p.id === e.target.value).station;
     selected[view] = e.target.value;
     render();
   }
@@ -833,6 +826,7 @@ document.addEventListener('click', async (e) => {
     }
     if (act === 'pick') {
       const p = st.catalog.find((x) => x.id === arg);
+      if (!p) return message('This check has been retired.');
       selected[p.station] = p.id;
       return go(p.station);
     }
