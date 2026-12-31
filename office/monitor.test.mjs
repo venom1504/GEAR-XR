@@ -109,6 +109,7 @@ test('Commits have explicit scopes, one digest per update and no deploy claims o
   });
   const { changes } = monitor;
   await monitor.check();
+  assert.equal(monitor.commitPulse, null);
   assert.equal(changes[0].scope, 'Prototype');
   assert.equal(monitor.githubAvailable, true);
   assert.equal(githubCalls, 4);
@@ -118,6 +119,12 @@ test('Commits have explicit scopes, one digest per update and no deploy claims o
   rows = [commit('3'), commit('2'), commit('1')];
   now += 180001;
   await monitor.check();
+  assert.deepEqual(monitor.commitPulse, { sha: '3'.repeat(40), remainingMs: 5000 });
+  now += 4000;
+  await monitor.check();
+  assert.equal(monitor.commitPulse.remainingMs, 1000);
+  now += 1000;
+  assert.equal(monitor.commitPulse, null);
   assert.equal(changes[0].scope, 'Office');
   assert.equal(changes[1].scope, 'Main + Prototype');
   assert.equal(changes[1].author, 'maintainer');
@@ -137,6 +144,15 @@ test('Commits have explicit scopes, one digest per update and no deploy claims o
   assert.equal(changes.length, 3);
   assert.match(events.at(-1).text, /stale/);
   assert.equal(monitor.githubAvailable, false);
+  assert.equal(monitor.commitPulse, null);
+  now += 180001;
+  rows = [commit('3'), commit('2'), commit('1')];
+  await monitor.check();
+  assert.equal(monitor.commitPulse, null);
+  now += 180001;
+  rows = [commit('2'), commit('1')];
+  await monitor.check();
+  assert.equal(monitor.commitPulse, null);
 });
 
 test('Discord is optional, limits messages, suppresses pings and keeps secrets off the dashboard', async () => {

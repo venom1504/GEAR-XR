@@ -83,7 +83,7 @@ test('guest, member, worker and admin access remain separate', async (t) => {
   const state = await req('state', key);
   assert.equal(state.jobs[0].status, 'passed');
   assert.ok(!JSON.stringify(state).includes(hash(worker)));
-  assert.ok((await req('search?q=ABCA', key)).some((r) => r.source.includes('md')));
+  assert.ok((await req('search?q=ABCA', key)).some((r) => r.source === 'Validation catalog'));
   const teamGraph = await req('network', key);
   const history = teamGraph.flatMap((group) =>
     group.items.filter((item) => item.source === 'Run history'),
@@ -94,17 +94,24 @@ test('guest, member, worker and admin access remain separate', async (t) => {
   assert.equal((await req('search?q=privateRunMarker', owner))[0].source, 'Run history');
   for (const visitor of [undefined, worker]) {
     const network = await req('network', visitor);
-    assert.equal(network.length, 7);
+    assert.deepEqual(
+      network.map((g) => g.id),
+      ['ids', 'ml', 'release'],
+    );
     assert.ok(network.every((group) => group.items.length > 0));
     assert.doesNotMatch(
       JSON.stringify(network),
       /privateRunMarker|Run history|device-123|Test person/,
     );
     assert.deepEqual(await req('search?q=privateRunMarker', visitor), []);
-    assert.ok((await req('search?q=ABCA', visitor)).some((item) => item.source.endsWith('.md')));
+    const visible = network.flatMap((g) => g.items);
     assert.ok(
-      (await req('search', visitor)).every((item) => item.source === 'office/DECISIONS.md'),
+      visible.every((item) =>
+        ['Validation catalog', 'GitHub · saved history'].includes(item.source),
+      ),
     );
+    assert.deepEqual(await req('search', visitor), visible);
+    assert.deepEqual(await req('search?q=ABCA', visitor), await req('search?q=ABCA', key));
   }
   const guest = await req('state');
   assert.deepEqual(guest.devices, []);
@@ -140,26 +147,48 @@ test('one assignment per eligible worker, cancellation and timeout', () => {
   assert.equal(a.status, 'cancelled');
 });
 
-test('topic map groups public documents, commits and available presets', () => {
+test('map and search include only bots, their runs and GitHub commits, with stable record IDs', () => {
   const brain = brainIndex([
     { id: 'ids-test', title: 'Test', station: 'ids', description: 'Source check' },
+    { id: 'ml-test', title: 'ML check', station: 'ml', description: 'Synthetic data' },
+    { id: 'other', title: 'Hidden document', station: 'team', description: 'Other record' },
   ]);
-  const groups = brain.network([
+  const changes = [
     {
+      sha: 'a'.repeat(40),
       title: 'Gene update',
       author: 'Sam',
       scope: 'Main',
-      url: 'https://github.com/venom1504/GEAR-XR',
+      url: 'https://github.com/venom1504/GEAR-XR/commit/' + 'a'.repeat(40),
     },
-  ]);
-  const entries = Object.fromEntries(groups.map((g) => [g.id, g.items]));
+  ];
+  const jobs = [
+    { id: 'one', station: 'ids', title: 'Test', preset: 'ids-test', status: 'running' },
+  ];
+  const groups = brain.network(changes, jobs);
   assert.deepEqual(
     groups.map((g) => g.title),
-    ['Cell IDs', 'ML lab', 'Atlas', 'Expression', 'Spatial grid', 'Team ops', 'GitHub'],
+    ['Cell ID bots', 'ML bots', 'GitHub'],
   );
-  assert.ok(entries.ids.some((i) => i.preset === 'ids-test'));
-  assert.ok(entries.genes.some((i) => i.title === 'Projection weights'));
-  assert.ok(entries.release.some((i) => i.source.includes('ATLAS_RELEASE')));
-  assert.ok(entries.release.some((i) => i.source === 'GitHub' && i.text === 'Sam · Main'));
-  assert.ok(entries.grid.some((i) => i.source === 'EXPRESSION-GRID.md'));
+  const flat = groups.flatMap((g) => g.items);
+  assert.deepEqual(
+    flat.map((i) => i.id),
+    ['preset:ids-test', 'run:one', 'preset:ml-test', 'commit:' + changes[0].sha],
+  );
+  assert.equal(flat[1].status, 'running');
+  assert.equal(flat[3].text, 'Sam · Main');
+  assert.equal(flat[3].cached, false);
+  assert.deepEqual(brain.search('', changes, jobs), [flat[0], flat[2], flat[3]]);
+  assert.deepEqual(brain.search('document', changes, jobs), []);
+  assert.deepEqual(brain.search('running', changes, jobs), [flat[1]]);
+  assert.deepEqual(brain.search('running', changes), []);
+  const refreshed = brain
+    .network([{ ...changes[0], cached: true }], [{ ...jobs[0], status: 'passed' }])
+    .flatMap((g) => g.items);
+  assert.deepEqual(
+    refreshed.map((i) => i.id),
+    flat.map((i) => i.id),
+  );
+  assert.equal(refreshed[1].status, 'passed');
+  assert.equal(refreshed[3].cached, true);
 });

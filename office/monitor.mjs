@@ -117,6 +117,10 @@ export function createMonitor({ emit = () => {}, env = process.env, fetchImpl = 
   }
 
   let nextGithub = 0;
+  let contribution;
+  // Only a new head observed after the initial live baseline can light GitHub.
+  // The display cache never participates in this decision.
+  const observedHeads = new Set();
   let unavailable = false;
   const headers = { accept: 'application/vnd.github+json', 'user-agent': 'gear-xr-office' };
   if (env.OFFICE_GITHUB_TOKEN) headers.authorization = 'Bearer ' + env.OFFICE_GITHUB_TOKEN;
@@ -169,6 +173,11 @@ export function createMonitor({ emit = () => {}, env = process.env, fetchImpl = 
     for (const row of recent) row.scope = matches.get(row.sha).join(' + ') || 'Repository';
     const previous = new Set(changes.map((row) => row.sha));
     const added = previous.size ? recent.filter((row) => !previous.has(row.sha)) : [];
+    if (previous.size && !observedHeads.has(recent[0].sha)) {
+      contribution = { sha: recent[0].sha, until: Date.now() + 5000 };
+    }
+    for (const row of recent) observedHeads.add(row.sha);
+    while (observedHeads.size > 512) observedHeads.delete(observedHeads.values().next().value);
     changes.splice(0, changes.length, ...recent);
     if (!added.length) return; // Never replay an existing backlog on startup.
     for (const row of added.slice().reverse()) {
@@ -198,6 +207,11 @@ export function createMonitor({ emit = () => {}, env = process.env, fetchImpl = 
     channels,
     notify,
     check,
+    get commitPulse() {
+      if (unavailable || !contribution || contribution.sha !== changes[0]?.sha) return null;
+      const remainingMs = contribution.until - Date.now();
+      return remainingMs > 0 ? { sha: contribution.sha, remainingMs } : null;
+    },
     get githubAvailable() {
       return changes.length > 0 && !unavailable;
     },

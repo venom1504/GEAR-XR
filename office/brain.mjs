@@ -1,122 +1,72 @@
-import { readFileSync } from 'node:fs';
-const root = new URL('../', import.meta.url);
-const docs = [
-  'ABC_CELLS.md',
-  'MOUSE_EXPRESSION.md',
-  'EXPRESSION-GRID.md',
-  'README.md',
-  'INTERNAL-NAVIGATION.md',
-  'protooype/ABC_CELLS.md',
-  'protooype/MOUSE_ATLAS.md',
-  'protooype/MOUSE_EXPRESSION.md',
-  'protooype/docs/EXPRESSION_GRID.md',
-  'protooype/PERFORMANCE.md',
-  'docs/ATLAS_RELEASE_2026-11-22.md',
-  'office/DECISIONS.md',
-  'office/WORKER.md',
-  'office/DISCORD.md',
-];
-const topics = {
-  ids: 'Cell IDs',
-  ml: 'ML lab',
-  atlas: 'Atlas',
-  genes: 'Expression',
-  grid: 'Spatial grid',
-  team: 'Team ops',
-  release: 'GitHub',
-};
-function topicFor({ source, title }) {
-  if (source.includes('ATLAS_RELEASE')) return 'release';
-  if (/EXPRESSION[-_]GRID/i.test(source) || /spatial grid/i.test(title)) return 'grid';
-  if (/ABC_CELLS/i.test(source) || /cell (ids|counts)/i.test(title)) return 'ids';
-  if (/prediction|benchmark/i.test(title)) return 'ml';
-  if (/MOUSE_EXPRESSION/i.test(source) || /projection|gene expression/i.test(title)) return 'genes';
-  if (/^office\/(WORKER|DISCORD)/.test(source) || title === 'Operational decisions') return 'team';
-  return 'atlas';
-}
+const topics = { ids: 'Cell ID bots', ml: 'ML bots', release: 'GitHub' };
+const isBot = ({ station }) => station === 'ids' || station === 'ml';
 
 export function brainIndex(catalog) {
-  const items = [];
-  for (const name of docs) {
-    let md;
-    try {
-      md = readFileSync(new URL(name, root), 'utf8');
-    } catch {
-      continue;
-    }
-    let title = name;
-    for (const part of md.split(/\n(?=#+ )/)) {
-      const lines = part.split('\n');
-      if (lines[0].startsWith('#')) title = lines.shift().replace(/^#+\s*/, '');
-      for (const text of lines.join('\n').split(/\n\s*\n/)) {
-        if (text.trim())
-          items.push({
-            title,
-            source: name,
-            text: text.trim().replace(/\s+/g, ' ').slice(0, 1900),
-            url: 'https://github.com/venom1504/GEAR-XR/blob/gear-office/' + name,
-          });
-      }
-    }
-  }
-  const sources = new Set(items.map((i) => i.source)).size;
-  // Rebuild the run overlay for each request. Never cache a member's history in the index.
+  const checks = catalog.filter(isBot).map((p) => ({
+    topic: p.station,
+    item: {
+      id: 'preset:' + p.id,
+      title: p.title,
+      text: p.description,
+      source: 'Validation catalog',
+      preset: p.id,
+    },
+  }));
+
+  // Run history belongs to this request only. Never retain it in the shared index.
   function records(changes, jobs) {
     return [
-      ...jobs.map((j) => ({
+      ...checks,
+      ...jobs.filter(isBot).map((j) => ({
         topic: j.station,
         item: {
+          id: 'run:' + j.id,
           title: j.title,
-          text: j.status + ' ' + (j.summary || ''),
+          text: [j.status, j.summary].filter(Boolean).join(' '),
           source: 'Run history',
           preset: j.preset,
+          status: j.status,
         },
-      })),
-      ...catalog.map((p) => ({
-        topic: p.station,
-        item: { title: p.title, text: p.description, source: 'Validation catalog', preset: p.id },
       })),
       ...changes.map((c) => ({
         topic: 'release',
         item: {
+          id: 'commit:' + c.sha,
           title: c.title,
           text: c.author + ' · ' + c.scope,
           source: c.cached ? 'GitHub · saved history' : 'GitHub',
           url: c.url,
+          sha: c.sha,
+          cached: Boolean(c.cached),
         },
       })),
-      ...items.map((item) => ({ topic: topicFor(item), item })),
     ];
   }
   return {
-    sources,
+    sources: Object.keys(topics).length,
     network(changes = [], jobs = []) {
       const groups = new Map(
         Object.entries(topics).map(([id, title]) => [id, { id, title, items: [] }]),
       );
-      for (const { topic, item } of records(changes, jobs)) groups.get(topic)?.items.push(item);
+      for (const { topic, item } of records(changes, jobs)) groups.get(topic).items.push(item);
       return [...groups.values()];
     },
-    search(query, changes, jobs) {
+    search(query, changes = [], jobs = []) {
       const words = [
         ...new Set(
           query
             .toLowerCase()
             .split(/[^a-z0-9]+/)
-            .filter(
-              (w) =>
-                w.length > 1 &&
-                !['what', 'the', 'do', 'how', 'can', 'for', 'to', 'is', 'of', 'does'].includes(w),
-            ),
+            .filter(Boolean),
         ),
       ].slice(0, 10);
-      const entries = records(changes, jobs).map(({ item }) => item);
-      if (!words.length) return items.filter((i) => i.source === 'office/DECISIONS.md').slice(0, 6);
-      const perSource = new Map();
-      return entries
-        .map((item) => {
-          const title = item.title.toLowerCase(),
-            body = (item.text + ' ' + item.source).toLowerCase();
+      if (!words.length) return records(changes, []).map(({ item }) => item);
+      return records(changes, jobs)
+        .map(({ topic, item }) => {
+          const title = item.title.toLowerCase();
+          const body = [item.text, item.source, topics[topic], item.preset, item.sha]
+            .join(' ')
+            .toLowerCase();
           return {
             item,
             score: words.reduce(
@@ -127,11 +77,6 @@ export function brainIndex(catalog) {
         })
         .filter((r) => r.score)
         .sort((a, b) => b.score - a.score)
-        .filter(({ item }) => {
-          const count = perSource.get(item.source) || 0;
-          perSource.set(item.source, count + 1);
-          return count < 4;
-        })
         .slice(0, 12)
         .map((r) => r.item);
     },

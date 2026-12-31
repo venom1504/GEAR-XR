@@ -36,7 +36,7 @@ Reruns reuse the same private channels and incoming webhooks when their names, t
 2. Open **Server Settings → Integrations → Webhooks** and create a webhook. Choose its channel and copy the webhook URL. Ask a server administrator if you lack permission to manage webhooks.
 3. In Render, open the **office web service** and go to **Environment**. Add the corresponding variable above and paste the URL as its value. Use the standard `https://discord.com/api/webhooks/…` URL. Keep the URL private. Anyone with it can post to the channel.
 4. Repeat for each channel, then save and deploy the environment changes. Leave unused variables unset. Keep URLs out of client code, screenshots, issues and the repository.
-5. Check the office's Discord indicators. Configured means the URL passed a format check. To confirm delivery, connect a device when the arrivals channel is enabled or start a routine audit when its channel is enabled. A failed delivery adds an activity entry. If the URL leaks, delete that webhook in Discord and replace the Render variable with a new URL.
+5. Review the configured variable names on the office service in Render. To confirm delivery, connect a device when the arrivals channel is enabled or start a routine audit when its channel is enabled. A failed delivery adds an activity entry. If the URL leaks, delete that webhook in Discord and replace the Render variable with a new URL.
 
 ## What the checks mean
 

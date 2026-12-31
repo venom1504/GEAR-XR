@@ -19,6 +19,50 @@ const historySnapshot = JSON.parse(
 );
 
 const hash = (s) => createHash('sha256').update(s).digest('hex');
+
+// A short run can start and finish between state polls. Send only the current
+// running set. Never replay completed jobs or accumulate a queue for a slow tab.
+function runningFeed() {
+  const clients = new Set();
+  const line = (running) => JSON.stringify({ running }) + '\n';
+  return {
+    subscribe(res, credential, running, send) {
+      if (clients.size >= 80 || [...clients].filter((c) => c.credential === credential).length >= 8)
+        return send(429, { error: 'Activity stream limit reached.' });
+      let expiry;
+      const client = {
+        credential,
+        close() {
+          if (!clients.delete(client)) return;
+          clearTimeout(expiry);
+          if (!res.destroyed) res.end();
+        },
+        write(data) {
+          if (credential.until <= Date.now() || res.destroyed || !res.write(data)) client.close();
+        },
+      };
+      res.writeHead(200, {
+        'Content-Type': 'application/x-ndjson',
+        'Cache-Control': 'no-store, no-transform',
+        'X-Accel-Buffering': 'no',
+      });
+      clients.add(client);
+      res.once('close', client.close);
+      res.once('error', client.close);
+      if (credential.until)
+        expiry = setTimeout(client.close, credential.until - Date.now()).unref();
+      client.write(line(running));
+    },
+    publish(running) {
+      const data = line(running);
+      for (const client of clients) client.write(data);
+    },
+    revokeInvites() {
+      for (const client of clients) if (client.credential.until) client.close();
+    },
+  };
+}
+
 export function office(env = process.env, fetchImpl = fetch) {
   const events = [];
   const emit = (e) => {
@@ -26,7 +70,8 @@ export function office(env = process.env, fetchImpl = fetch) {
     events.splice(60);
   };
   const monitor = createMonitor({ emit, env, fetchImpl });
-  const queue = makeQueue(catalog, emit, monitor.notify);
+  const feed = runningFeed();
+  const queue = makeQueue(catalog, emit, monitor.notify, Date.now, feed.publish);
   const access = new Map();
   for (const role of ['admin', 'worker']) {
     const key = env['GEAR_' + role.toUpperCase() + '_HASH'];
@@ -82,6 +127,11 @@ export function office(env = process.env, fetchImpl = fetch) {
       if (token && !role) return send(401, { error: 'Invalid or expired access key.' });
       const admin = role === 'admin',
         member = admin || role === 'member';
+      if (req.method === 'GET' && path === '/api/running') {
+        if (!member) return send(role ? 403 : 401, { error: 'Team access required.' });
+        queue.expire();
+        return feed.subscribe(res, credential, queue.snapshot(), send);
+      }
       const { sites, channels, githubAvailable } = monitor;
       const changes = githubAvailable
         ? monitor.changes
@@ -94,6 +144,7 @@ export function office(env = process.env, fetchImpl = fetch) {
         return send(200, {
           sites,
           changes,
+          commitPulse: monitor.commitPulse,
           role: role || 'visitor',
           catalog,
           ...state,
@@ -101,7 +152,6 @@ export function office(env = process.env, fetchImpl = fetch) {
             ? {
                 channels,
                 events,
-                sourceCount: brain.sources,
                 advice: advice(sites, state.jobs, state.devices, githubAvailable ? changes : []),
               }
             : {}),
@@ -158,6 +208,7 @@ export function office(env = process.env, fetchImpl = fetch) {
       }
       if (admin && path === '/api/revoke') {
         for (const [k, v] of access) if (v.until) access.delete(k);
+        feed.revokeInvites();
         return send(200, { ok: true });
       }
       send(403, { error: 'Access denied' });

@@ -1,14 +1,19 @@
 import { randomUUID } from 'node:crypto';
-export function makeQueue(catalog, emit, notify, now = Date.now) {
+export function makeQueue(catalog, emit, notify, now = Date.now, runningChanged = () => {}) {
   const devices = new Map(),
     jobs = [];
   const presets = new Map(catalog.map((p) => [p.id, p]));
   const active = (j) => ['queued', 'running'].includes(j.status);
+  const running = (j) => j.status === 'running' && !j.cancel;
+  const snapshot = () =>
+    jobs.filter(running).map(({ id, station, preset }) => ({ id, station, preset }));
   const fail = (status, message) => {
     throw Object.assign(new Error(message), { status });
   };
   function change(j, status, summary = '') {
+    const wasRunning = running(j);
     Object.assign(j, { status, summary, updatedAt: now() });
+    if (wasRunning !== running(j)) runningChanged(snapshot());
     const text =
       j.title +
       ' · ' +
@@ -55,7 +60,10 @@ export function makeQueue(catalog, emit, notify, now = Date.now) {
     const j = jobs.find((j) => j.id === id);
     if (!j || !active(j)) fail(409, 'Job already finished');
     if (j.status === 'queued') change(j, 'cancelled');
-    else j.cancel = true;
+    else if (!j.cancel) {
+      j.cancel = true;
+      runningChanged(snapshot());
+    }
   }
   function presence(body, owner, kind) {
     expire();
@@ -125,6 +133,7 @@ export function makeQueue(catalog, emit, notify, now = Date.now) {
     };
   }
   return {
+    snapshot,
     queue,
     cancel,
     result,

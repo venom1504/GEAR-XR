@@ -7,20 +7,13 @@ const stations = {
     '#56e5ff',
     'M12 5C9 0 4 4 5 8C0 10 2 15 5 16C4 21 10 23 12 19C15 23 21 20 19 16C24 14 22 8 19 8C20 3 14 1 12 5V19 M5 8l3 2 M19 16l-3-2 M16 9l3-1 M5 16l3-2',
   ],
-  sites: ['Uptime', '#61f4b2', 'M2 12h5l3-9 4 18 3-9h5'],
   release: [
     'GitHub changes',
     '#ffbd62',
     'M6 8v8 M6 12c12 0 12-2 12-5 M3 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   ],
-  ids: ['Cell IDs', '#62a9ff', 'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6z M8 12l3 3 5-6'],
-  ml: ['ML lab', '#c196ff', 'M8 3h8 M10 3v7l-7 10q0 1 2 1h14q2 0 2-1l-7-10V3 M7 15h10'],
-  team: [
-    'Team',
-    '#ff8980',
-    'M4 21v-2a6 6 0 0 1 12 0v2 M6 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M17 4q5 4 0 7 M18 14q4 1 3 7',
-  ],
-  discord: ['Discord', '#a1afff', 'M4 5h16v13H9l-5 4z M8 11h1 M15 11h1'],
+  ids: ['Cell ID bots', '#62a9ff', 'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6z M8 12l3 3 5-6'],
+  ml: ['ML bots', '#c196ff', 'M8 3h8 M10 3v7l-7 10q0 1 2 1h14q2 0 2-1l-7-10V3 M7 15h10'],
 };
 const esc = (s) =>
   String(s ?? '')
@@ -50,6 +43,7 @@ let token = sessionStorage.getItem('office') || '',
   name = sessionStorage.getItem('alias') || '',
   view = '',
   topicId = '',
+  recordId = '',
   st,
   selected = {},
   lastBeat = 0,
@@ -69,6 +63,7 @@ const network = knowledgeMap($('#network'), (topic, item) => {
   query = '';
   view = 'brain';
   topicId = topic.id;
+  recordId = item?.id || '';
   showHits(item ? [item] : topic.items, topic.title);
   openPanel();
 });
@@ -87,8 +82,14 @@ async function refreshMap() {
     const data = await api('network');
     if (seq !== mapSeq || version !== mapVersion) return;
     network.load(data);
-    const recordCount = data.reduce((n, g) => n + g.items.length, 0);
-    $('#counts').textContent = recordCount + ' records · ' + data.length + ' topics';
+    if (view === 'brain' && topicId) {
+      const topic = data.find((g) => g.id === topicId);
+      if (topic)
+        showHits(
+          recordId ? topic.items.filter((r) => r.id === recordId) : topic.items,
+          topic.title,
+        );
+    }
   } catch (e) {
     mapVersion = '';
     message(e.message);
@@ -128,25 +129,6 @@ async function api(path, data, key = token) {
   return obj;
 }
 const active = (j) => ['running', 'queued'].includes(j.status);
-function siteList(detail = false) {
-  return st.sites
-    .map(
-      (s) =>
-        '<a class="site" href="' +
-        esc(s.url) +
-        '#mouse" target="_blank" rel="noopener"><div class="grow"><b>' +
-        esc(s.name) +
-        ' ↗</b><br><small>' +
-        esc(new URL(s.url).host) +
-        (detail ? '<br>' + time(s.checkedAt) + ' · ' + (s.latencyMs ?? '—') + ' ms' : '') +
-        '</small></div><span class="' +
-        s.status +
-        '"><i class="dot"></i>' +
-        s.status +
-        '</span></a>',
-    )
-    .join('');
-}
 function changes(n = 12) {
   const notice = st.changes[0]?.cached
     ? '<p>Showing saved history while the feed reconnects. ' +
@@ -204,38 +186,19 @@ const locked = () =>
   btn('login', 'Connect') +
   '</div>';
 function overview() {
-  const x = st.advice;
   return (
     '<h2>Activity</h2>' +
-    heading('Websites', btn('sites', 'Details')) +
-    siteList() +
-    (x
-      ? '<div class="card"><div class="tiny">Second brain · Suggested check</div><p>' +
-        esc(x.text) +
-        '</p>' +
-        btn(x.preset ? 'pick/' + x.preset : x.station, 'Review suggestion') +
-        '</div>'
-      : '') +
     (roles()
-      ? heading('Validation queue') +
+      ? heading('Bot runs') +
         jobs(
           st.jobs
             .filter(active)
             .concat(st.jobs.filter((j) => !active(j)))
-            .slice(0, 4),
+            .slice(0, 8),
         )
-      : '') +
+      : '<p>Connect to see live bot activity and recent results.</p>' + btn('login', 'Connect')) +
     heading('Latest commits', btn('release', 'View all')) +
-    changes(3) +
-    (roles()
-      ? heading('Team activity') +
-        st.events
-          .slice(0, 10)
-          .map(
-            (e) => '<div class="feed">' + esc(e.text) + '<small>' + time(e.at) + '</small></div>',
-          )
-          .join('')
-      : '')
+    changes(4)
   );
 }
 function checks() {
@@ -346,16 +309,10 @@ function render() {
     b.setAttribute('aria-pressed', String(b.dataset.do === view));
   $('#connect').textContent = roles() ? name : 'Connect';
   refreshMap();
-  network.activity(st.jobs, st.devices);
+
   if (!view) return;
   let html = '';
   if (view === 'home') html = overview();
-  if (view === 'sites')
-    html =
-      '<h2>Website uptime</h2><p>Checks the two viewer pages about every 90 seconds while the office is awake. This checks reachability only.</p>' +
-      siteList(true) +
-      (admin() ? heading('Monitoring') + btn('check', 'Check now') : '') +
-      '<p>The free server can sleep when idle. Monitoring and alerts pause during sleep.</p>';
   if (view === 'release')
     html =
       '<h2>GitHub changes</h2><p>GitHub commits on main. Author and scope come from the repository. Deployment is unconfirmed.</p>' +
@@ -366,55 +323,18 @@ function render() {
     const tools = {
       ml: ['ml', 'Open ML lab'],
       ids: ['ids', 'Open cell ID checks'],
-      team: ['team', 'Team & compute'],
       release: ['release', 'View commits'],
-      atlas: ['sites', 'Website status'],
     }[topicId];
     html =
-      '<h2>Project records</h2>' +
+      '<h2>Bots and GitHub</h2>' +
       '<form id="search"><input aria-label="Search project records" id="query" type="search" placeholder="Search records…" value="' +
       esc(query) +
       '"><button>Search</button></form>' +
-      (tools
-        ? '<div class="row">' +
-          btn(...tools) +
-          (topicId === 'team' ? btn('discord', 'Discord') : '') +
-          '</div>'
-        : '') +
+      (tools ? '<div class="row">' + btn(...tools) + '</div>' : '') +
       '<div id="results">' +
       results +
       '</div>';
   }
-  if (view === 'discord')
-    html =
-      '<h2>Discord channels</h2><p>Each channel receives a separate stream of updates. Connect webhooks in Render to activate delivery.</p>' +
-      Object.entries({
-        sites: 'Website availability changes',
-        release: 'Commits, authors and links',
-        ids: 'Cell checks and outcomes',
-        ml: 'ML runs and results',
-        team: 'New connections',
-      })
-        .map(
-          ([k, t]) =>
-            '<div class="feed"><div class="row"><b class="grow">#' +
-            {
-              ml: 'ml-validation',
-              ids: 'cell-id-checks',
-              team: 'office-arrivals',
-              sites: 'site-status',
-              release: 'code-updates',
-            }[k] +
-            '</b>' +
-            (roles() ? pill(st.channels[k] ? 'configured' : 'unlinked') : '') +
-            '</div><small>' +
-            t +
-            '</small></div>',
-        )
-        .join('') +
-      '<p>' +
-      link(docs + 'DISCORD.md', 'Discord setup') +
-      '</p>';
   if (
     view === 'brain' &&
     !inspector.hidden &&
@@ -449,7 +369,7 @@ async function search() {
   const seq = ++searchSeq;
   const hits = await api('search?q=' + encodeURIComponent(query));
   if (seq !== searchSeq) return;
-  showHits(hits, query ? 'Search results' : 'Project decisions');
+  showHits(hits, query ? 'Search results' : 'Checks and commits');
 }
 function showHits(hits, title) {
   results =
@@ -483,7 +403,7 @@ function openPanel() {
 }
 function closePanel() {
   inspector.hidden = true;
-  view = topicId = '';
+  view = topicId = recordId = '';
   searchSeq++;
   results = '';
   query = '';
@@ -504,6 +424,7 @@ function go(next) {
   }
 }
 function clear() {
+  stopFeed();
   mapSeq++;
   mapVersion = '';
   $('#counts').textContent = '';
@@ -518,7 +439,6 @@ function clear() {
   searchSeq++;
   if (st) {
     st = {
-      sites: st.sites,
       changes: st.changes,
       catalog: st.catalog,
       jobs: [],
@@ -526,9 +446,108 @@ function clear() {
       role: 'visitor',
     };
     closePanel();
+    reflectActivity();
     render();
   }
 }
+
+// The stream catches short runs between polls. A poll also reconciles a
+// connection that a browser or proxy may have buffered or silently dropped.
+let feed,
+  retryAt = 0,
+  revision = 0,
+  currentRuns = [],
+  commitSha = '',
+  commitTimeout;
+const seenPulses = new Set();
+function reflectActivity() {
+  const count = currentRuns.length;
+  const status = !online
+    ? 'Offline'
+    : count
+      ? count + ' running'
+      : commitSha
+        ? 'New commit'
+        : roles()
+          ? 'Idle'
+          : 'Public';
+  $('#sync').textContent = status;
+  $('#sync').className = online && (count || commitSha) ? 'up' : '';
+  $('#counts').textContent = !online
+    ? ''
+    : roles()
+      ? st.catalog.length + ' checks · ' + st.changes.length + ' commits'
+      : 'Connect for bot activity';
+  network.activity(currentRuns, commitSha);
+}
+function stopFeed() {
+  feed?.abort();
+  feed = undefined;
+  retryAt = 0;
+  currentRuns = [];
+  revision++;
+}
+async function watchRuns(key) {
+  if (!key || feed || Date.now() < retryAt || !roles()) return;
+  const controller = (feed = new AbortController());
+  try {
+    const r = await fetch('/api/running', {
+      headers: { Authorization: 'Bearer ' + key },
+      signal: controller.signal,
+    });
+    if (!r.ok) return;
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let line = '';
+    while (feed === controller) {
+      const { value, done } = await reader.read();
+      if (done || feed !== controller || token !== key) break;
+      line += value;
+      const messages = line.split('\n');
+      line = messages.pop();
+      if (!messages.length) continue;
+      // A proxy may release several states at once. Only the latest is current.
+      const snapshot = JSON.parse(messages.at(-1));
+      revision++;
+      currentRuns = snapshot.running.map((j) => ({ ...j, status: 'running' }));
+      reflectActivity();
+    }
+  } catch {
+    // Polling continues when a connection times out or a tab closes.
+  } finally {
+    if (feed === controller) {
+      controller.abort();
+      feed = undefined;
+      retryAt = Date.now() + 10000;
+    }
+  }
+}
+function updatePulse(pulse) {
+  const head = st.changes[0];
+  if (!pulse || head?.cached || head?.sha !== pulse.sha || !(pulse.remainingMs > 0)) {
+    clearTimeout(commitTimeout);
+    commitSha = '';
+    return;
+  }
+  if (seenPulses.has(pulse.sha)) return;
+  seenPulses.add(pulse.sha);
+  clearTimeout(commitTimeout);
+  commitSha = pulse.sha;
+  commitTimeout = setTimeout(
+    () => {
+      commitSha = '';
+      reflectActivity();
+    },
+    Math.min(pulse.remainingMs, 5000),
+  );
+}
+function offline() {
+  online = false;
+  stopFeed();
+  updatePulse(null);
+  reflectActivity();
+}
+window.addEventListener('offline', offline);
+window.addEventListener('online', refresh);
 async function refresh() {
   if (refreshing) return;
   refreshing = true;
@@ -538,19 +557,24 @@ async function refresh() {
       await api('join', { id, name });
       lastBeat = Date.now();
     }
+    const before = revision;
     const next = await api('state');
     if (token !== key) return;
     st = next;
     online = true;
-    $('#sync').innerHTML = '<span class="up"><i class="dot"></i>Live</span>';
+    if (before === revision)
+      currentRuns = st.jobs.filter((j) => j.status === 'running' && !j.cancel);
+    updatePulse(st.commitPulse);
+    reflectActivity();
+    watchRuns(key);
     render();
   } catch (e) {
+    if (token !== key) return;
     if (e.status === 401 || e.status === 403) {
       clear();
       message('Reconnect with a valid team key.');
     } else {
-      online = false;
-      $('#sync').textContent = 'Offline';
+      offline();
       message('Connection lost · showing last known state. Retrying…');
     }
   } finally {
@@ -616,7 +640,7 @@ $('#labels').onclick = (e) => {
 function setPaused(paused) {
   network.pause(paused);
   const button = $('#motion');
-  button.title = paused ? 'Resume animation' : 'Pause animation';
+  button.title = paused ? 'Enable activity animation' : 'Pause activity animation';
   button.setAttribute('aria-label', button.title);
   button.querySelector('path').setAttribute('d', paused ? 'M6 4v16l13-8Z' : 'M8 5v14M16 5v14');
 }
@@ -631,7 +655,7 @@ panel.onchange = (e) => {
 };
 panel.onsubmit = (e) => {
   e.preventDefault();
-  topicId = '';
+  topicId = recordId = '';
   network.deselect();
   query = $('#query').value.trim();
   search().catch((err) => message(err.message));
@@ -679,10 +703,6 @@ document.addEventListener('click', async (e) => {
       message('Queued · ' + p.title);
     }
     if (act === 'cancel') await api('cancel', { id: arg });
-    if (act === 'check') {
-      await api('check', {});
-      message('Refreshing website status · limited to once per 15 seconds');
-    }
     if (act === 'member' || act === 'worker') {
       const { key } = await api('invite', { role: act });
       await navigator.clipboard.writeText(key);

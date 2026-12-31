@@ -19,7 +19,7 @@ Opening the office in a browser gives you a seat. To contribute computation, run
    python3 -B office/worker.py --url "$OFFICE" --name "Lab laptop" --allow ml-smoke
    ```
 
-4. The admin can queue **KNN quick check** in the ML station. The worker polls every 10 seconds. It verifies a tiny synthetic holdout with known errors. Passing confirms the handoff and calculation, with no claim about real mouse predictions.
+4. The admin can queue **KNN quick check** in **Menu → ML bots**. The worker polls every 10 seconds. It verifies a tiny synthetic holdout with known errors. Passing confirms the handoff and calculation, with no claim about real mouse predictions.
 5. Stop with Ctrl+C. Run without `--allow` for presence only. To take a maximum of one job, queue it first, then use `--once`. Without that flag an authorized operator can request the listed checks repeatedly while the worker is connected.
 
 ## Add checks deliberately

@@ -562,3 +562,17 @@ code {
     display: none;
   }
 }
+
+.constellation[data-active='true']:not(:hover):not([aria-pressed='true']) {
+  border-color: var(--hue);
+  background: #070a0ef5;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--hue) 28%, transparent);
+}
+#sync.up {
+  color: #88f1bb;
+}
+@media (max-width: 545px) {
+  #counts {
+    display: none;
+  }
+}
