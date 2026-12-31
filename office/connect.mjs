@@ -130,7 +130,7 @@ function registry(issuer, secret, redirectUris) {
   return { register, client, verifyClient };
 }
 
-function consentPage(ticket, client) {
+function consentPage(ticket, client, message = '', write = false, chat = false) {
   // client comes only from the local callback allowlist, never from client_name.
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -145,20 +145,25 @@ button{cursor:pointer;margin:.9rem .5rem 0 0}button[value=allow]{background:#96e
 input[type=checkbox]{accent-color:#96e5fc;width:1em;height:1em}
 </style>
 <main><b>GEAR-XR / SECOND BRAIN</b>
-<h1>Connect ${client} to the team journal?</h1>
+ ${message ? '<div role="alert" style="padding:1rem;border-left:3px solid #ffc48a;background:#2b2021;color:#ffe2c2">' + message + '</div>' : ''}
+${
+  !ticket
+    ? '</main></html>'
+    : `<h1>Connect ${client} to the team journal?</h1>
 <p>${client} will be able to search and read the shared project brief, notes and activity. Anyone who can use this connection can retrieve them.</p>
 <p>Only continue if you started this connection. Use your team key here. Your key stays with GEAR-XR.</p>
 <form action="/oauth/authorize" method="post" autocomplete="off">
 <input type="hidden" name="ticket" value="${ticket}">
-<label>Team key<input type="password" name="key" required maxlength="128" autocomplete="off"></label>
-<label><input type="checkbox" name="write" value="yes"> Also allow ${client} to add shared notes and exchange messages in your live rooms</label>
+<label>Team key<input type="password" name="key" required autofocus autocomplete="off"></label>
+<label><input type="checkbox" name="write" value="yes"${write ? ' checked' : ''}> Also allow ${client} to add shared notes and exchange messages in your live rooms</label>
 <p>Notes are visible to the team and connected apps. Keep personal details out of shared notes.</p>
-<label><input type="checkbox" name="chat" value="yes"> Also share the restricted project transcript</label>
-<p>This requires a full-history key. The transcript may contain personal information. Only enable this for an account you trust with that information. This does not give access to other chats.</p>
-<small>Access expires within 24 hours, when your invitation expires, or on server restart.</small>
-<button name="decision" value="allow">Connect</button>
+<label><input type="checkbox" name="chat" value="yes"${chat ? ' checked' : ''}> Also share the restricted project transcript</label>
+<p>Leave this unchecked with a standard team key. Only a full-history or owner key can share this transcript. The transcript may contain personal information. Only enable this for an account you trust with that information. This does not give access to other chats.</p>
+<small>Submit within five minutes of opening this page. Access expires within 24 hours, when your invitation expires, or on server restart.</small>
+<button name="decision" value="allow">${message ? 'Try again' : 'Connect'}</button>
 <button name="decision" value="deny" formnovalidate>Cancel</button>
-</form></main></html>`;
+</form></main></html>`
+} `;
 }
 
 function tool(name, description, properties) {
@@ -442,21 +447,26 @@ export function createConnector(options) {
       scope: requested.join(' '),
       until: Date.now() + 5 * minute,
     });
-    res.writeHead(200, {
-      // A no-referrer form POST may send Origin: null, which cannot pass CSRF validation.
+    showConsent(res, client, ticket, cookie);
+  }
+  function showConsent(res, client, ticket, cookie, message, write, chat) {
+    if (cookie)
+      res.setHeader(
+        'Set-Cookie',
+        cookieName +
+          '=' +
+          cookie +
+          '; Max-Age=300; Path=/; HttpOnly; SameSite=Lax' +
+          (url.protocol === 'https:' ? '; Secure' : ''),
+      );
+    res.writeHead(message ? 403 : 200, {
       'Referrer-Policy': 'same-origin',
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy':
         "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' " +
-        new URL(client.redirect).origin,
-      'Set-Cookie':
-        cookieName +
-        '=' +
-        cookie +
-        '; Max-Age=300; Path=/; HttpOnly; SameSite=Lax' +
-        (url.protocol === 'https:' ? '; Secure' : ''),
+        (client ? new URL(client.redirect).origin : ''),
     });
-    res.end(consentPage(ticket, client.label));
+    res.end(consentPage(ticket, client?.label, message, write, chat));
   }
   function consentCookie(req) {
     return (req.headers.cookie || '')
@@ -478,14 +488,16 @@ export function createConnector(options) {
   function finish(req, res, b) {
     const pending = tickets.get(b.ticket);
     const cookie = consentCookie(req);
-    if (
-      !pending ||
-      pending.until <= Date.now() ||
-      !cookie ||
-      !matches(digest(cookie), pending.cookie) ||
-      req.headers.origin !== origin
-    )
-      reject('access_denied', 403);
+    const stop = (message) => showConsent(res, null, null, null, message);
+    if (req.headers.origin !== origin) reject('access_denied', 403);
+    if (!pending || pending.until <= Date.now())
+      return stop(
+        'This request expired or was already used. Start a new connection from ChatGPT or Claude. Use the latest tab within five minutes.',
+      );
+    if (!cookie || !matches(digest(cookie), pending.cookie))
+      return stop(
+        'This tab does not match the sign-in session. Use the newest authorization tab in the same browser with cookies enabled.',
+      );
     tickets.delete(b.ticket);
     const { client, state, scope, challenge } = pending;
     const target = new URL(client.redirect);
@@ -494,11 +506,42 @@ export function createConnector(options) {
     if (b.decision === 'deny') target.searchParams.set('error', 'access_denied');
     else {
       if (b.decision !== 'allow') reject();
-      const user = /^[\w-]{32,128}$/.test(b.key || '') && authenticate(b.key);
-      if (!user || !['admin', 'member'].includes(user.role) || user.until <= Date.now())
-        reject('access_denied', 403);
+      // Rotate the one-use ticket, keeping its deadline, browser and OAuth request.
+      // Only fixed messages and permission booleans go back into the HTML.
+      const retry = (message, keepChat = false) => {
+        const next = random();
+        tickets.set(next, pending);
+        return showConsent(
+          res,
+          client,
+          next,
+          null,
+          message,
+          b.write === 'yes',
+          keepChat && b.chat === 'yes',
+        );
+      };
+      const key = (b.key || '').trim();
+      if (!/^[\w-]{32,128}$/.test(key))
+        return retry('Paste only the Office key, without a link, spaces or quotation marks.', true);
+      const user = authenticate(key);
+      if (user?.until <= Date.now())
+        return retry('This invitation expired. Ask the Office owner for a fresh team key.', true);
+      if (user?.role === 'worker')
+        return retry(
+          'A worker key runs checks. Ask the owner to use Copy team key for AI access.',
+          true,
+        );
+      if (!user || !['admin', 'member'].includes(user.role))
+        return retry(
+          'The Office does not recognize this key. Check the entire key or request a new one. Revoked keys and invites from before a restart no longer work.',
+          true,
+        );
       const chat = b.chat === 'yes';
-      if (chat && user.chat !== true) reject('access_denied', 403);
+      if (chat && user.chat !== true)
+        return retry(
+          'Your team key works for the shared journal. We unchecked restricted transcript access because it requires a full-history key. Paste your team key again to continue without the transcript.',
+        );
       const until = Math.min(user.until ?? Infinity, Date.now() + 24 * 60 * minute);
       if (codes.size >= 128 || grants.size >= 128) reject('temporarily_unavailable', 429);
       const code = random();

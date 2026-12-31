@@ -163,8 +163,9 @@ export function office(env = process.env, fetchImpl = fetch) {
     secret: env.GEAR_CONNECTOR_SECRET,
     authenticate(key) {
       const cred = access.get(hash(key));
-      if (!cred || !(cred.role === 'member' || cred.role === 'admin') || cred.until <= Date.now())
-        return null;
+      if (!cred) return null;
+      if (cred.role === 'worker' || cred.until <= Date.now())
+        return { role: cred.role, until: cred.until };
       return { ...cred, owner: hash(key), chat: cred.role === 'admin' || cred.chat === true };
     },
     connected: (client) =>

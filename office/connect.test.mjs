@@ -367,3 +367,38 @@ test('Live AI tools use the approving identity and require explicit write access
   }
   assert.ok(connector.list().every((g) => !('owner' in g)));
 });
+
+test('Consent retries keep the browser and callback, never echo keys or grant restricted scope', async (t) => {
+  const { get, register, ticket } = await setup(t);
+  const client = await (await register(chatgpt)).json();
+  const c = await ticket(client);
+  const submit = (ticket, key, chat) =>
+    get(
+      '/oauth/authorize',
+      form({ ticket, key, decision: 'allow', write: 'yes', chat }, { origin, cookie: c.cookie }),
+    );
+  let current = c.ticket;
+  for (const [input, reason] of [
+    ['invalid!', /Paste only/],
+    [code_verifier, /worker key/],
+    [key, /unchecked restricted/],
+  ]) {
+    const response = await submit(current, input, 'yes');
+    assert.equal(response.status, 403);
+    const page = await response.text();
+    assert.match(page, reason);
+    assert.ok(!page.includes(input));
+    assert.match(page, /name="write" value="yes" checked/);
+    if (input === key) assert.match(page, /name="chat" value="yes">/);
+    const next = page.match(/name="ticket" value="([^"]+)"/)[1];
+    assert.notEqual(current, next);
+    assert.equal((await submit(current, key, 'no')).status, 403);
+    current = next;
+  }
+  const result = await submit(current, ' ' + key + ' ', 'no');
+  assert.equal(result.status, 303);
+  const dest = new URL(result.headers.get('location'));
+  assert.equal(dest.origin, new URL(chatgpt).origin);
+  assert.equal(dest.searchParams.get('state'), state);
+  assert.equal((await submit(current, key, 'no')).status, 403);
+});
