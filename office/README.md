@@ -2,6 +2,8 @@
 
 This branch adds an independent web service for the mouse atlas. Use the station menu or select the 3D desks. Reset returns the camera to the overview. A browser without WebGL 2 still has the station menu.
 
+Choose **Brain → Expand** to explore seven topics in the full window. Drag to rotate and scroll to zoom. Click a label to open the topic or a bright record point to read its source. Animated lines and signals illustrate the groupings. They do not represent a trained neural network, inference or biological connectivity.
+
 ## Getting started
 
 1. Choose **Connect** with your display name and an owner or team key. A tab keeps the key in session storage until you disconnect or close it. Use a trusted device. Names are self-reported. Use distinct labels for people and workers.

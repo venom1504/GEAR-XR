@@ -63,6 +63,7 @@ let recordCount = 0,
   mapVersion = '',
   mapSeq = 0;
 const network = knowledgeMap($('#network'), (topic, item) => {
+  if (topic) expandMap(false);
   if (!topic) {
     query = '';
     search().catch((e) => message(e.message));
@@ -365,7 +366,7 @@ function render() {
   if (view === 'team') html = team();
   if (view === 'brain')
     html =
-      '<h2>Project knowledge</h2><p>Choose a cluster to browse a topic or a point to read one record. Lines group related sources.</p><form id="search"><input aria-label="Search project knowledge" id="query" type="search" placeholder="Search ABCA-2, leakage…" value="' +
+      '<h2>Project knowledge</h2><p>Choose a cluster to browse a topic or a point to read a record. The moving connections illustrate topics, not model activity.</p><form id="search"><input aria-label="Search project knowledge" id="query" type="search" placeholder="Search ABCA-2, leakage…" value="' +
       esc(query) +
       '"><button>Search</button></form><div id="results">' +
       results +
@@ -439,6 +440,8 @@ function go(next) {
   const expanded = view === 'brain';
   $('#scene').hidden = expanded;
   scene?.pause(expanded);
+  if (!expanded) expandMap(false);
+  $('#wideMap').hidden = !expanded;
   network.visible(expanded);
   $('.top h1').textContent = expanded ? 'Second brain' : 'Operations floor';
   $('.top .tiny').textContent = expanded ? 'SHARED MEMORY  /  02' : 'MOUSE ATLAS  /  01';
@@ -532,6 +535,15 @@ $('#login').onsubmit = async (e) => {
 };
 $('.close').onclick = () => $('#modal').close();
 $('#connect').onclick = () => (roles() ? go('team') : login());
+function expandMap(on) {
+  document.body.classList.toggle('wide-map', on);
+  $('#wideMap').textContent = on ? '↙ Exit' : '⛶ Expand';
+  $('#wideMap').setAttribute('aria-pressed', String(on));
+}
+$('#wideMap').onclick = () => expandMap(!document.body.classList.contains('wide-map'));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') expandMap(false);
+});
 $('#reset').onclick = () => (view === 'brain' ? network.reset() : scene?.reset());
 panel.onchange = (e) => {
   if (e.target.id === 'preset') {

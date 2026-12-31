@@ -36,6 +36,8 @@ Example on an existing project workstation with the benchmark environment alread
 
 ```sh
 PY=../output/abc-storage/env/bin/python
+# Only for workstations with a separate tree dependency folder
+export PYTHONPATH="$PWD/../output/abc-storage/tree-deps${PYTHONPATH:+:$PYTHONPATH}"
 "$PY" -B office/worker.py --check --allow ml-test,ml-block-2,ids-local-2
 "$PY" -B office/worker.py --url "$OFFICE" --name "Lab workstation" --allow ml-test,ml-block-2,ids-local-2
 ```

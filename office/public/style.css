@@ -543,3 +543,52 @@ code {
     height: 430px;
   }
 }
+#wideMap {
+  pointer-events: auto;
+}
+.constellation {
+  border-radius: 4px;
+  text-align: left;
+  text-shadow: 0 0 10px currentColor;
+  letter-spacing: 1.15px;
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--hue) 30%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--hue) 15%, transparent);
+}
+.constellation small {
+  display: block;
+  font:
+    500 11px ui-monospace,
+    monospace;
+  letter-spacing: 0;
+  color: #f2f1ff;
+  text-shadow: none;
+  margin-top: 4px;
+  text-transform: none;
+}
+.constellation:hover small,
+.constellation[aria-pressed='true'] small {
+  color: inherit;
+}
+body.wide-map #stage:has(#network) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  z-index: 12;
+}
+@media (max-width: 545px) {
+  .constellation small {
+    display: none;
+  }
+  .constellation {
+    letter-spacing: 0;
+  }
+  #stage .row {
+    gap: 4px;
+  }
+  #stage .top button {
+    padding: 7px;
+    font-size: 11px;
+  }
+}
