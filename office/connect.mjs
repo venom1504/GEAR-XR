@@ -130,7 +130,7 @@ function registry(issuer, secret, redirectUris) {
   return { register, client, verifyClient };
 }
 
-function consentPage(ticket, client, message = '', write = false, chat = false) {
+function consentPage(ticket, client, message = '', write = false, chat = false, durable = false) {
   // client comes only from the local callback allowlist, never from client_name.
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -151,7 +151,7 @@ ${
     ? '</main></html>'
     : `<h1>Connect ${client} to the team journal?</h1>
 <p>${client} will be able to search and read the shared project brief, notes and activity. Anyone who can use this connection can retrieve them.</p>
-<p>Only continue if you started this connection. Use your own team key here. The team will see your Office name linked to this connection. Your key stays with GEAR-XR.</p>
+<p>Only continue if you started this connection. Use your team key here. Your key stays with GEAR-XR.</p>
 <form action="/oauth/authorize" method="post" autocomplete="off">
 <input type="hidden" name="ticket" value="${ticket}">
 <label>Team key<input type="password" name="key" required autofocus autocomplete="off"></label>
@@ -159,7 +159,7 @@ ${
 <p>Notes are visible to the team and connected apps. Keep personal details out of shared notes.</p>
 <label><input type="checkbox" name="chat" value="yes"${chat ? ' checked' : ''}> Also share the restricted project transcript</label>
 <p>Leave this unchecked with a standard team key. Only a full-history or owner key can share this transcript. The transcript may contain personal information. Only enable this for an account you trust with that information. This does not give access to other chats.</p>
-<small>Submit within five minutes of opening this page. Access expires within 24 hours, when your invitation expires, or on server restart.</small>
+<small>Submit within five minutes of opening this page. Your team key identifies you on the team map. Access continues until revoked${durable ? '.' : ' or the Office restarts.'}</small>
 <button name="decision" value="allow">${message ? 'Try again' : 'Connect'}</button>
 <button name="decision" value="deny" formnovalidate>Cancel</button>
 </form></main></html>`
@@ -376,7 +376,8 @@ export function createConnector(options) {
   const registryAPI = registry(origin, secret, redirectUris);
   const tickets = new Map(),
     codes = new Map(),
-    grants = new Map();
+    grants = options.storage?.grants || new Map();
+  const change = options.storage?.change || ((fn) => fn());
   const cookieName = url.protocol === 'https:' ? '__Host-gear-consent' : 'gear-consent';
   const protectedPaths = [
     '/.well-known/oauth-protected-resource/mcp',
@@ -408,7 +409,7 @@ export function createConnector(options) {
         author,
         write,
         chat,
-        until,
+        until: until === Number.MAX_SAFE_INTEGER ? undefined : until,
         createdAt,
       }),
     );
@@ -470,7 +471,7 @@ export function createConnector(options) {
         "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' " +
         (client ? new URL(client.redirect).origin : ''),
     });
-    res.end(consentPage(ticket, client?.label, message, write, chat));
+    res.end(consentPage(ticket, client?.label, message, write, chat, options.storage?.durable));
   }
   function consentCookie(req) {
     return (req.headers.cookie || '')
@@ -538,7 +539,7 @@ export function createConnector(options) {
         );
       if (!user || !['admin', 'member'].includes(user.role))
         return retry(
-          'The Office does not recognize this key. Check the entire key or request a new one. Revoked keys and invites from before a restart no longer work.',
+          'The Office does not recognize this key. Check the entire key or request a new one. Revoked keys no longer work.',
           true,
         );
       const chat = b.chat === 'yes';
@@ -546,7 +547,7 @@ export function createConnector(options) {
         return retry(
           'Your team key works for the shared journal. We unchecked restricted transcript access because it requires a full-history key. Paste your team key again to continue without the transcript.',
         );
-      const until = Math.min(user.until ?? Infinity, Date.now() + 24 * 60 * minute);
+      const until = user.until ?? Number.MAX_SAFE_INTEGER;
       if (codes.size >= 128 || grants.size >= 128) reject('temporarily_unavailable', 429);
       const code = random();
       codes.set(digest(code), {
@@ -566,7 +567,7 @@ export function createConnector(options) {
     res.writeHead(303, { Location: target.href });
     res.end();
   }
-  function issue(res, g) {
+  function issue(g) {
     const token = random(),
       refresh = random();
     const expires_in = Math.floor(Math.min(10 * minute, g.until - Date.now()) / 1000);
@@ -575,15 +576,15 @@ export function createConnector(options) {
     g.expires = Date.now() + expires_in * 1000;
     g.refresh = digest(refresh);
     grants.set(g.id, g);
-    json(res, 200, {
+    return {
       access_token: token,
       refresh_token: refresh,
       token_type: 'Bearer',
       scope: g.scope,
       expires_in,
-    });
+    };
   }
-  function exchange(req, res, b) {
+  function exchange(req, b) {
     checkResource(b);
     const client = registryAPI.verifyClient(req, b);
     if (b.grant_type === 'authorization_code') {
@@ -602,13 +603,13 @@ export function createConnector(options) {
       if (grants.size >= 128) reject('temporarily_unavailable', 429);
       const id = random().slice(0, 18);
       const tag = random().slice(0, 12);
-      const person = code.person;
-      options.connected?.(client.label, person, tag);
-      return issue(res, {
-        id,
-        client: client.label,
+      const person = code.person || options.storage?.access.get(code.owner)?.name;
+      if (options.storage && !options.storage.access.has(code.owner)) reject('invalid_grant');
+      return issue({
         tag,
         person,
+        id,
+        client: client.label,
         clientId: client.id,
         author: [person, client.label, tag].filter(Boolean).join(' · '),
         scope: code.scope,
@@ -627,13 +628,14 @@ export function createConnector(options) {
       if (grant.clientId !== client.id) continue;
       if (grant.used.has(hash)) {
         grants.delete(grant.id);
-        reject('invalid_grant');
+        return { replay: true };
       }
       if (grant.refresh !== hash) continue;
       if (b.scope && b.scope !== grant.scope) reject('invalid_scope');
-      if (grant.used.size >= 512) reject('invalid_grant');
+      // Older tokens are still invalid. Detect replay of the last 512 rotations.
+      if (grant.used.size >= 512) grant.used.delete(grant.used.values().next().value);
       grant.used.add(hash);
-      return issue(res, grant);
+      return issue(grant);
     }
     reject('invalid_grant');
   }
@@ -702,22 +704,40 @@ export function createConnector(options) {
       else if (req.method !== 'POST') reject('method_not_allowed', 405);
       else if (path === '/oauth/register') json(res, 201, registryAPI.register(await body(req)));
       else if (path === '/oauth/authorize') finish(req, res, await body(req, true));
-      else if (path === '/oauth/token') exchange(req, res, await body(req, true));
-      else if (path === '/oauth/revoke') {
+      else if (path === '/oauth/token') {
+        const b = await body(req, true);
+        const tokens = await change(() => exchange(req, b));
+        if (tokens.replay) reject('invalid_grant');
+        if (b.grant_type === 'authorization_code') {
+          const g = [...grants.values()].find((g) => g.access === digest(tokens.access_token));
+          if (g) options.connected?.(g.client, g.person, g.tag);
+        }
+        json(res, 200, tokens);
+      } else if (path === '/oauth/revoke') {
         const b = await body(req, true);
         const client = registryAPI.verifyClient(req, b);
         const key = digest(b.token || '');
-        for (const g of grants.values())
-          if (g.clientId === client.id && [g.access, g.refresh].includes(key)) revoke(g.id);
+        await change(() => {
+          for (const g of grants.values())
+            if (g.clientId === client.id && [g.access, g.refresh].includes(key))
+              return revoke(g.id);
+          return false;
+        });
         res.writeHead(200);
         res.end();
       } else reject('method_not_allowed', 405);
     } catch (e) {
-      if (!res.headersSent)
+      if (!res.headersSent && e.status === 503)
+        json(res, 503, { error: 'temporarily_unavailable' });
+      else if (!res.headersSent)
         json(res, e.oauth ? e.status : 500, { error: e.oauth || 'server_error' });
       else res.end();
     }
     return true;
   }
-  return { handle, list, revoke, takeConnection };
+  function revokeOwner(owner) {
+    for (const table of [codes, grants])
+      for (const [id, g] of table) if (g.owner === owner) table.delete(id);
+  }
+  return { handle, list, revoke, revokeOwner, takeConnection };
 }

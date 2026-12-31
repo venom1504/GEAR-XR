@@ -1,3 +1,4 @@
+import { accessStore } from './access-store.mjs';
 import { displayName, creditIndex } from './credits.mjs';
 import { projectHistory } from './history.mjs';
 import { createRooms } from './rooms.mjs';
@@ -92,13 +93,13 @@ function runningFeed() {
       const data = line(running);
       for (const client of clients) client.write(data);
     },
-    revokeInvites() {
-      for (const client of clients) if (client.credential.until) client.close();
+    revokeInvites(removed) {
+      for (const client of clients) if (removed.has(client.credential.id)) client.close();
     },
   };
 }
 
-export function office(env = process.env, fetchImpl = fetch) {
+export function office(env = process.env, fetchImpl = fetch, backend) {
   const timeline = projectHistory(fetchImpl, catalog, env.RENDER_GIT_COMMIT);
   const rooms = createRooms();
   const journal = createJournal(journalStore(env));
@@ -150,23 +151,9 @@ export function office(env = process.env, fetchImpl = fetch) {
   const mirror = codeMirror(journal, fetchImpl);
   const feed = runningFeed();
   const queue = makeQueue(catalog, emit, monitor.notify, Date.now, feed.publish, journal.activity);
-  const access = new Map();
+  const storage = accessStore(env, backend);
+  const { access } = storage;
   const uploads = new Map();
-  for (const role of ['admin', 'worker']) {
-    const key = env['GEAR_' + role.toUpperCase() + '_HASH'];
-    if (!/^[0-9a-f]{64}$/.test(key) || access.has(key))
-      throw Error('Configure unique office access hashes');
-    access.set(key, {
-      role,
-      name:
-        role === 'admin'
-          ? env.GEAR_OWNER_NAME ||
-            (env.GEAR_OFFICE_URL?.replace(/\/$/, '') === 'https://gear-xr-office.onrender.com'
-              ? 'Ritvik'
-              : undefined)
-          : undefined,
-    });
-  }
   function rememberIdentity(c) {
     if (c?.name && c.github && !c.recorded) {
       journal.event(
@@ -184,7 +171,8 @@ export function office(env = process.env, fetchImpl = fetch) {
     origin:
       env.GEAR_OFFICE_URL ||
       (env.RENDER ? 'https://gear-xr-office.onrender.com' : 'http://127.0.0.1:8787'),
-    secret: env.GEAR_CONNECTOR_SECRET,
+    secret: storage.secret,
+    storage,
     authenticate(key) {
       const cred = access.get(hash(key));
       if (!cred) return null;
@@ -264,6 +252,7 @@ export function office(env = process.env, fetchImpl = fetch) {
         res.end(data);
         return;
       }
+      await storage.ready();
       if (path === '/healthz') return send(200, { ok: true });
       if (await connector.handle(req, res)) return;
       if (relay && path === '/api/discord/report') return await relay(req, send);
@@ -356,6 +345,13 @@ export function office(env = process.env, fetchImpl = fetch) {
           ...(member
             ? {
                 journalVersion: journal.version(chat),
+                accessVersion: storage.revision,
+                durable: storage.durable,
+                invites: admin
+                  ? [...access.values()]
+                      .filter((c) => c.invited)
+                      .map(({ id, name, role, github, chat }) => ({ id, name, role, github, chat }))
+                  : undefined,
                 agents: connector
                   .list()
                   .map(({ person, client, tag }) => ({ person, client, tag })),
@@ -445,7 +441,7 @@ export function office(env = process.env, fetchImpl = fetch) {
       }
       if (admin && path === '/api/journal/revoke') {
         if (typeof b.id !== 'string' || !b.id) return send(400, { error: 'Choose a connection.' });
-        return send(200, { revoked: connector.revoke(b.id) });
+        return send(200, { revoked: await storage.change(() => connector.revoke(b.id) || false) });
       }
       if ((member && path === '/api/journal') || (member && path === '/api/journal/import')) {
         const importing = path.endsWith('/import');
@@ -512,47 +508,63 @@ export function office(env = process.env, fetchImpl = fetch) {
         return send(200, { ok: true });
       }
       if (admin && path === '/api/invite' && ['worker', 'member'].includes(b.role)) {
-        for (const [k, v] of access) if (v.until < Date.now()) access.delete(k);
-        if (access.size > 100) return send(429, { error: 'Invite limit reached' });
         const name = typeof b.name === 'string' ? displayName(b.name.trim()) : '';
         const github =
           typeof b.github === 'string' ? b.github.trim().replace(/^@/, '').toLowerCase() : '';
         if (
+          (storage.durable && b.role === 'member' && !name) ||
           name.length > 40 ||
           /[\p{C}·]/u.test(name) ||
           (github && !/^[a-z0-9][a-z0-9-]{0,38}$/.test(github))
         )
           return send(400, { error: 'Enter a name and an optional GitHub username.' });
-        if (
-          b.role === 'member' &&
-          name &&
-          profiles().some(
-            (p) =>
-              (github && p.github === github && p.name !== name) ||
-              (p.name.toLowerCase() === name.toLowerCase() &&
-                p.github &&
-                github &&
-                p.github !== github),
-          )
-        )
-          return send(409, {
-            error: 'This name and GitHub username conflict with an existing profile.',
-          });
         const key = randomBytes(32).toString('hex');
-        access.set(hash(key), {
-          name,
-          github,
-          role: b.role,
-          chat: b.role === 'member' && b.chat === true,
-          until: Date.now() + 86400000,
+        const id = randomBytes(12).toString('hex');
+        await storage.change(() => {
+          if (access.size >= 102)
+            throw Object.assign(Error('Invite limit reached'), { status: 429 });
+          if (
+            b.role === 'member' &&
+            name &&
+            profiles().some(
+              (p) => p.name.toLowerCase() === name.toLowerCase() || (github && p.github === github),
+            )
+          )
+            throw Object.assign(
+              Error('That name or GitHub account already has a key. Revoke the old key first.'),
+              { status: 409 },
+            );
+          access.set(hash(key), {
+            invited: true,
+            id,
+            name,
+            github,
+            role: b.role,
+            chat: b.role === 'member' && b.chat === true,
+          });
         });
-        return send(200, { key });
+        return send(200, { key, id });
       }
       if (admin && path === '/api/revoke') {
-        for (const [k, v] of access) if (v.until) access.delete(k);
-        feed.revokeInvites();
-        rooms.clear();
-        connector.revoke();
+        if (b.id !== undefined && (typeof b.id !== 'string' || !/^[a-f0-9]{24}$/.test(b.id)))
+          return send(400, { error: 'Invalid invite ID.' });
+        const removed = new Set();
+        await storage.change(() => {
+          for (const [k, v] of access)
+            if (v.invited && (b.id === undefined || v.id === b.id)) {
+              removed.add(v.id);
+              access.delete(k);
+              connector.revokeOwner(k);
+              rooms.removeOwner(k);
+              queue.removeOwner(k);
+              for (const [code, g] of uploads) if (g.owner === k) uploads.delete(code);
+            }
+          if (b.id === undefined) {
+            rooms.clear();
+            connector.revoke();
+          } else if (!removed.size) throw Object.assign(Error('Unknown invite.'), { status: 404 });
+          feed.revokeInvites(removed);
+        });
         return send(200, { ok: true });
       }
       send(403, { error: 'Access denied' });
@@ -561,6 +573,7 @@ export function office(env = process.env, fetchImpl = fetch) {
     }
   });
   server.on('listening', () => {
+    void storage.ready().catch(() => console.error('Office access store unavailable'));
     void journal.flush();
     check();
   });

@@ -197,6 +197,9 @@ export function makeQueue(
     };
   }
   return {
+    removeOwner(owner) {
+      for (const [id, device] of devices) if (device.owner === owner) devices.delete(id);
+    },
     browserName(id, owner) {
       expire();
       const d = devices.get(id);

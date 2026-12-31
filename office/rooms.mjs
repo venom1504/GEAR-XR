@@ -58,5 +58,14 @@ export function createRooms(now = Date.now) {
     }
     return { title: room.title, messages: room.messages.slice(-10) };
   }
-  return { handle, relay, expire, leave, clear: () => rooms.clear() };
+  return {
+    handle,
+    relay,
+    expire,
+    leave,
+    removeOwner(owner) {
+      for (const [id, r] of rooms) if (r.owner === owner) rooms.delete(id);
+    },
+    clear: () => rooms.clear(),
+  };
 }

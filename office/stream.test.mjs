@@ -101,7 +101,7 @@ test(
 );
 
 test(
-  'expiry closes a waiting subscription before the next job is sent',
+  'a subscription still works after a day and closes on revocation',
   { timeout: 10000 },
   async (t) => {
     let now = Date.now();
@@ -110,8 +110,10 @@ test(
     const next = await watch(member);
     await next([]);
     now += 86400001;
-    await post('queue', owner, { preset: 'ml-smoke' });
+    const { id } = await post('queue', owner, { preset: 'ml-smoke' });
     await post('heartbeat', worker, device);
+    await next([{ id, station: 'ml', preset: 'ml-smoke' }]);
+    await post('revoke', owner, {});
     await next(null);
   },
 );

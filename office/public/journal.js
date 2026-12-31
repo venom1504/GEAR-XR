@@ -257,7 +257,7 @@ export function mountJournal(
             .map(
               (grant) =>
                 `<div class="feed row"><div class="grow"><b>${esc(grant.name)}</b>
-          <small>${grant.write ? 'Read and add notes' : 'Read only'} · ${grant.chat ? '<span class="private-access">Includes private chat history</span>' : 'Project only'}${grant.until ? ' · Until ' + esc(date(grant.until)) : ''}</small></div>
+          <small>${grant.write ? 'Read and add notes' : 'Read only'} · ${grant.chat ? '<span class="private-access">Includes private chat history</span>' : 'Project only'}${grant.until ? ' · Until ' + esc(date(grant.until)) : state.durable ? ' · Until revoked' : ' · Until restart or revocation'}</small></div>
           <button data-revoke="${esc(grant.id)}">Revoke</button></div>`,
             )
             .join('') || '<p>No active AI connections.</p>';

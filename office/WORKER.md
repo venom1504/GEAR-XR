@@ -4,7 +4,7 @@ Opening the office in a browser gives you a seat. To contribute computation, run
 
 ## First check
 
-1. Ask the office admin for the HTTPS address and a **worker** invitation. A team member login is a different key. Share invitations privately. Temporary keys expire after 24 hours or when the office restarts.
+1. Ask the office admin for the HTTPS address and a **worker** invitation. A team member login is a different key. Share invitations privately. With persistent storage enabled, issued keys continue to work until the owner revokes them.
 2. Open a terminal at the root of GEAR-XR. Use Python 3.11 or newer. List the available checks and check a quick synthetic preset offline.
 
    ```sh

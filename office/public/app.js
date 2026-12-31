@@ -82,6 +82,7 @@ async function refreshMap() {
     st.changes[0]?.sha,
     st.historyRevision,
     st.journalVersion,
+    st.accessVersion,
     ...(st.agents || []).map((g) => g.tag),
     st.bots?.at,
     ...(st.sites || []).map((s) => s.checkedAt),
@@ -142,7 +143,9 @@ async function api(path, data, key = token) {
     headers,
     method: data ? 'POST' : 'GET',
     body: data ? JSON.stringify(data) : undefined,
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(
+      ['invite', 'revoke', 'journal/revoke'].includes(path) ? 45000 : 12000,
+    ),
   });
   const obj = await r.json();
   if (!r.ok) throw Object.assign(new Error(obj.error || 'Request failed'), { status: r.status });
@@ -318,14 +321,39 @@ function team() {
       : '') +
     (admin()
       ? heading('Private invites') +
-        '<p>Create one key per teammate. Their name links their Office activity, GitHub work and authorized AI tools. Team keys include the project journal and exclude private chat history. Worker keys are for running checks. Each key expires after 24 hours, on restart or when revoked.</p><div class="row">' +
+        '<p>Create one key per teammate. Their name links their Office activity, GitHub work and authorized AI tools. Team keys include the project journal and exclude private chat history. Worker keys are for running checks. ' +
+        (st.durable
+          ? 'Keys and AI connections survive Office restarts until you revoke them.'
+          : 'Access lasts until revocation or an Office restart.') +
+        '</p><div class="row">' +
         btn('member', 'Copy team key') +
         btn('worker', 'Copy worker key') +
         '</div><div class="history-invite"><h3>Full chat history</h3>' +
         '<p>Includes personal messages and private correspondence. Share only with a trusted teammate.</p>' +
         btn('history', 'Copy full history key') +
         '</div>' +
-        btn('revoke', 'Revoke temporary keys')
+        heading('Issued keys') +
+        ((st.invites || [])
+          .map(
+            (i) =>
+              '<div class="feed row"><div class="grow"><b>' +
+              esc(i.name || 'Worker') +
+              '</b><small>' +
+              esc(
+                [
+                  i.chat ? 'Full history' : i.role === 'member' ? 'Project only' : 'Worker',
+                  i.github ? '@' + i.github : '',
+                  i.id.slice(0, 6),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              ) +
+              '</small></div>' +
+              btn('removeKey/' + i.id, 'Revoke') +
+              '</div>',
+          )
+          .join('') || '<p>No issued keys.</p>') +
+        btn('revoke', 'Revoke all issued keys and AI connections')
       : '') +
     heading('Connect a computer') +
     '<p>From the office checkout, run the command below. Use the worker key at the prompt. Add --team to let signed-in teammates run only the checks you list. For all available checks, including network jobs, replace the --allow list with --team --all-available. Stop sharing with Ctrl+C.</p><code>' +
@@ -899,17 +927,17 @@ document.addEventListener('click', async (e) => {
       if (
         full &&
         !confirm(
-          'Create a full history key? Anyone with it can read the project journal and personal chat history, including private correspondence. They can also authorize an AI tool to read it. Access ends after 24 hours, on restart or when revoked. Copies already made can remain.',
+          'Create a full history key? Anyone with it can read the project journal and personal chat history, including private correspondence. They can also authorize an AI tool to read it. This access can continue until you revoke it. Copies already made can remain.',
         )
       )
         return;
       const person =
         act === 'worker'
-          ? ''
+          ? prompt('Which computer is this key for? Use a recognizable label for revocation.')
           : prompt(
               'Who is this key for? Their Office activity and AI connections will use this name.',
             );
-      if (act !== 'worker' && !person?.trim()) return;
+      if (!person?.trim()) return;
       const github =
         act === 'worker'
           ? ''
@@ -925,19 +953,44 @@ document.addEventListener('click', async (e) => {
         name: person,
         github,
       });
-      await navigator.clipboard.writeText(key);
+      try {
+        await navigator.clipboard.writeText(key);
+      } catch {
+        prompt(
+          'Clipboard unavailable. Copy this key now and share it privately. It cannot be shown again.',
+          key,
+        );
+        await refresh();
+        return;
+      }
       message(
         full
           ? 'Full history key copied. Share privately.'
           : 'Private ' + act + ' key copied. Send only to your teammate.',
       );
     }
+    if (act === 'removeKey') {
+      const invite = st.invites?.find((i) => i.id === arg);
+      if (
+        !invite ||
+        !confirm(
+          'Revoke the key for ' +
+            (invite.name || 'this worker') +
+            ' and disconnect its linked AI tools?',
+        )
+      )
+        return;
+      await api('revoke', { id: arg });
+      message('Key and linked AI access revoked.');
+    }
     if (
       act === 'revoke' &&
-      confirm('Disconnect all invited members and workers? Their jobs will stop.')
+      confirm(
+        'Revoke all issued keys and all connected AI tools, including yours? Running checks may be interrupted.',
+      )
     ) {
       await api('revoke', {});
-      message('Temporary keys revoked');
+      message('All issued keys and AI connections revoked');
     }
     await refresh();
   } catch (err) {

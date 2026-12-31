@@ -17,7 +17,7 @@ const identity = {
   GIT_COMMITTER_EMAIL: 'office@localhost',
 };
 
-export function privateRepo(env) {
+export function privateRepo(env, snapshot = false) {
   const repo = env.GEAR_JOURNAL_REPO;
   if (!/^[a-z0-9-]+\/[a-z0-9_-]+$/i.test(repo) || !env.GEAR_JOURNAL_SSH)
     throw Error('Check private journal configuration');
@@ -69,7 +69,7 @@ export function privateRepo(env) {
       });
       const git = await working;
       head = await fetchHead(git);
-      const ids = (await git(['ls-tree', head]))
+      const ids = (await git(['ls-tree', head, ...(snapshot ? ['--', 'ace.entry'] : [])]))
         .toString()
         .split('\n')
         .map((s) => s.match(/^100644 blob ([a-f0-9]{40})\t[a-f0-9-]+\.entry$/)?.[1])
@@ -89,7 +89,7 @@ export function privateRepo(env) {
     },
     async save(bytes) {
       const git = await working;
-      const file = randomUUID() + '.entry';
+      const file = snapshot ? 'ace.entry' : randomUUID() + '.entry';
       const blob = (await git(['hash-object', '-w', '--stdin'], bytes)).toString().trim();
       // Single journal writer. During concurrent sync retry on the newer
       // tree without force pushing, deleting history or replacing other batches.
@@ -98,7 +98,16 @@ export function privateRepo(env) {
         await git(['read-tree', head]);
         await git(['update-index', '--add', '--cacheinfo', '100644', blob, file]);
         const tree = (await git(['write-tree'])).toString().trim();
-        const commit = (await git(['commit-tree', tree, '-p', head, '-m', 'Journal checkpoint']))
+        const commit = (
+          await git([
+            'commit-tree',
+            tree,
+            '-p',
+            head,
+            '-m',
+            snapshot ? 'Office access checkpoint' : 'Journal checkpoint',
+          ])
+        )
           .toString()
           .trim();
         try {
@@ -106,7 +115,8 @@ export function privateRepo(env) {
           head = commit;
           return;
         } catch (err) {
-          if (attempt) throw err;
+          // A stale access snapshot could resurrect revoked keys. Never rebase it.
+          if (snapshot || attempt) throw err;
         }
       }
     },
