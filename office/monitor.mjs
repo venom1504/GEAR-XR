@@ -217,3 +217,54 @@ export function createMonitor({ emit = () => {}, env = process.env, fetchImpl = 
     },
   };
 }
+
+// Keep the patch preview bounded even for atlas data rebuilds. The immutable
+// commit remains the full source of record, including omitted binary assets.
+export function codeMirror(journal, fetchImpl, now = Date.now) {
+  const retry = new Map();
+  let next = 0;
+  return async (rows) => {
+    if (now() < next) return;
+    const row = rows.find(
+      (r) =>
+        !(retry.get(r.sha) > now()) &&
+        !r.cached &&
+        /^[a-f0-9]{40}$/i.test(r.sha) &&
+        !journal.hasCode(r.sha),
+    );
+    if (!row) return;
+    next = now() + 90000;
+    for (const [sha, after] of retry) if (after <= now()) retry.delete(sha);
+    retry.set(row.sha, now() + 1800000);
+    try {
+      const response = await fetchImpl(
+        'https://github.com/' + repo + '/commit/' + row.sha + '.diff',
+        {
+          redirect: 'error',
+          signal: AbortSignal.timeout(12000),
+        },
+      );
+      if (
+        !response.ok ||
+        !response.body ||
+        !response.headers.get('content-type')?.startsWith('text/plain')
+      )
+        return;
+      const decoder = new TextDecoder();
+      let patch = '',
+        truncated = false;
+      for await (const chunk of response.body) {
+        patch += decoder.decode(chunk, { stream: true });
+        if (patch.length > 48000) {
+          truncated = true;
+          break;
+        }
+      }
+      patch += decoder.decode();
+      if (!patch.startsWith('diff --git ')) return;
+      journal.code(row, patch.slice(0, 48000), truncated);
+    } catch {
+      /* Retry on a later check without blocking the status feed. */
+    }
+  };
+}

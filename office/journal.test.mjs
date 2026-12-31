@@ -148,7 +148,7 @@ test('office key scopes cannot be expanded through client input, notes, search, 
   };
   await request('join', member, { name: 'Test member', id: deviceId });
   await request('journal', full, note, 403);
-  await request('journal/import', member, { ...note, reviewed: true }, 403);
+  await request('journal/import', member, { ...note, reviewed: true }, 400);
   await request('journal/import', admin, note, 400);
   const { id } = await request('journal', member, note);
   const record = (await request('journal/search', member, { id })).entries[0];

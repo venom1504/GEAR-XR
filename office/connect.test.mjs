@@ -27,7 +27,7 @@ const form = (value, headers = {}) => ({
   redirect,
 });
 
-async function setup(t, secret = randomBytes(32).toString('hex')) {
+async function setup(t, secret = randomBytes(32).toString('hex'), relay) {
   const entries = [
     {
       id: 'a',
@@ -43,11 +43,12 @@ async function setup(t, secret = randomBytes(32).toString('hex')) {
   const connector = createConnector({
     origin,
     secret,
+    relay,
     authenticate: (s) =>
       s === historyKey
         ? { role: 'member', until, chat: true }
         : s === key
-          ? { role: 'member', until }
+          ? { role: 'member', until, owner: 'person' }
           : { role: 'worker' },
     read: async ({ id, query, chat }) => ({
       brief: 'Mouse atlas',
@@ -343,4 +344,26 @@ test('Only the approving browser gets one welcome after successful exchange', as
     200,
   );
   assert.equal(welcome(), undefined);
+});
+
+test('Live AI tools use the approving identity and require explicit write access', async (t) => {
+  const room = '1'.repeat(36);
+  const { register, approve, token, call, connector } = await setup(
+    t,
+    undefined,
+    (grant, id, body) => ({ approved: grant.owner === 'person' && id === room, body }),
+  );
+  const client = await (await register()).json();
+  for (const write of [false, true]) {
+    const { access_token: a } = await (await token(await approve(client, write))).json();
+    for (const [name, args] of [
+      ['read_room', { room }],
+      ['reply_room', { room, body: 'KNN updated' }],
+    ]) {
+      const result = await call(a, name, args);
+      if (write) assert.equal(result.result.structuredContent.approved, true);
+      else assert.equal(result.error.code, -32602);
+    }
+  }
+  assert.ok(connector.list().every((g) => !('owner' in g)));
 });

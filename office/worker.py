@@ -262,8 +262,8 @@ def perform(task, device, send):
     return 'passed', f'Completed in {elapsed}s' + (f' · {detail}' if detail else '')
 
 
-def serve(send, name, allowed, once):
-    device = dict(id=str(uuid.uuid4()), name=name, compute=bool(allowed), allowed=allowed)
+def serve(send, name, allowed, once, team=False):
+    device = dict(id=str(uuid.uuid4()), name=name, compute=bool(allowed), allowed=allowed, team=team)
     if allowed:
         device['cores'] = os.cpu_count() or 1
         try:
@@ -308,6 +308,8 @@ def main():
     parser.add_argument('--allow', default='', help='Comma-separated local preset IDs. Default: presence only.')
     parser.add_argument('--list', action='store_true', help='Print available preset names and exit')
     parser.add_argument('--check', action='store_true', help='Check files and dependencies offline')
+    parser.add_argument('--all-available', action='store_true', help='Allow all checks that pass local preflight, including network checks')
+    parser.add_argument('--team', action='store_true', help='Let connected members request allowed checks while this worker is online')
     parser.add_argument('--once', action='store_true', help='Check in once and finish at most one job')
     args = parser.parse_args()
     if args.list:
@@ -315,6 +317,17 @@ def main():
             print(preset, '[web]' if item['network'] else '[local]', item['title'])
         return
     allowed = list(dict.fromkeys(x.strip() for x in args.allow.split(',') if x.strip()))
+    if args.all_available:
+        if allowed:
+            parser.error('Choose --allow or --all-available')
+        for preset in CATALOG:
+            try:
+                command(preset, OUT)
+                allowed.append(preset)
+            except ValueError:
+                continue
+        if not allowed:
+            parser.error('No checks available')
     for preset in allowed or (list(CATALOG) if args.check else []):
         try:
             command(preset, OUT)
@@ -334,7 +347,7 @@ def main():
     if not token:
         parser.error('A worker token is required.')
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
-    serve(client(args.url, token), args.name.strip(), allowed, args.once)
+    serve(client(args.url, token), args.name.strip(), allowed, args.once, args.team)
 
 
 if __name__ == '__main__':

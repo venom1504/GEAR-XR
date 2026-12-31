@@ -47,3 +47,13 @@ export PYTHONPATH="$PWD/../output/abc-storage/tree-deps${PYTHONPATH:+:$PYTHONPAT
 Each worker accepts one local preset at a time, with a 24-hour limit per run. Multiple workers can process independent jobs. They do not combine memory, share GPU sessions or split a single job. Do not start overlapping workers against the same checkout. Closing a browser tab leaves the terminal worker running. Cancelling from the office takes effect at the next heartbeat. A failed connection or a lost job assignment stops the running process. Reconnect manually after a failure.
 
 The worker posts its alias, random session ID, allowed checks, compute status and, when enabled, logical CPU count and available total machine memory information. The server receives only completion status, elapsed time and selected aggregate counts. Team members and configured Discord channels may see job summaries and your alias. Cell data, source files, logs, paths and model artifacts stay on your machine. Inspect logs under `../output/office-runs/` and benchmark artifacts under `../output/mouse-benchmarks/`. A passed ML run indicates successful execution, not an accuracy threshold or approval to change measurements.
+
+### Team checks
+
+Add `--team` alongside your chosen `--allow` list to accept checks from other connected members. To share every preset that passes local preflight, run the following from the gear-office checkout. This can use significant CPU, disk and network bandwidth.
+
+```sh
+python3 office/worker.py --url https://gear-xr-office.onrender.com --name "My computer" --team --all-available
+```
+
+Use a unique worker invitation. Members select a check and choose an available computer. A team request expires after 45 seconds without pickup and cannot transfer to another machine. Stop the worker with Ctrl+C. No remote desktop, file browsing or arbitrary commands are exposed.

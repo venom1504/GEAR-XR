@@ -5,13 +5,13 @@ const error = (status, message) => Object.assign(Error(message), { status });
 const busy = () => error(503, 'Journal storage is unavailable. Try again in a moment.');
 // Never archive access keys, credential URLs or common secrets, including in bot summaries.
 const secret =
-  /(?:\b[\da-f]{64}\b|\b(?:gh[pousr]_|github_pat_|sk-|rnd_|xox[baprs]-)[\w-]{15,}|bearer\s+[\w.\-]{16,}|(?:password|api[_-]?key|client_secret|access_token)\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/[^/\s]+\/api\/(?:v\d+\/)?webhooks\/\S+|\w+:\/\/[^/\s]+:[^/@\s]+@)/gi;
+  /(?:\b[\da-f]{64}\b|\b(?:gh[pousr]_|github_pat_|sk-|rnd_|xox[baprs]-)[\w-]{15,}|bearer\s+[\w.\-]{16,}|(?:password|api[_-]?key|client_secret|access_token)\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/[^/\s]+\/api\/(?:v\d+\/)?webhooks\/\S+|\b\w+:\/\/[^/:\s]+:[^/@\s]+@)/gi;
 const scrub = (s) =>
   String(s || '')
     .replace(secret, '[redacted]')
     .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
     .trim();
-const check = (s, max) => {
+export const check = (s, max) => {
   if (typeof s !== 'string' || !s.trim() || s.length > max)
     throw error(400, 'Provide a title and text within the character limits.');
   if (s.match(secret)) throw error(400, 'This looks like a credential. Remove it before sharing.');
@@ -115,7 +115,17 @@ export function createJournal(storage) {
       flushing = false;
     }
   }
-  function activity({ id, station, title, preset, status, updatedAt, worker, summary }) {
+  function activity({
+    id,
+    station,
+    title,
+    preset,
+    status,
+    updatedAt,
+    worker,
+    summary,
+    requestedBy,
+  }) {
     if (!['ids', 'ml'].includes(station)) return;
     const who = scrub(worker).slice(0, 60) || 'Office queue';
     enqueue({
@@ -124,9 +134,41 @@ export function createJournal(storage) {
       source: station === 'ids' ? 'Cell ID bot' : 'ML bot',
       author: who,
       title: scrub(title) + ' · ' + status,
-      body: ['Preset ' + preset, 'Run ' + id, 'Status ' + status, scrub(summary)]
+      body: [
+        'Preset ' + preset,
+        'Run ' + id,
+        requestedBy && 'Requested by ' + scrub(requestedBy),
+        'Status ' + status,
+        scrub(summary),
+      ]
         .filter(Boolean)
         .join('\n'),
+    });
+    void flush();
+  }
+  function hasCode(sha) {
+    return records.has('git:code:' + sha) || pending.has('git:code:' + sha);
+  }
+  function code(row, patch, truncated) {
+    const files = Array.from(patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm), (m) => m[2]).slice(
+      0,
+      20,
+    );
+    enqueue({
+      id: 'git:code:' + row.sha,
+      at: Date.parse(row.date),
+      source: 'Code · main',
+      author: scrub(row.author),
+      title: 'Code · ' + scrub(row.title),
+      body: [
+        row.url,
+        'Full source · https://github.com/venom1504/GEAR-XR/tree/' + row.sha,
+        'Files · ' + scrub(files.join(', ')),
+        truncated
+          ? 'Partial diff · open the commit for the full change.'
+          : 'GitHub diff · binary content omitted.',
+        scrub(patch),
+      ].join('\n'),
     });
     void flush();
   }
@@ -280,6 +322,7 @@ export function createJournal(storage) {
     if (!id && filter === 'chat')
       selected = rows.filter((e) => e.restricted && e.author !== 'Update');
     if (!id && filter === 'project') selected = rows.filter((e) => e.id.startsWith('project:'));
+    if (!id && filter === 'code') selected = rows.filter((e) => e.id.startsWith('git:'));
     if (!id && filter === 'notes') selected = rows.filter((e) => /^(import|note):/.test(e.id));
     if (!id && filter === 'activity') selected = rows.filter((e) => /^(run|git):/.test(e.id));
     if (id) selected = rows.filter((e) => e.id === id);
@@ -308,5 +351,18 @@ export function createJournal(storage) {
       entries: all ? selected : selected.slice(start, start + bounds(limit, 1, 50, 20)),
     };
   }
-  return { version, event, read, add, archive, seed, activity, changes, flush, merge };
+  return {
+    code,
+    hasCode,
+    version,
+    event,
+    read,
+    add,
+    archive,
+    seed,
+    activity,
+    changes,
+    flush,
+    merge,
+  };
 }

@@ -250,7 +250,12 @@ function checks() {
     (admin()
       ? btn('queue/' + p.id, 'Queue check', 'primary')
       : roles()
-        ? '<p>Only the owner can queue checks.</p>'
+        ? workers.some((d) => d.team)
+          ? workers
+              .filter((d) => d.team)
+              .map((d) => btn('shared/' + p.id + '/' + d.id, 'Run on ' + d.name))
+              .join('')
+          : '<p>No computer is sharing this check with the team.</p>'
         : btn('login', 'Connect')) +
     '</div>' +
     heading('Allow on your computer') +
@@ -300,7 +305,7 @@ function team() {
         btn('revoke', 'Revoke temporary keys')
       : '') +
     heading('Connect a computer') +
-    '<p>From the office checkout, run the command below. Use the worker key at the prompt. Stop sharing with Ctrl+C.</p><code>' +
+    '<p>From the office checkout, run the command below. Use the worker key at the prompt. Add --team to let signed-in teammates run only the checks you list. For all available checks, including network jobs, replace the --allow list with --team --all-available. Stop sharing with Ctrl+C.</p><code>' +
     esc(
       'python3 office/worker.py --url ' +
         location.origin +
@@ -787,6 +792,21 @@ document.addEventListener('click', async (e) => {
       return go(p.station);
     }
     if (!online) throw Error('Wait for the office to reconnect.');
+    if (act === 'shared') {
+      const target = cmd.split('/')[2];
+      const p = st.catalog.find((x) => x.id === arg);
+      if (
+        !confirm(
+          'Request ' +
+            p.title +
+            ' on this shared computer? ' +
+            (p.network ? 'This consumes bandwidth.' : ''),
+        )
+      )
+        return;
+      await api('shared-check', { preset: arg, target, deviceId: id });
+      message('Requested ' + p.title);
+    }
     if (act === 'queue') {
       const p = st.catalog.find((x) => x.id === arg);
       if (
@@ -844,8 +864,8 @@ function welcomeAI(client) {
   panel.className = 'brainWelcome';
   panel.setAttribute('role', 'status');
   panel.innerHTML =
-    '<div class="burst" aria-hidden="true"><canvas></canvas><i></i><i></i><i></i></div><div class="greeting"><small></small><strong>Haha, the Second Brain<br>has taken over!</strong></div>';
-  panel.querySelector('small').textContent = client + ' connected';
+    '<div class="burst" aria-hidden="true"><canvas></canvas><canvas class="neurons"></canvas><i></i><i></i><i></i></div><div class="greeting"><small></small><strong>AI takeover.<br>Doom is loading…</strong></div>';
+  panel.querySelector('small').textContent = client + ' connected · Second Brain activated';
   const source = $('#network .mapLayer:not([hidden]) canvas');
   const image = panel.querySelector('canvas');
   if (source && source.width && source.height) {
@@ -854,6 +874,7 @@ function welcomeAI(client) {
     image.getContext('2d').drawImage(source, 0, 0);
   }
   document.body.append(panel);
+  fireNeurons(panel.querySelector('.neurons'));
   const dismiss = () => {
     clearTimeout(timer);
     document.removeEventListener('keydown', onKey, true);
@@ -868,4 +889,55 @@ function welcomeAI(client) {
   const timer = setTimeout(dismiss, 4200);
   panel.onclick = dismiss;
   document.addEventListener('keydown', onKey, true);
+}
+
+// Fire successive branches across the welcome image without changing real job states.
+function fireNeurons(canvas) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const context = canvas.getContext('2d');
+  const w = (canvas.width = 1440);
+  const h = (canvas.height = Math.round(
+    (w * canvas.clientHeight) / Math.max(1, canvas.clientWidth),
+  ));
+  const branches = [];
+  function extend(x, y, angle, depth, delay) {
+    const length = w * (0.056 + Math.random() * 0.032) * (1 - depth * 0.066);
+    const dx = Math.cos(angle) * length,
+      dy = Math.sin(angle) * length;
+    branches.push({ x, y, dx, dy, delay });
+    if (depth >= 6) return;
+    extend(x + dx, y + dy, angle + Math.random() * 0.62 - 0.31, depth + 1, delay + 0.16);
+    if (depth % 2 === 0)
+      extend(x + dx, y + dy, angle + (Math.random() > 0.5 ? 1 : -1) * 0.74, depth + 1, delay + 0.2);
+  }
+  for (let i = 0; i < 24; i++) extend(w / 2, h / 2, (i * Math.PI) / 12, 0, Math.random() * 0.5);
+  const glow = context.createRadialGradient(0, 0, 0, 0, 0, 24);
+  glow.addColorStop(0, 'white');
+  glow.addColorStop(0.12, '#ffdfae');
+  glow.addColorStop(0.33, '#ff602987');
+  glow.addColorStop(1, '#ff201000');
+  const start = performance.now();
+  function draw(now) {
+    if (!canvas.isConnected) return;
+    context.clearRect(0, 0, w, h);
+    context.globalCompositeOperation = 'lighter';
+    for (const { x, y, dx, dy, delay } of branches) {
+      const phase = ((now - start) / 1000 - delay) % 1.81;
+      if (phase < 0 || phase > 0.86) continue;
+      const u = Math.min(phase / 0.19, 1);
+      context.globalAlpha = Math.min(1, (0.86 - phase) * 1.5);
+      context.strokeStyle = '#ffa877';
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(x + dx * u, y + dy * u);
+      context.stroke();
+      context.save();
+      context.translate(x + dx * u, y + dy * u);
+      context.fillStyle = glow;
+      context.fillRect(-24, -24, 48, 48);
+      context.restore();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
 }

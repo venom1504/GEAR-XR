@@ -1,9 +1,10 @@
+import { createRooms } from './rooms.mjs';
 import { createSync } from './sync.mjs';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { createMonitor } from './monitor.mjs';
+import { createMonitor, codeMirror } from './monitor.mjs';
 import { makeQueue } from './state.mjs';
 import { brainIndex, advice } from './brain.mjs';
 
@@ -72,6 +73,7 @@ function runningFeed() {
 }
 
 export function office(env = process.env, fetchImpl = fetch) {
+  const rooms = createRooms();
   const journal = createJournal(journalStore(env));
   const sync = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, journal);
   let bots = null;
@@ -117,6 +119,7 @@ export function office(env = process.env, fetchImpl = fetch) {
       journal.event('Website status', e.text.split(' · ').slice(0, 2).join(' · '), e.text);
   };
   const monitor = createMonitor({ emit, env, fetchImpl });
+  const mirror = codeMirror(journal, fetchImpl);
   const feed = runningFeed();
   const queue = makeQueue(catalog, emit, monitor.notify, Date.now, feed.publish, journal.activity);
   const access = new Map();
@@ -135,8 +138,9 @@ export function office(env = process.env, fetchImpl = fetch) {
       const cred = access.get(hash(key));
       if (!cred || !(cred.role === 'member' || cred.role === 'admin') || cred.until <= Date.now())
         return null;
-      return { ...cred, chat: cred.role === 'admin' || cred.chat === true };
+      return { ...cred, owner: hash(key), chat: cred.role === 'admin' || cred.chat === true };
     },
+    relay: rooms.relay,
     read: journal.read,
     append: (note, author) => journal.add(note, author, 'AI handoff'),
   });
@@ -147,13 +151,16 @@ export function office(env = process.env, fetchImpl = fetch) {
       monitor
         .check()
         .then(() => {
-          if (monitor.githubAvailable) journal.changes(monitor.changes);
-          else void journal.flush();
+          if (monitor.githubAvailable) {
+            journal.changes(monitor.changes);
+            void mirror(monitor.changes);
+          } else void journal.flush();
         })
         .catch(() => emit({ station: 'sites', text: 'Refresh failed' }));
     }
   };
   const timer = setInterval(() => {
+    rooms.expire();
     queue.expire();
     check();
   }, 90000);
@@ -250,7 +257,7 @@ export function office(env = process.env, fetchImpl = fetch) {
       if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
         return send(400, { error: 'JSON required' });
       const max =
-        admin && path === '/api/journal/import'
+        member && path === '/api/journal/import'
           ? 3100000
           : member && path === '/api/journal'
             ? 80000
@@ -283,15 +290,18 @@ export function office(env = process.env, fetchImpl = fetch) {
         if (typeof b.id !== 'string' || !b.id) return send(400, { error: 'Choose a connection.' });
         return send(200, { revoked: connector.revoke(b.id) });
       }
-      if ((member && path === '/api/journal') || (admin && path === '/api/journal/import')) {
+      if ((member && path === '/api/journal') || (member && path === '/api/journal/import')) {
         const importing = path.endsWith('/import');
         if (importing && b.reviewed !== true)
           return send(400, { error: 'Confirm you reviewed the import.' });
         const author = queue.browserName(b.deviceId, owner);
         if (!author) return send(403, { error: 'Connect your browser again.' });
+        const credit = typeof b.credit === 'string' ? b.credit.trim() : '';
+        if ((importing && !credit) || credit.length > 60 || /[\r\n]/.test(credit))
+          return send(400, { error: 'Enter a credit name.' });
         const result = await journal.add(
           b,
-          author,
+          credit && credit !== author ? credit + ' · via ' + author : author,
           importing ? 'Reviewed import' : 'Team note',
           importing,
         );
@@ -305,8 +315,24 @@ export function office(env = process.env, fetchImpl = fetch) {
       }
       if (member && path === '/api/join') return send(200, queue.presence(b, owner, 'browser'));
       if (member && path === '/api/leave') {
+        rooms.leave(owner, b.id);
         queue.leave(b.id, owner);
         return send(200, { ok: true });
+      }
+      if (member && path === '/api/rooms') {
+        const author = queue.browserName(b.deviceId, owner);
+        if (!author) return send(403, { error: 'Connect your browser again.' });
+        try {
+          return send(200, rooms.handle(b, owner, author, credential.until));
+        } catch (e) {
+          if (e.status) throw e;
+          return send(409, { error: 'Room closed or full. Choose another room.' });
+        }
+      }
+      if (member && path === '/api/shared-check') {
+        const author = queue.browserName(b.deviceId, owner);
+        if (!author) return send(403, { error: 'Connect to the Office first.' });
+        return send(200, { id: queue.queue(b.preset, b.target, author).id });
       }
       if (admin && path === '/api/queue') {
         const j = queue.queue(b.preset);
@@ -334,6 +360,7 @@ export function office(env = process.env, fetchImpl = fetch) {
       if (admin && path === '/api/revoke') {
         for (const [k, v] of access) if (v.until) access.delete(k);
         feed.revokeInvites();
+        rooms.clear();
         connector.revoke();
         return send(200, { ok: true });
       }

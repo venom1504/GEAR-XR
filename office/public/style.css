@@ -1096,3 +1096,24 @@ header {
     display: none;
   }
 }
+#journalPanel .roomLog {
+  max-height: 35vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#journalPanel .roomLog p {
+  margin: 6px 0;
+}
+#journalPanel .journal-tabs {
+  flex-wrap: wrap;
+}
+#journalPanel [data-page='rooms'] form {
+  margin: 14px 0;
+}
+#journalPanel .entry-text {
+  overflow-wrap: anywhere;
+}
+.brainWelcome .greeting small {
+  display: block;
+  padding: 0 12px;
+}
