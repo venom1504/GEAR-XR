@@ -102,13 +102,14 @@ export function parsePattern(text, genes) {
   return { genes: [...matched], names, weights };
 }
 
-const allowed = { pca: [-1, -0.5, 0, 0.5, 1], ls: [0, 0.5, 1], nmf: [0, 0.5, 1] };
+const minimum = { pca: -1, ls: 0, nmf: 0 };
 export function weightGuide(method) {
   if (method === 'binary') return 'Use a gene list without weights.';
-  return 'Only ' + allowed[method].join(', ') + ' are valid weights.';
+  return 'Enter a weight from ' + minimum[method] + ' to 1, including decimals like 0.67.';
 }
 export function validWeight(method, value) {
-  return number.test(value) && allowed[method].includes(Number(value));
+  const weight = Number(value);
+  return number.test(value) && weight >= minimum[method] && weight <= 1;
 }
 export function validateWeights(method, { genes, names, weights }) {
   if (method === 'binary') {

@@ -1,5 +1,5 @@
-import { createGenePicker } from './mouse-gene-picker.js?v=guide-2';
-import { parsePattern, validateWeights, weightGuide } from './mouse-projection-input.js?v=guide-2';
+import { createGenePicker } from './mouse-gene-picker.js?v=range-3';
+import { parsePattern, validateWeights, weightGuide } from './mouse-projection-input.js?v=range-3';
 
 const basis = 'Gene\tSet_A\tSet_B\nSlc17a7\t1\t0\nSlc17a6\t1\t0.5\nGad2\t0\t1\nSlc32a1\t0.5\t1';
 const methods = {

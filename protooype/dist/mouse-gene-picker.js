@@ -1,4 +1,4 @@
-import { weightGuide, validWeight } from './mouse-projection-input.js?v=guide-2';
+import { weightGuide, validWeight } from './mouse-projection-input.js?v=range-3';
 // A searchable view of the specimen's source catalog. Values are fetched only
 // for the chosen genes, after the user requests a projection.
 export function createGenePicker(change) {
@@ -68,7 +68,7 @@ export function createGenePicker(change) {
       row.append(label);
       const weight = document.createElement('input');
       weight.type = 'number';
-      weight.step = '0.5';
+      weight.step = 'any';
       weight.min = algorithm === 'pca' ? '-1' : '0';
       weight.max = '1';
       weight.setAttribute('aria-describedby', key.id);

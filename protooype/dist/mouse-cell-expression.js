@@ -1,5 +1,5 @@
 import { fetchVector } from './mouse-expression-data.js';
-import { createProjection } from './mouse-projection.js?v=guide-2';
+import { createProjection } from './mouse-projection.js?v=range-3';
 import {
   decodeExpression,
   expressionPalette,

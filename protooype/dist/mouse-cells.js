@@ -2,7 +2,7 @@ import { createStream } from './abc-stream.js?v=projection-1';
 
 import { createGridAnalysis } from './abc-grid.js?v=grid-stream-1';
 import { prepareBatches, yieldToPage } from './mouse-load-utils.js?v=black-1';
-import { createCellExpression } from './mouse-cell-expression.js?v=guide-2';
+import { createCellExpression } from './mouse-cell-expression.js?v=range-3';
 import { regionValues } from './mouse-annotation-utils.js';
 import {
   makeCellLookup,

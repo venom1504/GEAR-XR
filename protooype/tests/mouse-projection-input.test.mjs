@@ -81,9 +81,13 @@ import { validateWeights } from '../dist/mouse-projection-input.js';
 test('Projection weight limits apply to every column and gene', () => {
   const check = (method, text) => validateWeights(method, parsePattern(text, genes));
   for (const method of ['pca', 'ls', 'nmf']) {
-    for (const v of [-1, -0.5, 0, 0.5, 1, 2, -2, 0.25, 0.9]) {
+    for (const v of [-1.01, -1, -0.67, -0.5, 0, 0.5, 0.67, 1, 1.01, 100, 0.25, 0.9]) {
       const run = () => check(method, 'Met,1,1\nGad2,0,' + v);
-      if ([0, 0.5, 1].includes(v) || (method === 'pca' && [-1, -0.5].includes(v))) run();
+      if (
+        [0, 0.25, 0.5, 0.67, 0.9, 1].includes(v) ||
+        (method === 'pca' && [-1, -0.67, -0.5].includes(v))
+      )
+        run();
       else assert.throws(run, /Invalid weight for Gad2/);
     }
   }
