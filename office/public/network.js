@@ -4,9 +4,11 @@ const tau = Math.PI * 2;
 const { sin, cos, min, max, hypot } = Math;
 const clamp = (v, lo, hi) => max(lo, min(hi, v));
 const layout = {
-  ids: [-0.62, -0.33, -0.14, ['#38edd2', '#57cfff', '#787aff']],
-  ml: [0.56, -0.36, 0.13, ['#8b77ff', '#c188ff', '#ff5893']],
-  release: [0.04, 0.58, 0.05, ['#ff6767', '#ffbf52', '#f48749']],
+  statusBot: [-0.68, 0.29, 0.18, ['#ffad82', '#e35645', '#b33539']],
+  updatesBot: [0.68, 0.29, -0.18, ['#f47b5c', '#ffad82', '#c94e32']],
+  ids: [-0.62, -0.33, -0.14, ['#f47b5c', '#ffad82', '#c73e32']],
+  ml: [0.56, -0.36, 0.13, ['#e35645', '#b33539', '#ff9074']],
+  release: [0.04, 0.58, 0.05, ['#ffad82', '#ffdab9', '#f47b5c']],
 };
 
 // Reuse soft point sprites instead of making gradients for thousands of
@@ -170,14 +172,20 @@ export function knowledgeMap(root, select) {
     last = 0;
     schedule();
   });
+  const botPulses = new Map(),
+    lastReports = new Map();
   function updateActivity() {
-    busy = !!(running.length || commit);
+    busy = !!(running.length || commit || botPulses.size);
     for (const g of groups) {
       const github = g.topic.id === 'release';
       const jobs = running.filter((job) => job.station === g.topic.id);
-      g.running = github ? !!commit : jobs.length > 0;
+      g.running = github ? !!commit : jobs.length > 0 || botPulses.has(g.topic.id);
       g.label.dataset.active = String(g.running);
-      const suffix = github ? 'New commit' : jobs.length + ' running';
+      const suffix = botPulses.has(g.topic.id)
+        ? 'Updated'
+        : github
+          ? 'New commit'
+          : jobs.length + ' running';
       g.status.textContent = g.running ? suffix : '';
       g.status.hidden = !g.running;
       for (const n of g.nodes) {
@@ -204,6 +212,7 @@ export function knowledgeMap(root, select) {
           : topic.items.filter((item) => item.id?.startsWith('preset:')).length;
       label.dataset.topic = topic.id;
       const status = document.createElement('small');
+      count.hidden = topic.id.endsWith('Bot');
       label.append(count, status);
       label.onclick = () => choose(topic);
       root.append(label);
@@ -291,17 +300,17 @@ export function knowledgeMap(root, select) {
     }
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
-    c.fillStyle = '#05080e';
+    c.fillStyle = '#020203';
     c.fillRect(0, 0, w, h);
     c.globalCompositeOperation = 'lighter';
-    glow(X * 0.72, Y * 0.65, halo * 1.54, '#193554', 0.56);
-    glow(X * 1.22, Y * 1.24, halo * 1.26, '#2f4752', 0.36);
-    glow(X, Y, halo * 0.91, '#a45241', 0.25);
+    glow(X * 0.72, Y * 0.65, halo * 1.54, '#260909', 0.56);
+    glow(X * 1.22, Y * 1.24, halo * 1.26, '#270f08', 0.36);
+    glow(X, Y, halo * 0.91, '#732412', 0.25);
     for (const [x, y, z, a] of dust) {
       const px = x * w + z * 40 * sa,
         py = y * h + z * 40 * sb;
-      dot(px, py, 0.21 + z * 0.94, '#acc5fa', 0.06 + 0.34 * a);
-      if (z > 0.975) glow(px, py, 6, '#7a96dd', 0.22);
+      dot(px, py, 0.18 + z * 0.87, '#ffdab9', 0.06 + 0.34 * a);
+      if (z > 0.975) glow(px, py, 6, '#ffad82', 0.22);
     }
     // Static points mark depth without implying background activity.
     for (const [i, a] of [0.48, -0.82, 0.21].entries()) {
@@ -313,7 +322,7 @@ export function knowledgeMap(root, select) {
           r * (cos(u) * sin(a) + sin(u) * cos(a) * 0.56),
           r * sin(u) * 0.64,
         );
-        dot(q.x, q.y, q.p * 1.1, '#aabfee', 0.105 + 0.19 * cos(u) ** 2);
+        dot(q.x, q.y, q.p * 1.1, '#f47b5c', 0.105 + 0.19 * cos(u) ** 2);
       }
     }
     let closest = 12;
@@ -352,7 +361,7 @@ export function knowledgeMap(root, select) {
             }
             if (j && j % 3) line(q, layer[j - 1].xy);
           }
-          stroke(fan.hue, 0.72, power * (0.125 + 0.062 * hub.p + 0.22 * energy));
+          stroke(fan.hue, 0.72, power * (0.074 + 0.045 * hub.p + 0.22 * energy));
           for (const m of layer) {
             if (m.brightness < 0.45) continue;
             const q = m.xy;
@@ -361,7 +370,7 @@ export function knowledgeMap(root, select) {
               q.y,
               (0.36 + m.brightness ** 4 * 1.12) * q.p,
               fan.hue,
-              power * (0.42 + 0.52 * energy),
+              power * (0.34 + 0.56 * energy),
             );
             if (m.brightness > 0.944)
               glow(q.x, q.y, 9 * q.p, fan.hue, (0.34 + 0.6 * energy) * power);
@@ -467,7 +476,7 @@ export function knowledgeMap(root, select) {
       c.lineTo(X + size * cos(theta), Y + size * sin(theta));
       stroke('#ffe2cf', 0.42 + 0.32 * z, 0.04 + 0.095 * z);
     }
-    const radius = halo * (busy ? 1.1 + 0.11 * sin(t * 4.2) : 0.89);
+    const radius = halo * (busy ? 1.1 + 0.11 * sin(t * 4.2) : 0.69);
     glow(X, Y, radius * 0.53, '#ff8b70', 0.57);
     glow(X, Y, radius * 0.26, '#ffb18a', 0.86);
     glow(X, Y, radius * 0.153, '#fff4db', 1);
@@ -588,7 +597,23 @@ export function knowledgeMap(root, select) {
   );
   return {
     load,
-    activity(jobs, sha) {
+    activity(jobs, sha, bots) {
+      for (const name of ['status', 'updates']) {
+        const id = name + 'Bot',
+          stamp = bots?.[name]?.changed;
+        if (stamp && lastReports.get(id) && stamp !== lastReports.get(id)) {
+          clearTimeout(botPulses.get(id));
+          botPulses.set(
+            id,
+            setTimeout(() => {
+              botPulses.delete(id);
+              updateActivity();
+            }, 4500),
+          );
+          updateActivity();
+        }
+        lastReports.set(id, stamp);
+      }
       const next = jobs.filter(
         (j) => j.status === 'running' && !j.cancel && (j.station === 'ml' || j.station === 'ids'),
       );

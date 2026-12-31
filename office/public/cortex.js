@@ -99,7 +99,7 @@ export function cortex(root, select) {
   const stage = document.createElement('div'),
     old = document.createElement('div');
   stage.className = old.className = 'mapLayer';
-  old.hidden = true;
+  stage.hidden = true;
   root.append(stage, old);
   const legacy = knowledgeMap(old, select);
   const canvas = document.createElement('canvas');
@@ -315,12 +315,13 @@ export function cortex(root, select) {
     schedule();
   }
   choices.forEach(
-    (button, i) =>
+    (button) =>
       (button.onclick = () => {
+        const i = Number(button.dataset.form);
         choices.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
         stage.hidden = i === 3;
         old.hidden = !stage.hidden;
-        document.querySelector('.density').style.visibility = stage.hidden ? 'hidden' : 'visible';
+        document.querySelector('.density').hidden = stage.hidden;
         if (i !== 3) {
           previous = layout;
           layout = i;
@@ -336,11 +337,18 @@ export function cortex(root, select) {
   return {
     load(data) {
       topics = data;
-      legacy.load(data);
+      legacy.load(
+        data.length
+          ? [
+              ...data,
+              ...groups.slice(3).map(([id, title]) => ({ id, title, items: [{ id, title }] })),
+            ]
+          : [],
+      );
       schedule();
     },
     activity(jobs, sha, bots) {
-      legacy.activity(jobs, sha);
+      legacy.activity(jobs, sha, bots);
       const next = new Set(
         jobs
           .filter((j) => !j.cancel && j.status === 'running')
