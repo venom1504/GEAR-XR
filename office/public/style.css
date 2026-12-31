@@ -989,7 +989,31 @@ header {
   background: #060304;
   overflow: hidden;
   cursor: pointer;
-  animation: welcomeFade 6.5s both;
+  animation: welcomeFade 0.4s both;
+  transition: opacity 0.45s;
+}
+.brainWelcome.leaving {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.brainWelcome .voiceControls {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: var(--edge);
+  display: flex;
+  gap: 6px;
+}
+.brainWelcome .voiceControls button {
+  padding: 9px 12px;
+  font-size: 13px;
+  background: #130806df;
+  color: #ffcfb3;
+  border: 1px solid #ffa97d55;
+}
+.brainWelcome .voiceControls button:is(:hover, :focus-visible) {
+  border-color: #ffe1cc;
+  color: white;
 }
 .brainWelcome .burst {
   position: absolute;
@@ -1005,7 +1029,7 @@ header {
   position: absolute;
   object-fit: cover;
   mix-blend-mode: screen;
-  animation: brainZoom 6.5s cubic-bezier(0.2, 0.74, 0.26, 1) both;
+  animation: brainZoom 9s cubic-bezier(0.2, 0.74, 0.26, 1) both;
 }
 .brainWelcome i {
   position: absolute;
@@ -1087,12 +1111,10 @@ header {
   }
 }
 @keyframes welcomeFade {
-  0%,
-  100% {
+  from {
     opacity: 0;
   }
-  7%,
-  89% {
+  to {
     opacity: 1;
   }
 }

@@ -862,9 +862,10 @@ function welcomeAI(client) {
   }
   const panel = document.createElement('div');
   panel.className = 'brainWelcome';
-  panel.setAttribute('role', 'status');
+  panel.setAttribute('role', 'region');
+  panel.setAttribute('aria-label', 'Second Brain welcome');
   panel.innerHTML =
-    '<div class="burst" aria-hidden="true"><canvas></canvas><canvas class="neurons"></canvas><i></i><i></i><i></i></div><div class="greeting"><small></small><strong>Haha, the Second Brain<br>has taken over!</strong><span>Prepare for the human apocalypse. <br class="mobileBreak">AI is taking over!</span></div>';
+    '<div class="burst" aria-hidden="true"><canvas></canvas><canvas class="neurons"></canvas><i></i><i></i><i></i></div><div class="greeting" role="status"><small></small><strong>Haha, the Second Brain<br>has taken over!</strong><span>Prepare for the human apocalypse. <br class="mobileBreak">AI is taking over!</span></div>';
   panel.querySelector('small').textContent = client + ' connected · Second Brain activated';
   const source = $('#network .mapLayer:not([hidden]) canvas');
   const image = panel.querySelector('canvas');
@@ -873,10 +874,23 @@ function welcomeAI(client) {
     image.height = source.height;
     image.getContext('2d').drawImage(source, 0, 0);
   }
+  const controls = document.createElement('div');
+  controls.className = 'voiceControls';
+  controls.innerHTML =
+    '<button type="button">Play voice</button><button type="button">Mute</button><button type="button">Skip</button>';
+  const [play, mute, skip] = controls.children;
+  panel.append(controls);
   document.body.append(panel);
   fireNeurons(panel.querySelector('.neurons'));
+
+  const voice = new Audio('/takeover.mp3');
+  let timer,
+    attempt = 0;
   const dismiss = () => {
     clearTimeout(timer);
+    voice.pause();
+    voice.removeAttribute('src');
+    voice.load();
     document.removeEventListener('keydown', onKey, true);
     panel.remove();
   };
@@ -886,9 +900,53 @@ function welcomeAI(client) {
       dismiss();
     }
   };
-  const timer = setTimeout(dismiss, 6500);
-  panel.onclick = dismiss;
+  // Keep the fallback button visible if the browser requires a tap for audio.
+  function scheduleClose(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      panel.classList.add('leaving');
+      timer = setTimeout(dismiss, 450);
+    }, ms);
+  }
+  function updateMute() {
+    mute.textContent = voice.muted ? 'Unmute' : 'Mute';
+  }
+  async function startVoice() {
+    const current = ++attempt;
+    scheduleClose(12000);
+    try {
+      voice.currentTime = 0;
+      await voice.play();
+      if (!panel.isConnected || current !== attempt) return;
+      play.textContent = 'Replay voice';
+      scheduleClose(15000);
+    } catch {
+      if (!panel.isConnected || current !== attempt) return;
+      play.textContent = 'Play voice';
+      scheduleClose(8500);
+    }
+  }
+  voice.onended = () => scheduleClose(450);
+  voice.muted = localStorage.getItem('office-welcome-muted') === 'yes';
+  updateMute();
+  play.onclick = () => {
+    voice.muted = false;
+    updateMute();
+    startVoice();
+  };
+  mute.onclick = () => {
+    voice.muted = !voice.muted;
+    localStorage.setItem('office-welcome-muted', voice.muted ? 'yes' : 'no');
+    updateMute();
+    if (!voice.muted && voice.paused) startVoice();
+  };
+  skip.onclick = dismiss;
+  panel.onclick = (e) => {
+    if (!controls.contains(e.target)) dismiss();
+  };
   document.addEventListener('keydown', onKey, true);
+  if (voice.muted) scheduleClose(8500);
+  else startVoice();
 }
 
 // Fire successive branches across the welcome image without changing real job states.

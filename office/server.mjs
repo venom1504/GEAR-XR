@@ -19,6 +19,25 @@ const files = new Map(
   ]),
 );
 files.set('/', 'public/index.html');
+// Support byte-range probes from mobile audio players.
+const takeover = readFileSync(new URL('public/takeover.mp3', import.meta.url));
+function sendVoice(req, res) {
+  const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+  const start = range ? Number(range[1]) : 0;
+  const end = Math.min(takeover.length - 1, range?.[2] ? Number(range[2]) : Infinity);
+  if (start > end) {
+    res.writeHead(416, { 'Content-Range': 'bytes */' + takeover.length });
+    return res.end();
+  }
+  res.writeHead(range ? 206 : 200, {
+    'Content-Type': 'audio/mpeg',
+    'Content-Length': end - start + 1,
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'public, max-age=3600',
+    ...(range && { 'Content-Range': 'bytes ' + start + '-' + end + '/' + takeover.length }),
+  });
+  res.end(req.method === 'HEAD' ? undefined : takeover.subarray(start, end + 1));
+}
 const catalog = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
 const brain = brainIndex(catalog);
 // Saved public main commits are display-only. Keep the monitor's baseline
@@ -180,6 +199,8 @@ export function office(env = process.env, fetchImpl = fetch) {
     try {
       const url = new URL(req.url, 'http://office'),
         path = url.pathname;
+      if (path === '/takeover.mp3' && ['GET', 'HEAD'].includes(req.method))
+        return sendVoice(req, res);
       if (req.method === 'GET' && files.has(path)) {
         const f = files.get(path);
         const data = readFileSync(new URL(f, import.meta.url));

@@ -192,3 +192,20 @@ test('map and search include only bots, their runs and GitHub commits, with stab
   assert.equal(refreshed[1].status, 'passed');
   assert.equal(refreshed[3].cached, true);
 });
+
+test('Welcome audio plays as a full MP3 and supports mobile range requests', async (t) => {
+  const { origin } = await startOffice(t);
+  const url = origin + '/takeover.mp3';
+  const all = await fetch(url);
+  assert.equal(all.headers.get('content-type'), 'audio/mpeg');
+  const data = Buffer.from(await all.arrayBuffer());
+  assert.ok(data.length > 10000);
+  const probe = await fetch(url, { headers: { Range: 'bytes=0-1' } });
+  assert.equal(probe.status, 206);
+  assert.equal(probe.headers.get('content-range'), 'bytes 0-1/' + data.length);
+  assert.deepEqual(Buffer.from(await probe.arrayBuffer()), data.subarray(0, 2));
+  assert.equal(
+    (await fetch(url, { headers: { Range: 'bytes=' + data.length + '-' } })).status,
+    416,
+  );
+});
