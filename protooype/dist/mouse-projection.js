@@ -1,4 +1,4 @@
-import { createGenePicker } from './mouse-gene-picker.js';
+import { createGenePicker } from './mouse-gene-picker.js?v=weight-1';
 import { parsePattern } from './mouse-projection-input.js';
 
 const basis = 'Gene\tSet_A\tSet_B\nSlc17a7\t1\t0\nSlc17a6\t1\t0.2\nGad2\t0\t1\nSlc32a1\t0.2\t1';

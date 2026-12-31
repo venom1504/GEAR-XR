@@ -1,5 +1,5 @@
 import { fetchVector } from './mouse-expression-data.js';
-import { createProjection } from './mouse-projection.js?v=panel-1';
+import { createProjection } from './mouse-projection.js?v=weight-1';
 import {
   decodeExpression,
   expressionPalette,

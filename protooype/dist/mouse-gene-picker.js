@@ -11,6 +11,7 @@ export function createGenePicker(change) {
       <button type="button" id="projectionClear">Clear selection</button>
     </div>
     <p role="status" id="projectionCount"></p>
+    <div id="projectionKey" role="note"></div>
     <div id="projectionList" role="group" aria-label="Measured genes"></div>
     <p id="projectionWeights"></p>`;
   const [search, all, clear, count, list, note] = [
@@ -21,6 +22,7 @@ export function createGenePicker(change) {
     'List',
     'Weights',
   ].map((id) => panel.querySelector('#projection' + id));
+  const key = panel.querySelector('#projectionKey');
   const selection = new Map();
   let genes = [],
     matches = [],
@@ -34,15 +36,11 @@ export function createGenePicker(change) {
     all.disabled = !matches.length;
     all.textContent = search.value.trim() ? 'Select matches' : 'Select all';
     clear.disabled = !selection.size;
-    note.textContent =
-      (algorithm === 'binary'
-        ? 'Count selected genes with RNA above zero.'
-        : 'Weights start at 1. Edit them here or load a file for multiple patterns.') +
-      (selection.size > 100 &&
-      (selection.size !== genes.length ||
-        (algorithm !== 'binary' && [...selection.values()].some((v) => Number(v) !== 1)))
-        ? ' Large selections may download hundreds of MB.'
-        : '');
+    note.hidden =
+      selection.size <= 100 ||
+      (selection.size === genes.length &&
+        (algorithm === 'binary' || [...selection.values()].every((v) => Number(v) === 1)));
+    note.textContent = 'Large selections may download hundreds of MB.';
   }
   function render() {
     const q = search.value.toLowerCase().trim();
@@ -65,6 +63,8 @@ export function createGenePicker(change) {
       const weight = document.createElement('input');
       weight.type = 'number';
       weight.step = 'any';
+      weight.setAttribute('aria-describedby', key.id);
+      if (algorithm !== 'pca') weight.min = '0';
       weight.setAttribute('aria-label', g.symbol + ' weight');
       weight.value = selection.get(g.symbol) ?? '1';
       weight.hidden = !check.checked;
@@ -114,6 +114,13 @@ export function createGenePicker(change) {
           }))
           .sort((a, b) => a.symbol.localeCompare(b.symbol));
       algorithm = method;
+      key.innerHTML =
+        method === 'binary'
+          ? '<strong>Binary count</strong> Each selected gene adds 1 if its measured RNA is above zero, otherwise 0. Weights are ignored.'
+          : method === 'pca'
+            ? '<strong>Gene weight · PCA</strong> The number multiplies each gene’s measured RNA when calculating the score.<br><b>1</b> default · <b>0.5</b> half · <b>2</b> double · <b>0</b> omit · <b>−1</b> subtract'
+            : '<strong>Gene weight · NMF</strong> The number sets the gene’s relative level in the pattern. A weight of <b>2</b> means twice the expected RNA of a gene weighted <b>1</b> (default). Use zero or positive weights.';
+
       render();
     },
     text() {
