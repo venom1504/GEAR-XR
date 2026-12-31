@@ -1,3 +1,4 @@
+import { displayName, creditIndex } from './credits.mjs';
 import { projectHistory } from './history.mjs';
 import { createRooms } from './rooms.mjs';
 import { createSync } from './sync.mjs';
@@ -155,8 +156,30 @@ export function office(env = process.env, fetchImpl = fetch) {
     const key = env['GEAR_' + role.toUpperCase() + '_HASH'];
     if (!/^[0-9a-f]{64}$/.test(key) || access.has(key))
       throw Error('Configure unique office access hashes');
-    access.set(key, { role });
+    access.set(key, {
+      role,
+      name:
+        role === 'admin'
+          ? env.GEAR_OWNER_NAME ||
+            (env.GEAR_OFFICE_URL?.replace(/\/$/, '') === 'https://gear-xr-office.onrender.com'
+              ? 'Ritvik'
+              : undefined)
+          : undefined,
+    });
   }
+  function rememberIdentity(c) {
+    if (c?.name && c.github && !c.recorded) {
+      journal.event(
+        'GitHub identity',
+        c.name,
+        'GitHub @' + c.github,
+        'credit:' + hash(c.name + '@' + c.github).slice(0, 20),
+      );
+      c.recorded = true;
+    }
+  }
+  const profiles = () =>
+    [...access.values()].filter((c) => c.name && c.role !== 'worker' && !(c.until <= Date.now()));
   const connector = createConnector({
     origin:
       env.GEAR_OFFICE_URL ||
@@ -169,8 +192,15 @@ export function office(env = process.env, fetchImpl = fetch) {
         return { role: cred.role, until: cred.until };
       return { ...cred, owner: hash(key), chat: cred.role === 'admin' || cred.chat === true };
     },
-    connected: (client) =>
-      journal.event('AI connection', client + ' connected', 'AI connector authorized.'),
+    connected: (client, person, tag) => {
+      rememberIdentity(profiles().find((c) => c.name === person));
+      journal.event(
+        'AI connection',
+        client + ' connected',
+        person ? 'Owner ' + person + '\nAgent ' + tag : 'AI connector authorized.',
+        'ai:' + tag,
+      );
+    },
     relay: rooms.relay,
     read: journal.read,
     append: (note, author) => journal.add(note, author, 'AI handoff'),
@@ -301,12 +331,14 @@ export function office(env = process.env, fetchImpl = fetch) {
         return feed.subscribe(res, credential, queue.snapshot(), send);
       }
       const { sites, channels, githubAvailable } = monitor;
-      const changes = githubAvailable
-        ? monitor.changes
-        : (monitor.changes.length ? monitor.changes : historySnapshot).map((c) => ({
-            ...c,
-            cached: true,
-          }));
+      const changes = (
+        githubAvailable
+          ? monitor.changes
+          : (monitor.changes.length ? monitor.changes : historySnapshot).map((c) => ({
+              ...c,
+              cached: true,
+            }))
+      ).map(creditIndex(member ? profiles() : []));
       if (req.method === 'GET' && path === '/api/state') {
         const state = member ? queue.view() : { jobs: [], devices: [] };
         return send(200, {
@@ -324,6 +356,9 @@ export function office(env = process.env, fetchImpl = fetch) {
           ...(member
             ? {
                 journalVersion: journal.version(chat),
+                agents: connector
+                  .list()
+                  .map(({ person, client, tag }) => ({ person, client, tag })),
                 channels,
                 events,
                 advice: advice(sites, state.jobs, state.devices, githubAvailable ? changes : []),
@@ -340,6 +375,8 @@ export function office(env = process.env, fetchImpl = fetch) {
             sites,
             bots: bots && Date.now() - bots.at < 100000 ? bots : null,
             entries,
+            profiles: member ? profiles() : [],
+            agents: member ? connector.list() : [],
             jobs: member ? queue.view().jobs : [],
           }),
         );
@@ -433,7 +470,15 @@ export function office(env = process.env, fetchImpl = fetch) {
         queue.result(b, owner);
         return send(200, { ok: true });
       }
-      if (member && path === '/api/join') return send(200, queue.presence(b, owner, 'browser'));
+      if (member && path === '/api/join') {
+        const name = credential.name || (typeof b.name === 'string' && displayName(b.name.trim()));
+        if (!name || /[\p{C}·]/u.test(name))
+          return send(400, { error: 'Choose a plain display name.' });
+        queue.presence({ ...b, name }, owner, 'browser');
+        credential.name = name;
+        rememberIdentity(credential);
+        return send(200, { name });
+      }
       if (member && path === '/api/leave') {
         rooms.leave(owner, b.id);
         queue.leave(b.id, owner);
@@ -455,7 +500,7 @@ export function office(env = process.env, fetchImpl = fetch) {
         return send(200, { id: queue.queue(b.preset, b.target, author).id });
       }
       if (admin && path === '/api/queue') {
-        const j = queue.queue(b.preset);
+        const j = queue.queue(b.preset, undefined, undefined, credential.name);
         return send(200, { id: j.id });
       }
       if (admin && path === '/api/cancel') {
@@ -469,8 +514,34 @@ export function office(env = process.env, fetchImpl = fetch) {
       if (admin && path === '/api/invite' && ['worker', 'member'].includes(b.role)) {
         for (const [k, v] of access) if (v.until < Date.now()) access.delete(k);
         if (access.size > 100) return send(429, { error: 'Invite limit reached' });
+        const name = typeof b.name === 'string' ? displayName(b.name.trim()) : '';
+        const github =
+          typeof b.github === 'string' ? b.github.trim().replace(/^@/, '').toLowerCase() : '';
+        if (
+          name.length > 40 ||
+          /[\p{C}·]/u.test(name) ||
+          (github && !/^[a-z0-9][a-z0-9-]{0,38}$/.test(github))
+        )
+          return send(400, { error: 'Enter a name and an optional GitHub username.' });
+        if (
+          b.role === 'member' &&
+          name &&
+          profiles().some(
+            (p) =>
+              (github && p.github === github && p.name !== name) ||
+              (p.name.toLowerCase() === name.toLowerCase() &&
+                p.github &&
+                github &&
+                p.github !== github),
+          )
+        )
+          return send(409, {
+            error: 'This name and GitHub username conflict with an existing profile.',
+          });
         const key = randomBytes(32).toString('hex');
         access.set(hash(key), {
+          name,
+          github,
           role: b.role,
           chat: b.role === 'member' && b.chat === true,
           until: Date.now() + 86400000,

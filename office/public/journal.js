@@ -49,7 +49,7 @@ function aiSetup(esc, admin, signedIn = false) {
     <ol>
       <li>In <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a>, open Plugins and add a custom MCP server. In <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer">Claude ↗</a>, add a custom connector in Connectors.</li>
       <li>Paste the URL, choose OAuth and use automatic registration if asked.</li>
-      <li>Enter your team key only on the GEAR-XR authorization page. Keep it out of chat. Review access and approve it.</li>
+      <li>Use your own Office key on the GEAR-XR authorization page. This links the AI to your name. Keep it out of chat. Review access and approve it.</li>
     </ol>
     <div class="section">Project instructions <button data-copy="instructions">Copy instructions</button></div>
     <p>Enable the connector in your project and add this to its instructions.</p>

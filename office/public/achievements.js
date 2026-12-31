@@ -1,3 +1,4 @@
+import { recordLabel } from './network.js';
 // One announcement per observed change, even if an event touches several edges.
 // The first snapshot for each access level is a baseline, never a replay queue.
 export function tracker() {
@@ -21,7 +22,7 @@ export function tracker() {
       seen.add(id);
       const person = source === 'Connections' && title.match(/^(.+) connected · browser$/);
       if (person) {
-        const name = person[1].trim().toLowerCase();
+        const name = (row.credit || person[1]).trim().toLowerCase();
         if (teammates.has(name)) continue;
         teammates.add(name);
       }
@@ -117,7 +118,7 @@ export function achievements(open, activate) {
       '<button class="inspectUnlock"><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 2 43 13v22L24 46 5 35V13Z"/><path d="M12 30 23 16 35 28 12 30 26 36 35 28"/><g><circle cx="12" cy="30" r="3"/><circle cx="23" cy="16" r="4"/><circle cx="35" cy="28" r="3"/><circle cx="26" cy="36" r="2"/></g></svg><span><strong></strong><span></span><small></small></span></button><button class="dismissUnlock" aria-label="Dismiss achievement">×</button>';
     box.querySelector('strong').textContent = label;
     box.querySelector('span span').textContent = detail;
-    box.querySelector('small').textContent = [row.author || row.worker, row.source]
+    box.querySelector('small').textContent = [recordLabel(row) || row.worker, row.source]
       .filter(Boolean)
       .join('  ·  ');
     box.querySelector('.inspectUnlock').onclick = () => {

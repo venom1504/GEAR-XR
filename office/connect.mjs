@@ -151,7 +151,7 @@ ${
     ? '</main></html>'
     : `<h1>Connect ${client} to the team journal?</h1>
 <p>${client} will be able to search and read the shared project brief, notes and activity. Anyone who can use this connection can retrieve them.</p>
-<p>Only continue if you started this connection. Use your team key here. Your key stays with GEAR-XR.</p>
+<p>Only continue if you started this connection. Use your own team key here. The team will see your Office name linked to this connection. Your key stays with GEAR-XR.</p>
 <form action="/oauth/authorize" method="post" autocomplete="off">
 <input type="hidden" name="ticket" value="${ticket}">
 <label>Team key<input type="password" name="key" required autofocus autocomplete="off"></label>
@@ -399,15 +399,19 @@ export function createConnector(options) {
   }
   function list() {
     prune();
-    return [...grants.values()].map(({ id, client, author, write, chat, until, createdAt }) => ({
-      id,
-      client,
-      author,
-      write,
-      chat,
-      until,
-      createdAt,
-    }));
+    return [...grants.values()].map(
+      ({ id, client, author, write, chat, until, createdAt, person, tag }) => ({
+        person,
+        tag,
+        id,
+        client,
+        author,
+        write,
+        chat,
+        until,
+        createdAt,
+      }),
+    );
   }
   function revoke(id) {
     if (id !== undefined) return Number(grants.delete(id));
@@ -552,6 +556,7 @@ export function createConnector(options) {
         write: b.write === 'yes',
         chat,
         owner: user.owner,
+        person: user.name,
         confirmation: pending.cookie,
         grantUntil: until,
         until: Math.min(until, Date.now() + minute),
@@ -596,12 +601,16 @@ export function createConnector(options) {
       codes.delete(key);
       if (grants.size >= 128) reject('temporarily_unavailable', 429);
       const id = random().slice(0, 18);
-      options.connected?.(client.label);
+      const tag = random().slice(0, 12);
+      const person = code.person;
+      options.connected?.(client.label, person, tag);
       return issue(res, {
         id,
         client: client.label,
+        tag,
+        person,
         clientId: client.id,
-        author: client.label + ' · ' + id.slice(0, 6),
+        author: [person, client.label, tag].filter(Boolean).join(' · '),
         scope: code.scope,
         write: code.write,
         chat: code.chat,

@@ -1,3 +1,4 @@
+import { notes } from './credits.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 
 const fingerprint = (s) => createHash('sha256').update(s).digest('hex');
@@ -74,9 +75,9 @@ export function createJournal(storage) {
   // Automatic events can arrive in bursts. Keep them pending until the backing
   // store acknowledges them. Manual writes never report success on a failed save.
   let flushing = false;
-  function event(source, title, body) {
+  function event(source, title, body, eventId) {
     enqueue({
-      id: 'run:office:' + randomUUID(),
+      id: 'run:office:' + (eventId || randomUUID()),
       at: Date.now(),
       source,
       author: 'Office',
@@ -354,7 +355,8 @@ export function createJournal(storage) {
   async function activityRows() {
     if (!initialized) await locked(load);
     return [...records.values()].filter(
-      (r) => !r.restricted && /^(run:|project:|git:[a-f0-9]{40}$)/.test(r.id),
+      (r) =>
+        !r.restricted && (notes.has(r.source) || /^(run:|project:|git:[a-f0-9]{40}$)/.test(r.id)),
     );
   }
   // Signed local test summaries enter the same encrypted backup as Office jobs.

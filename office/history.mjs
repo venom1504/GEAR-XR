@@ -1,3 +1,4 @@
+import { creditIndex, notes, noteRecord, displayName } from './credits.mjs';
 import { readFileSync } from 'node:fs';
 const baseline = JSON.parse(readFileSync(new URL('project-history.json', import.meta.url), 'utf8'));
 const catalog = baseline.catalog;
@@ -25,6 +26,7 @@ function commit(c) {
     topic: 'release',
     at: +new Date(c.date),
     author: clean(c.author),
+    login: clean(c.login) || undefined,
     source: 'GitHub · ' + c.branch,
     title: clean(c.title) || 'Untitled commit',
     text: [c.scope, sha.slice(0, 8)].filter(Boolean).join(' · ') + files,
@@ -80,6 +82,8 @@ const categories = {
 };
 function fromJournal(r) {
   if (r.restricted) return;
+  if (notes.has(r.source)) return noteRecord(r);
+  const ai = r.source === 'AI connection' && r.body.match(/^Owner (.+)\nAgent ([\w-]+)$/);
   const topic =
     r.source === 'Discord'
       ? r.title.startsWith('Site status')
@@ -87,7 +91,9 @@ function fromJournal(r) {
         : 'updatesBot'
       : categories[r.source];
   if (!topic || !/^(run|project):/.test(r.id)) return;
-  const preset = r.body.match(/^Preset ([\w-]+)\n/)?.[1];
+  const preset = ['ML bot', 'Cell ID bot'].includes(r.source)
+    ? r.body.match(/^Preset ([\w-]+)\n/)?.[1]
+    : undefined;
   const requested = preset ? r.body.match(/\nRequested by ([^\n]+)/)?.[1] : undefined;
   const participant =
     r.source === 'Connections'
@@ -111,7 +117,10 @@ function fromJournal(r) {
     parent: revision ? 'commit:' + revision : undefined,
     preset,
     status,
-    author: requested,
+    author: requested || ai?.[1] || undefined,
+    credit: requested || ai?.[1] || undefined,
+    agent: ai?.[2] || undefined,
+    attribution: requested ? 'Requested by' : ai ? 'Connected by' : undefined,
     worker: preset ? r.author : undefined,
   };
 }
@@ -122,6 +131,12 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
   function save(item) {
     if (!item || !Number.isFinite(item.at)) return;
     const old = events.get(item.id);
+    if (old?.login && !item.login) item.login = old.login;
+    if (old && item.login && !old.login) {
+      // Preserve the archived author and paths while adding the linked login.
+      old.login = item.login;
+      revision++;
+    }
     if (
       old &&
       (old.topic === 'release'
@@ -223,6 +238,7 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
                 title: row.commit.message.split('\n')[0],
                 date: row.commit.committer?.date || row.commit.author.date,
                 author: row.commit.author.name || row.author?.login,
+                login: row.author?.login,
               };
               save(commit(change));
               if (
@@ -251,7 +267,7 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
       }),
     );
   }
-  function records({ sites = [], bots, entries = [], jobs = [] } = {}) {
+  function records({ sites = [], bots, entries = [], jobs = [], profiles = [], agents = [] } = {}) {
     const map = new Map(events);
     for (const r of entries) {
       const item = fromJournal(r);
@@ -277,6 +293,8 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
           text: j.summary || j.preset,
           at: j.updatedAt,
           author: j.requestedBy,
+          credit: j.requestedBy,
+          attribution: 'Requested by',
           worker: j.worker,
           preset: j.preset,
         });
@@ -310,7 +328,53 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
           text: 'Discord monitor process state. Delivery is unconfirmed.',
         });
       }
-    return [...map.values()].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+    const historical = [];
+    for (const r of entries) {
+      if (r.restricted || r.source !== 'GitHub identity') continue;
+      const github = r.body?.match(/^GitHub @([a-z0-9-]+)$/)?.[1];
+      if (github) historical.push({ name: r.title, github });
+    }
+    const credit = creditIndex([...historical, ...profiles]);
+    const active = new Set(agents.map((g) => g.tag));
+    // A restored grant can precede journal sync. Give it the same record ID.
+    for (const g of agents) {
+      const id = 'run:office:ai:' + g.tag;
+      if (!map.has(id))
+        map.set(id, {
+          id,
+          at: g.createdAt,
+          topic: 'team',
+          source: 'AI connection',
+          title: g.client + ' connected',
+          text: 'Authorized AI connection',
+          author: g.person,
+          credit: g.person,
+          attribution: 'Connected by',
+          agent: g.tag,
+        });
+    }
+    return [...map.values()]
+      .map((row) => {
+        if (row.topic === 'release') return credit(row);
+        if (
+          row.source === 'Connections' &&
+          row.participant &&
+          !row.title.match(/ connected · (worker|compute enabled)$/)
+        )
+          return { ...row, credit: displayName(row.participant) };
+        if (row.source === 'AI connection')
+          return {
+            ...row,
+            authorized: active.has(row.agent),
+            text:
+              (active.has(row.agent)
+                ? 'Authorized connection'
+                : 'Historical connection · no current authorization') +
+              (row.agent ? ' · ' + row.agent.slice(0, 4) : ' · owner unknown'),
+          };
+        return row;
+      })
+      .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
   }
   return {
     refresh,

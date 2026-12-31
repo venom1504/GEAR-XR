@@ -19,17 +19,15 @@ export function projectGraph(rows) {
     people = new Map();
   const core = { id: 'brain', title: 'Second Brain', core: true };
   nodes.set(core.id, core);
-  // Only a team-visible browser join establishes a person, including when
-  // building a historical slice. Signatures on commits alone never do.
+  // Author labels can predate a join. Only a team event creates a person.
+  const agents = new Map();
   for (const row of rows) {
-    if (
-      row.source !== 'Connections' ||
-      !row.participant ||
-      row.title !== row.participant + ' connected · browser'
-    )
-      continue;
-    const name = row.participant;
-    if (people.has(name)) continue;
+    const ai = row.source === 'AI connection' && row.agent;
+    if (ai) agents.set(row.agent, row.id);
+    const browser =
+      row.source === 'Connections' && row.title === row.participant + ' connected · browser';
+    const name = ai ? row.credit : browser ? row.credit || row.participant : undefined;
+    if (!name || people.has(name)) continue;
     const person = { id: 'person:' + name, title: name, topic: 'people', items: [], person: true };
     people.set(name, person);
     nodes.set(person.id, person);
@@ -95,21 +93,23 @@ export function projectGraph(rows) {
       if (last) connect(last, 'Previous record for ' + service + ' · ' + last.item.title);
       previousEvents.set(key, a);
     }
+    if (item.source === 'AI handoff' && item.agent)
+      connect(nodes.get(agents.get(item.agent)), 'Note from ' + item.author);
     const name =
-      item.source === 'Connections' && / connected · (worker|compute enabled)$/.test(item.title)
-        ? undefined
-        : item.author || item.participant;
+      item.source === 'Connections'
+        ? / connected · (worker|compute enabled)$/.test(item.title)
+          ? undefined
+          : item.credit || item.participant
+        : item.topic === 'release' && !item.linkedCredit
+          ? undefined
+          : item.credit;
     const person = people.get(name);
     if (person) {
       person.items.push(item);
-      const reason = item.participant
-        ? 'Office presence'
-        : item.source === 'GitHub push'
-          ? 'GitHub push · matching name'
-          : item.topic === 'release'
-            ? 'Git commit author · matching name'
-            : 'requested this check';
-      connect(person, name + ' · ' + reason);
+      connect(
+        person,
+        item.attribution ? item.attribution + ' ' + name : name + ' · Office presence',
+      );
     }
     if (item.id.startsWith('commit:')) {
       if (/Main|Prototype/.test(item.scope))
@@ -183,4 +183,13 @@ export function hitTest(nodes, links, x, y, radius = 5) {
     }
   }
   return best;
+}
+
+export function recordLabel(row) {
+  const who = row.credit || row.author;
+  if (!who) return '';
+  const original = [row.author, row.login]
+    .filter((v, i, a) => v && v !== who && a.indexOf(v) === i)
+    .join(' · ');
+  return [row.attribution, who].filter(Boolean).join(' ') + (original ? ' · ' + original : '');
 }

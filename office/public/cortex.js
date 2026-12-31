@@ -1,5 +1,5 @@
 import { tracker, achievements } from './achievements.js';
-import { groups, projectGraph, hitTest } from './network.js';
+import { groups, projectGraph, hitTest, recordLabel } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
 function fraction(id) {
@@ -183,7 +183,7 @@ export function cortex(root, select) {
     const definitions = visible.filter((r) => r.id.startsWith('preset:'));
     const clients = new Map();
     for (const row of visible) {
-      if (row.source === 'AI connection') clients.set(row.title, row);
+      if (row.source === 'AI connection' && row.authorized) clients.set('agent:' + row.agent, row);
       if (row.source === 'Connections' && row.participant) {
         if (/ connected · (worker|compute enabled)$/.test(row.title))
           clients.set(row.participant, row);
@@ -219,7 +219,10 @@ export function cortex(root, select) {
       const b = pins.get(r.id);
       b.textContent = r.preset
         ? r.title
-        : r.participant || r.title.replace(/ connected$/, '') + ' · AI';
+        : r.participant ||
+          [r.credit || 'Unassigned', r.title.replace(/ connected$/, ''), r.agent?.slice(0, 4)]
+            .filter(Boolean)
+            .join(' · ');
       b.title = r.title + ' · ' + r.text;
     });
     directory.hidden = !show || !pins.size;
@@ -618,7 +621,7 @@ export function cortex(root, select) {
         ? [
             r.title,
             hit.reason || recordTopic(r).title + ' · ' + r.source,
-            [r.author, stamp(r.at)].filter(Boolean).join(' · '),
+            [recordLabel(r), stamp(r.at)].filter(Boolean).join(' · '),
           ].join('\n')
         : hit.trunk
           ? hit.reason + ' · ' + hit.a.items.length + ' records'
@@ -697,7 +700,7 @@ export function cortex(root, select) {
     search(q) {
       return visible
         .filter((r) =>
-          [r.title, r.author, r.participant, r.source, r.worker, r.text, groups[r.topic][0]]
+          [r.title, recordLabel(r), r.participant, r.source, r.worker, r.text, groups[r.topic][0]]
             .join(' ')
             .toLowerCase()
             .includes(q.toLowerCase()),

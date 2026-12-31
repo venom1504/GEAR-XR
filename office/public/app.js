@@ -1,3 +1,4 @@
+import { recordLabel } from './network.js';
 import { cortex } from './cortex.js';
 import { mountJournal } from './journal.js';
 const $ = (s) => document.querySelector(s);
@@ -81,6 +82,7 @@ async function refreshMap() {
     st.changes[0]?.sha,
     st.historyRevision,
     st.journalVersion,
+    ...(st.agents || []).map((g) => g.tag),
     st.bots?.at,
     ...(st.sites || []).map((s) => s.checkedAt),
     st.changes[0]?.cached,
@@ -164,7 +166,7 @@ function changes(n = 12) {
           '">' +
           esc(c.title.replace(/\[skip render\]/gi, '').trim()) +
           '<small>' +
-          esc(c.author) +
+          esc(recordLabel(c)) +
           ' · ' +
           esc(c.scope) +
           ' · ' +
@@ -303,9 +305,20 @@ function team() {
           )
           .join('')
       : locked()) +
+    (roles() && st.agents?.length
+      ? heading('Authorized AI connections') +
+        st.agents
+          .map(
+            (g) =>
+              '<div class="feed">' +
+              esc([g.person || 'Unassigned', g.client, g.tag.slice(0, 4)].join(' · ')) +
+              '</div>',
+          )
+          .join('')
+      : '') +
     (admin()
       ? heading('Private invites') +
-        '<p>Team keys include the project journal and exclude private chat history. Worker keys are for running checks. Each key expires after 24 hours, on restart or when revoked.</p><div class="row">' +
+        '<p>Create one key per teammate. Their name links their Office activity, GitHub work and authorized AI tools. Team keys include the project journal and exclude private chat history. Worker keys are for running checks. Each key expires after 24 hours, on restart or when revoked.</p><div class="row">' +
         btn('member', 'Copy team key') +
         btn('worker', 'Copy worker key') +
         '</div><div class="history-invite"><h3>Full chat history</h3>' +
@@ -468,7 +481,7 @@ function showHits(hits, title) {
   results =
     heading(esc(title) + ' · ' + hits.length) +
     (topicId.startsWith('person:')
-      ? '<p>Office activity for this display name. GitHub matches use the exact recorded name and do not verify account ownership.</p>'
+      ? '<p>AI links use the name assigned to each Office key. GitHub credits use recorded authors and handles. Display names alone cannot verify account ownership.</p>'
       : '') +
     (topicId === 'updatesBot' && !recordId
       ? '<p>File changes, deployment records and monitor activity are listed separately. These records do not confirm Discord delivery.</p>'
@@ -481,7 +494,9 @@ function showHits(hits, title) {
           '</h3>' +
           (h.connection ? '<p><b>' + esc(h.connection) + '</b></p>' : '') +
           '<small>' +
-          esc([h.author, h.worker, new Date(h.at).toLocaleString()].filter(Boolean).join(' · ')) +
+          esc(
+            [recordLabel(h), h.worker, new Date(h.at).toLocaleString()].filter(Boolean).join(' · '),
+          ) +
           '</small>' +
           '<p style="white-space:pre-line">' +
           esc(h.text) +
@@ -696,7 +711,12 @@ async function refresh() {
   const key = token;
   try {
     if (key && Date.now() - lastBeat > 10000) {
-      await api('join', { id, name });
+      const joined = await api('join', { id, name });
+      if (token !== key) return;
+      if (joined.name && name !== joined.name) {
+        name = joined.name;
+        sessionStorage.setItem('alias', name);
+      }
       lastBeat = Date.now();
     }
     const before = revision;
@@ -736,9 +756,9 @@ $('#login').onsubmit = async (e) => {
     n = $('#name').value.trim();
   try {
     if (!n || !k) throw Error('Enter a name and key.');
-    await api('join', { id, name: n }, k);
+    const joined = await api('join', { id, name: n }, k);
     token = k;
-    name = n;
+    name = joined.name || n;
     sessionStorage.setItem('office', token);
     sessionStorage.setItem('alias', name);
     lastBeat = Date.now();
@@ -883,7 +903,28 @@ document.addEventListener('click', async (e) => {
         )
       )
         return;
-      const { key } = await api('invite', full ? { role: 'member', chat: true } : { role: act });
+      const person =
+        act === 'worker'
+          ? ''
+          : prompt(
+              'Who is this key for? Their Office activity and AI connections will use this name.',
+            );
+      if (act !== 'worker' && !person?.trim()) return;
+      const github =
+        act === 'worker'
+          ? ''
+          : prompt(
+              'GitHub username for ' +
+                person +
+                ' (optional). Leave blank if unsure. Older commits and pushes will also use this credit.',
+            );
+      if (github === null) return;
+      const { key } = await api('invite', {
+        role: full ? 'member' : act,
+        chat: full,
+        name: person,
+        github,
+      });
       await navigator.clipboard.writeText(key);
       message(
         full

@@ -10,7 +10,7 @@ The owner chooses an invitation under their display name.
 - **Copy full history key** additionally grants access to the restricted conversation. It may contain personal material and correspondence. Only give this key to someone you trust with everything in it.
 - **Copy worker key** allows a participating computer to report on assignments. It has no journal access.
 
-Create one key per person and share privately. Temporary keys and AI permissions end after at most 24 hours, on restart or on revocation. Select **Revoke temporary keys** to disconnect all invited users, workers and AI apps. Under Journal → Connect AI, the owner can revoke individual AI connections. Data a recipient has already copied can remain with them. Browser names are self-reported. A connected app is identified by the provider and connection ID.
+Create one key per person and share privately. Temporary keys and AI permissions end after at most 24 hours, on restart or on revocation. Select **Revoke temporary keys** to disconnect all invited users, workers and AI apps. Under Journal → Connect AI, the owner can revoke individual AI connections. Data a recipient has already copied can remain with them. Enter a distinct name per teammate and their GitHub username if known. Use that same key in the Office and on the AI consent page. Each app gets its own connection ID and credits notes to the assigned person. The Office cannot determine who used a shared key.
 
 ## Use with an AI account
 

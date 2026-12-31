@@ -33,7 +33,7 @@ export function brainIndex(catalog) {
         item: {
           id: 'commit:' + c.sha,
           title: c.title,
-          text: c.author + ' · ' + c.scope,
+          text: [c.credit !== c.author && c.credit, c.author, c.scope].filter(Boolean).join(' · '),
           source: c.cached ? 'GitHub · saved history' : 'GitHub',
           url: c.url,
           sha: c.sha,

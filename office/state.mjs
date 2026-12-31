@@ -73,7 +73,7 @@ export function makeQueue(
         change(j, 'cancelled', 'No matching computer accepted within 30 minutes.');
     }
   }
-  function queue(preset, target, requestedBy) {
+  function queue(preset, target, requestedBy, adminName) {
     expire();
     const p = presets.get(preset);
     if (!p) fail(400, 'Unknown preset');
@@ -89,6 +89,7 @@ export function makeQueue(
     if (jobs.filter(active).length >= 24) fail(409, 'Queue full');
     const j = { id: randomUUID(), station: p.station, preset, title: p.title, createdAt: now() };
     if (requestedBy) Object.assign(j, { target, requestedBy });
+    else if (adminName) j.requestedBy = adminName;
     jobs.unshift(j);
     change(j, 'queued');
     if (jobs.length > 100)
