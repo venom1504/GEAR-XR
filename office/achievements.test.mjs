@@ -79,3 +79,19 @@ test('all individual bot definitions have their own links and a single addition 
   const extra = { ...defs[0], id: 'preset:new', preset: 'new', title: 'New test', at: now };
   assert.equal(update([...rows, extra], 'member', now)[0].detail, 'New test');
 });
+
+test('Reconnecting people never replay first-arrival achievements', () => {
+  const tick = tracker();
+  const join = (id, name) => ({
+    id,
+    title: name + ' connected · browser',
+    source: 'Connections',
+    at: now,
+  });
+  tick([join('1', 'Sam')], 'member', now);
+  assert.deepEqual(tick([join('2', 'Sam')], 'member', now), []);
+  assert.deepEqual(
+    tick([join('3', 'Pat'), join('4', 'Pat')], 'member', now).map((x) => x.detail),
+    ['Pat'],
+  );
+});

@@ -31,12 +31,29 @@ export function makeQueue(
     emit({ station: j.station, text });
     Promise.resolve(notify(j.station, text)).catch(() => {});
   }
+  // Collapse tabs for display only. Each tab still needs its own authorized device ID.
+  const browserKey = (d) => d.owner + ':' + d.name;
+  function hasOtherTab(d) {
+    return (
+      d.kind === 'browser' &&
+      [...devices.values()].some(
+        (other) =>
+          other !== d &&
+          other.online &&
+          other.kind === 'browser' &&
+          browserKey(d) === browserKey(other),
+      )
+    );
+  }
+  function disconnected(d) {
+    if (!hasOtherTab(d)) emit({ station: 'team', text: d.name + ' disconnected' });
+  }
   function expire() {
     const t = now();
     for (const [key, d] of devices) {
-      if (d.online && t - d.seen > 45000) {
+      if (d.online && t - d.seen > (d.kind === 'browser' ? 150000 : 45000)) {
         d.online = false;
-        emit({ station: 'team', text: d.name + ' disconnected' });
+        disconnected(d);
       }
       if (t - d.seen > 300000) devices.delete(key);
     }
@@ -124,7 +141,7 @@ export function makeQueue(
     };
     devices.set(id, d);
     expire();
-    if (!prev?.online) {
+    if (!prev?.online && !hasOtherTab(d)) {
       const text = d.name + ' connected · ' + (d.compute ? 'compute enabled' : kind);
       emit({ station: 'team', text });
       Promise.resolve(notify('team', text)).catch(() => {});
@@ -167,8 +184,14 @@ export function makeQueue(
   }
   function view() {
     expire();
+    const online = new Map();
+    for (const d of devices.values()) {
+      if (!d.online) continue;
+      const key = d.kind === 'browser' ? browserKey(d) : d.id;
+      if (!online.has(key) || online.get(key).seen < d.seen) online.set(key, d);
+    }
     return {
-      devices: [...devices.values()].filter((d) => d.online).map(({ owner, ...d }) => d),
+      devices: [...online.values()].map(({ owner, ...d }) => d),
       jobs: jobs.map(({ owner, beat, ...j }) => j),
     };
   }
@@ -189,7 +212,7 @@ export function makeQueue(
       if (devices.get(id)?.owner === owner && devices.get(id).kind === 'browser') {
         const device = devices.get(id);
         devices.delete(id);
-        if (device.online) emit({ station: 'team', text: device.name + ' disconnected' });
+        if (device.online) disconnected(device);
       }
     },
   };

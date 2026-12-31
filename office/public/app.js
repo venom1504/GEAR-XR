@@ -683,7 +683,13 @@ function offline() {
   reflectActivity();
 }
 window.addEventListener('offline', offline);
-window.addEventListener('online', refresh);
+function resumeOffice() {
+  if (document.hidden) return;
+  lastBeat = 0;
+  refresh();
+}
+window.addEventListener('online', resumeOffice);
+document.addEventListener('visibilitychange', resumeOffice);
 async function refresh() {
   if (refreshing) return;
   refreshing = true;

@@ -2,10 +2,14 @@
 // The first snapshot for each access level is a baseline, never a replay queue.
 export function tracker() {
   let previous, scope;
-  const seen = new Set();
+  const seen = new Set(),
+    teammates = new Set();
   return function update(rows, audience, now) {
     const before = scope === audience ? previous : null;
-    if (!before || !rows.length) seen.clear();
+    if (!before || !rows.length) {
+      seen.clear();
+      teammates.clear();
+    }
     scope = audience;
     previous = rows.length ? new Map(rows.map((r) => [r.id, r.status])) : null;
     const notices = [],
@@ -15,6 +19,12 @@ export function tracker() {
       const { id, status, title, source, at } = row;
       const first = !seen.has(id);
       seen.add(id);
+      const person = source === 'Connections' && title.match(/^(.+) connected · browser$/);
+      if (person) {
+        const name = person[1].trim().toLowerCase();
+        if (teammates.has(name)) continue;
+        teammates.add(name);
+      }
       if (!before || !Number.isFinite(at) || at > now + 60000) continue;
       const changed = before.has(id) && before.get(id) !== status;
       if (!first && !changed) continue;
@@ -87,6 +97,10 @@ export function achievements(open, activate) {
     pending = [];
     host.replaceChildren();
   }
+  // Activity stays in history. Never drain a queue of stale alerts on tab return.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clear();
+  });
   function next() {
     clearTimeout(timer);
     host.replaceChildren();
@@ -128,7 +142,7 @@ export function achievements(open, activate) {
       host.classList.toggle('quiet', value);
     },
     add(notices) {
-      if (!notices.length) return;
+      if (!notices.length || document.hidden) return;
       pending.push(...notices);
       if (!host.childElementCount) next();
     },

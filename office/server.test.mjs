@@ -243,3 +243,31 @@ test('Journal upload grants are write only, scoped to one pairing, deduplicated 
   await send('journal/pair', key, { deviceId, stop: true });
   await save(entry, 401);
 });
+
+test('Background browser tabs share presence while worker timeouts stay strict', () => {
+  let time = 0;
+  const events = [];
+  const queue = makeQueue(
+    [],
+    (e) => events.push(e.text),
+    () => {},
+    () => time,
+  );
+  const join = (id) => queue.presence({ id, name: 'Taylor' }, 'owner', 'browser');
+  join('browser1');
+  join('browser2');
+  assert.equal(queue.view().devices.length, 1);
+  assert.equal(queue.browserName('browser1', 'owner'), 'Taylor');
+  queue.presence({ id: 'worker001', name: 'Test worker' }, 'owner', 'worker');
+  time = 65000;
+  join('browser2');
+  queue.leave('browser1', 'owner');
+  assert.deepEqual(events, [
+    'Taylor connected · browser',
+    'Test worker connected · worker',
+    'Test worker disconnected',
+  ]);
+  time += 150001;
+  assert.equal(queue.view().devices.length, 0);
+  assert.equal(events.at(-1), 'Taylor disconnected');
+});
