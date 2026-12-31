@@ -86,6 +86,7 @@ async function refreshMap() {
     st.accessVersion,
     ...(st.agents || []).map((g) => g.tag),
     st.bots?.at,
+    ...['journal','status','updates'].map(k => st.bots?.[k]?.changed),
     ...(st.sites || []).map((s) => s.checkedAt),
     st.changes[0]?.cached,
     st.jobs.length,

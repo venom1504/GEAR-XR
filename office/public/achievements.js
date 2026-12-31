@@ -3,6 +3,7 @@ import { recordLabel } from './network.js';
 // The first snapshot for each access level is a baseline, never a replay queue.
 export function tracker() {
   let previous, scope;
+  const archiveTimes = new Map();
   const seen = new Set(),
     teammates = new Set();
   return function update(rows, audience, now) {
@@ -10,6 +11,7 @@ export function tracker() {
     if (!before || !rows.length) {
       seen.clear();
       teammates.clear();
+      archiveTimes.clear();
     }
     scope = audience;
     previous = rows.length ? new Map(rows.map((r) => [r.id, r.status])) : null;
@@ -26,6 +28,15 @@ export function tracker() {
         if (teammates.has(name)) continue;
         teammates.add(name);
       }
+      if (source === 'Discord archive') {
+        const last = archiveTimes.get(row.topic) || 0;
+        if (Number.isFinite(at) && at > last && at <= now + 60000) {
+          archiveTimes.set(row.topic, at);
+          if (before && now - at <= 300000)
+            notices.push({row,label:'Second Brain updated',detail:title});
+        }
+        continue;
+      }
       if (!before || !Number.isFinite(at) || at > now + 60000) continue;
       const changed = before.has(id) && before.get(id) !== status;
       if (!first && !changed) continue;
@@ -37,9 +48,7 @@ export function tracker() {
       if (id.startsWith('site:') && !changed) continue;
       const github = /^(commit|push|ci):/.test(id);
       if (!changed && now - at > (github ? 960000 : 45000)) continue;
-      if (source === 'Discord archive') {
-        notices.push({row,label:'Second Brain updated',detail:title});
-      } else if (source === 'Connections') {
+      if (source === 'Connections') {
         const join = title.match(/^(.+) connected · (browser|worker|compute enabled)$/);
         if (join)
           notices.push({
@@ -95,14 +104,27 @@ export function achievements(open, activate) {
   document.body.append(host);
   let pending = [],
     timer;
-  function clear() {
+  function reset() {
     clearTimeout(timer);
     pending = [];
     host.replaceChildren();
   }
-  // Activity stays in history. Never drain a queue of stale alerts on tab return.
+  // Retain only the newest unseen save per bot while the user is in Discord.
+  const deferred = new Map();
+  function remember(notices) {
+    for (const notice of notices)
+      if (notice.row.source === 'Discord archive')
+        deferred.set(notice.row.topic, {notice, until:Date.now()+300000});
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clear();
+    if (document.hidden) {
+      remember(pending);
+      reset();
+    } else {
+      for (const {notice,until} of deferred.values()) if (until > Date.now()) pending.push(notice);
+      deferred.clear();
+      if (pending.length && !host.childElementCount) next();
+    }
   });
   function next() {
     clearTimeout(timer);
@@ -140,12 +162,13 @@ export function achievements(open, activate) {
     resume();
   }
   return {
-    clear,
+    clear() { deferred.clear(); reset(); },
     pause(value) {
       host.classList.toggle('quiet', value);
     },
     add(notices) {
-      if (!notices.length || document.hidden) return;
+      if (!notices.length) return;
+      if (document.hidden) return remember(notices);
       pending.push(...notices);
       if (!host.childElementCount) next();
     },

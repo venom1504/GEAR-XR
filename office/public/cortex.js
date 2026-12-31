@@ -143,7 +143,7 @@ export function cortex(root, select) {
       },
       (records) => {
         if (cut || paused) return;
-        for (const record of records) pulses.set(record.id, performance.now() + 5100);
+        for (const key of notificationTargets(graph, records)) pulses.set(key, performance.now() + 5100);
         draw();
       },
     );
@@ -499,7 +499,7 @@ export function cortex(root, select) {
     let moving = false;
     for (const [id, b] of labels) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
-      b.dataset.active = String(!cut && graph.topics.get(id).items.some((r) => active.has(r.id)));
+      b.dataset.active = String(!cut && (!paused && pulses.get(id) > now || graph.topics.get(id).items.some((r) => active.has(r.id))));
     }
     for (const e of graph.links) {
       const contribution = e.b.id === focus && contributions.get(e.a.id);
@@ -724,9 +724,7 @@ export function cortex(root, select) {
         audience = role;
       }
       const notices = changes(data, role, serverTime);
-      if (!cut) {
-        alerts.add(notices);
-      }
+
       for (const [id, end] of pulses) if (end < performance.now()) pulses.delete(id);
       if (!data.length) {
         cut = null;
@@ -735,6 +733,7 @@ export function cortex(root, select) {
       }
       rows = data;
       rebuild();
+      if (!cut) alerts.add(notices);
       return graph.topics;
     },
     node(id) {

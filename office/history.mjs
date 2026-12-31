@@ -316,11 +316,13 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
     const labels = {status:'Site status', updates:'Code updates', journal:'Discord Journal'};
     for (const [key,label] of Object.entries(labels)) {
       const r = receipts[key];
-      if (!r) continue;
-      const id = 'receipt:' + key + ':' + r.count + ':' + r.changed;
+      // Visitors already see the last save timestamp in /api/state. Never expose counts or content.
+      const savedAt = r?.changed || (bots?.host === 'Cloudflare' && bots[key]?.changed);
+      if (!savedAt) continue;
+      const id = 'receipt:' + key + ':' + (r?.count ?? 'activity') + ':' + savedAt;
       map.set(id,{id,topic:key+'Bot',title:label + ' · journal updated',
-        source:'Discord archive',status:'saved',at:r.changed,
-        text:'Saved in the encrypted journal. Total saved since tracking began: ' + r.count});
+        source:'Discord archive',status:'saved',at:savedAt,
+        text:r ? 'Saved in the encrypted journal. Total saved since tracking began: ' + r.count : 'Saved in the encrypted journal.'});
     }
     if (bots)
       for (const key of Object.keys(labels)) {

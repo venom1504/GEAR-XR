@@ -103,3 +103,17 @@ test('notification selects only the new record and its linked person, bot and so
  const graph=projectGraph([join,bot,run]);
  assert.deepEqual(notificationTargets(graph,[join,run]),new Set(['join','person:Sam','team','run:now:running','preset:knn']));
 });
+
+test('a delayed Discord save lights the journal for visitors without leaking totals or replaying',()=>{
+  const timeline=projectHistory(), update=tracker();
+  const sample=(changed)=>timeline.records({bots:{host:'Cloudflare',at:now,journal:{running:true,changed}}});
+  update(sample(now-900000),'visitor',now);
+  const rows=sample(now-70000);
+  const notices=update(rows,'visitor',now);
+  assert.equal(notices.length,1);
+  assert.equal(notices[0].row.topic,'journalBot');
+  assert.equal(notices[0].label,'Second Brain updated');
+  assert.doesNotMatch(notices[0].row.text,/Total/);
+  assert.deepEqual(update(rows,'visitor',now),[]);
+  assert.deepEqual(update(sample(now-80000),'visitor',now),[]);
+});
