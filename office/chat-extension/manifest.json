@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "GEAR-XR · Chat journal",
+  "version": "1.0.0",
+  "description": "Share text from a conversation you select with the GEAR-XR team journal.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://gear-xr-office.onrender.com/*"],
+  "action": { "default_popup": "popup.html", "default_title": "GEAR-XR chat journal" },
+  "background": { "service_worker": "worker.js" }
+}

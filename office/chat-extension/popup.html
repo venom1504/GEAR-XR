@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>GEAR-XR Journal</title>
+  <style>
+    body {
+      width: 302px;
+      padding: 14px;
+      background: #100e0d;
+      color: #fff4eb;
+      font: 14px/1.45 system-ui;
+    }
+    h1 {
+      font-size: 18px;
+    }
+    p {
+      color: #ddd;
+    }
+    a,
+    output {
+      color: #ffbd91;
+    }
+    button,
+    input[type='password'] {
+      padding: 10px;
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 5px;
+      border: 1px solid #644638;
+      margin: 10px 0;
+    }
+    button {
+      background: #ffac77;
+      color: #160a04;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    label {
+      display: block;
+      margin-top: 8px;
+    }
+  </style>
+  <h1>GEAR-XR · Chat journal</h1>
+  <div id="setup" hidden>
+    <p>
+      In <a target="_blank" href="https://gear-xr-office.onrender.com/#journal">Office</a>, open
+      Journal → Connect AI → Copy upload code.
+    </p>
+    <label
+      >One-time upload code<input type="password" id="code" autocomplete="off" placeholder="gx_…"
+    /></label>
+    <label><input type="radio" name="mode" checked /> New messages and replies only</label>
+    <label
+      ><input type="radio" name="mode" id="history" /> Include earlier loaded messages too</label
+    >
+    <p>
+      Shares visible message text in this chat with the team and connected AI, including any
+      personal details. Avoid sensitive chats. Saved entries remain after stopping. Reloading or
+      leaving this chat stops sharing.
+    </p>
+    <button id="start">Share this chat</button>
+  </div>
+  <button id="stop" hidden>Stop sharing this tab</button
+  ><output role="status"></output>
+  <script src="scope.js"></script>
+  <script src="popup.js"></script>
+</html>

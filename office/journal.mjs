@@ -5,7 +5,7 @@ const error = (status, message) => Object.assign(Error(message), { status });
 const busy = () => error(503, 'Journal storage is unavailable. Try again in a moment.');
 // Never archive access keys, credential URLs or common secrets, including in bot summaries.
 const secret =
-  /(?:\b[\da-f]{64}\b|\b(?:gh[pousr]_|github_pat_|sk-|rnd_|xox[baprs]-)[\w-]{15,}|bearer\s+[\w.\-]{16,}|(?:password|api[_-]?key|client_secret|access_token)\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/[^/\s]+\/api\/(?:v\d+\/)?webhooks\/\S+|\b\w+:\/\/[^/:\s]+:[^/@\s]+@)/gi;
+  /(?:\b[\da-f]{64}\b|\b(?:gx_|gh[pousr]_|github_pat_|sk-|rnd_|xox[baprs]-)[\w-]{15,}|bearer\s+[\w.\-]{16,}|(?:password|api[_-]?key|client_secret|access_token)\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/[^/\s]+\/api\/(?:v\d+\/)?webhooks\/\S+|\b\w+:\/\/[^/:\s]+:[^/@\s]+@)/gi;
 const scrub = (s) =>
   String(s || '')
     .replace(secret, '[redacted]')
@@ -186,14 +186,14 @@ export function createJournal(storage) {
     }
     void flush();
   }
-  async function add({ title, body }, author, source = 'Team note', importing = false) {
+  async function add({ title, body }, author, source = 'Team note', importing = false, chatId) {
     title = check(title, 120);
-    body = check(body, importing ? 500000 : 12000);
+    body = check(body, chatId ? 48000 : importing ? 500000 : 12000);
     const at = Date.now();
     const prefix = importing
       ? 'import:' + fingerprint(title + '\n' + body)
-      : 'note:' + randomUUID();
-    const parts = importing ? splitText(body) : [body];
+      : 'note:' + (chatId || randomUUID());
+    const parts = importing || chatId ? splitText(body) : [body];
     const rows = parts.map((str, i) => ({
       id: prefix + ':' + i,
       at,

@@ -209,3 +209,37 @@ test('Welcome audio plays as a full MP3 and supports mobile range requests', asy
     416,
   );
 });
+
+test('Journal upload grants are write only, scoped to one pairing, deduplicated and revocable', async (t) => {
+  const { origin, owner } = await startOffice(t);
+  async function send(path, key, body, status = 200) {
+    const res = await fetch(origin + '/api/' + path, {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    assert.equal(res.status, status, path);
+    return res.json();
+  }
+  const { key } = await send('invite', owner, { role: 'member' });
+  const deviceId = 'browser-example';
+  await send('join', key, { id: deviceId, name: 'Example' });
+  const { code } = await send('journal/pair', key, { deviceId });
+  const nonce = '1'.repeat(36);
+  const save = (b, status) => send('chat-journal', code, { nonce, ...b }, status);
+  await send('journal/search', code, {}, 401);
+  await save({ provider: 'Claude' });
+  await save({ provider: 'ChatGPT' }, 403);
+  const entry = { turn: 'a'.repeat(64), role: 'Assistant', text: 'GEAR progress' };
+  await save({ ...entry, nonce: '3'.repeat(36) }, 403);
+  await save({ ...entry, text: code }, 400);
+  const a = await save(entry);
+  assert.deepEqual(await save(entry), a);
+  const { entries } = await send('journal/search', key, { q: 'GEAR progress' });
+  const saved = entries.filter((e) => e.id === a.id);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].author, 'Example');
+  assert.equal(saved[0].body, entry.text);
+  await send('journal/pair', key, { deviceId, stop: true });
+  await save(entry, 401);
+});

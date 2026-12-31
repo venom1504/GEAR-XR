@@ -150,6 +150,7 @@ export function office(env = process.env, fetchImpl = fetch) {
   const feed = runningFeed();
   const queue = makeQueue(catalog, emit, monitor.notify, Date.now, feed.publish, journal.activity);
   const access = new Map();
+  const uploads = new Map();
   for (const role of ['admin', 'worker']) {
     const key = env['GEAR_' + role.toUpperCase() + '_HASH'];
     if (!/^[0-9a-f]{64}$/.test(key) || access.has(key))
@@ -211,6 +212,14 @@ export function office(env = process.env, fetchImpl = fetch) {
     try {
       const url = new URL(req.url, 'http://office'),
         path = url.pathname;
+      if (path === '/chat-journal.zip' && req.method === 'GET') {
+        const data = readFileSync(new URL('public/chat-journal.zip', import.meta.url));
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="GEAR-XR-chat-journal.zip"',
+        });
+        return res.end(data);
+      }
       if (path === '/takeover.mp3' && ['GET', 'HEAD'].includes(req.method))
         return sendVoice(req, res);
       if (req.method === 'GET' && files.has(path)) {
@@ -230,6 +239,52 @@ export function office(env = process.env, fetchImpl = fetch) {
       if (relay && path === '/api/discord/report') return await relay(req, send);
       if (reports && path === '/api/reports') return await reports(req, send);
       if (sync && path === '/api/journal/sync') return await sync(req, send);
+      if (path === '/api/chat-journal') {
+        const code = req.headers.authorization?.match(/^Bearer (gx_[0-9a-f]{64})$/)?.[1];
+        const grant = code && uploads.get(hash(code));
+        if (!grant || grant.until <= Date.now() || !access.has(grant.owner))
+          return send(401, { error: 'Expired upload code' });
+        if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
+          return send(400, { error: 'JSON required' });
+        let raw = '';
+        req.setEncoding('utf8');
+        for await (const chunk of req) {
+          raw += chunk;
+          if (raw.length > 110000) return send(413, { error: 'Message too long' });
+        }
+        const body = JSON.parse(raw);
+        if (uploads.get(hash(code)) !== grant || grant.until <= Date.now())
+          return send(401, { error: 'Expired upload code' });
+        if (!/^[0-9a-f-]{36}$/.test(body.nonce))
+          return send(400, { error: 'Invalid chat session' });
+        if (!grant.nonce && ['Claude', 'ChatGPT'].includes(body.provider)) {
+          grant.nonce = body.nonce;
+          grant.provider = body.provider;
+          return send(200, { ok: true });
+        }
+        if (body.nonce !== grant.nonce || body.provider)
+          return send(403, { error: 'Code already paired. Copy a fresh code from the Office.' });
+        if (
+          !['User', 'Assistant'].includes(body.role) ||
+          !/^[a-f0-9]{64}$/.test(body.turn) ||
+          typeof body.text !== 'string'
+        )
+          return send(400, { error: 'Invalid message' });
+        if (grant.remaining <= 0)
+          return send(429, { error: 'Chat limit reached. Start a new session.' });
+        grant.remaining--;
+        const saved = await journal.add(
+          {
+            title: grant.provider + ' · ' + body.role + ' · ' + grant.nonce.slice(0, 6),
+            body: body.text,
+          },
+          grant.author,
+          'Shared chat',
+          false,
+          hash(grant.owner + grant.provider + body.turn + body.text),
+        );
+        return send(200, { id: saved.id });
+      }
       const token = req.headers.authorization?.match(/^Bearer ([\w-]{32,128})$/)?.[1];
       const owner = hash(token || '');
       const credential = access.get(owner);
@@ -320,6 +375,22 @@ export function office(env = process.env, fetchImpl = fetch) {
       const b = JSON.parse(raw);
       if (!b || typeof b !== 'object') return send(400, { error: 'Missing body' });
       if (!allowed()) return send(401, { error: 'Access expired.' });
+      if (member && path === '/api/journal/pair') {
+        const author = queue.browserName(b.deviceId, owner);
+        if (!author) return send(403, { error: 'Reconnect to Office first.' });
+        for (const [id, g] of uploads)
+          if (g.until <= Date.now() || (b.stop === true && g.owner === owner)) uploads.delete(id);
+        if (b.stop === true) return send(200, { ok: true });
+        if (uploads.size >= 256) return send(429, { error: 'Upload session limit reached.' });
+        const code = 'gx_' + randomBytes(32).toString('hex');
+        uploads.set(hash(code), {
+          owner,
+          author,
+          remaining: 1000,
+          until: Math.min(credential.until || Infinity, Date.now() + 86400000),
+        });
+        return send(200, { code });
+      }
       if (member && path === '/api/journal/search') {
         const data = await journal.read({
           chat,

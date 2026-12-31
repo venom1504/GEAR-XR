@@ -31,8 +31,17 @@ function composer(upload, esc, name) {
   </form>`;
 }
 
-function aiSetup(esc, admin) {
+function aiSetup(esc, admin, signedIn = false) {
   return `<section data-page="ai" hidden>
+    <h3>Automatic chat journal</h3>
+    <p>Share text from one selected ChatGPT or Claude web conversation with teammates and connected AI tools. Saved messages stay in the shared journal after you stop.</p>
+    <a href="/chat-journal.zip" download>Download Chrome extension</a>
+    <ol><li>Unzip the download. In Chrome open <code>chrome://extensions</code>, turn on Developer mode and choose Load unpacked. Select the extracted folder.</li>
+    <li>Copy a fresh upload code below for each chat. Open a saved conversation and click the GEAR-XR extension.</li>
+    <li>Paste the code and choose new messages only or include earlier loaded messages. Click Share this chat. Use Stop on the chat to end sharing.</li></ol>
+    <p>Use a dedicated project chat. Messages are shared verbatim, including personal details. Secret checks are limited. Attachments and unloaded history are excluded. Changing chats or reloading stops capture. Codes expire within 24 hours or on Office restart.</p>
+    ${signedIn ? '<div class="row"><button data-pair>Copy upload code</button><button data-unpair>Stop all my uploads</button></div><p role="status" id="pairStatus"></p>' : '<p>Connect to the Office to generate an upload code.</p>'}
+    <h3>AI connector</h3>
     <p>ChatGPT and Claude can fetch the latest entries when you ask. Adding notes requires permission. Connecting alone never imports chats from your account.</p>
     <p id="aiScope"></p>
     <div class="section">MCP server <button data-copy="url">Copy URL</button></div>
@@ -132,7 +141,7 @@ export function mountJournal(
       <p>Once on main, the journal records the GitHub author and commit title. Code entries include a redacted diff preview and a link to the full source.</p>
       <button data-history>See main history</button>
     </section>
-    ${aiSetup(esc, admin)}`;
+    ${aiSetup(esc, admin, true)}`;
   host.replaceChildren(el);
 
   let q = '',
@@ -386,7 +395,24 @@ export function mountJournal(
     if (!b || b.form) return;
     const d = b.dataset;
     try {
-      if ('credit' in d) {
+      if ('pair' in d || 'unpair' in d) {
+        const stop = 'unpair' in d;
+        if (
+          stop &&
+          !confirm('Stop all chat uploads under your Office key? Saved entries remain shared.')
+        )
+          return;
+        b.disabled = true;
+        try {
+          const result = await api('journal/pair', { deviceId, stop });
+          if (!stop) await navigator.clipboard.writeText(result.code);
+          find('#pairStatus').textContent = stop
+            ? 'Upload codes revoked.'
+            : 'One-time code copied. Paste it in the extension only.';
+        } finally {
+          b.disabled = false;
+        }
+      } else if ('credit' in d) {
         const author = find('#byline').value.trim(),
           change = find('#changeTitle').value.trim();
         if (!author || !change) throw Error('Enter your name and a short description.');
