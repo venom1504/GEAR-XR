@@ -20,7 +20,7 @@ python3 -B office/worker.py --check --allow ml-smoke
 
 ## Scope and limits
 
-- Guests can see the public office, preset descriptions, website checks and public commit information. Connected devices, jobs, project search and activity require team access. An owner alone can queue and cancel jobs. No remote shell or file browser is provided.
+- Guests can see the public office, preset descriptions, website checks and public commit information. Project search is public for indexed public documents and commits. Connected devices, jobs and activity require team access. An owner alone can queue and cancel jobs. No remote shell or file browser is provided.
 - A worker accepts only locally enabled presets. The server assigns eligible jobs oldest first, one per worker process. Several workers can run independent jobs. No shared GPU memory, network storage or distributed training is provided. A result is a trusted teammate's report. Consult the local output before using results for research.
 - The brain searches selected repository documents in the deployed office snapshot, [project decisions](DECISIONS.md), preset descriptions, recent commits on main and active-session results. Update reviewed decisions in Git and redeploy the office for durability. Keep sensitive notes out of this public repo. The brain uses text matching and simple rules to suggest a next check. It does not ingest private conversations, modify the viewer or decide whether a scientific result is valid.
 - Browser polling runs every four seconds. Workers check in about every ten seconds. A stale device disappears after 45 seconds. A missing job heartbeat closes the job after 90 seconds. Check local logs before retrying. Pending jobs expire after 30 minutes.

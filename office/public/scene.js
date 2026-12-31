@@ -15,7 +15,7 @@ const tau = Math.PI * 2;
 const cube = new T.BoxGeometry();
 const disk = new T.CylinderGeometry(0.5, 0.5, 1, 48);
 const ball = new T.SphereGeometry(0.5, 20, 14);
-const torus = new T.TorusGeometry(0.5, 0.007, 6, 96);
+const torus = new T.TorusGeometry(0.5, 0.004, 6, 160);
 const flat = new T.MeshBasicMaterial({ toneMapped: false });
 const lit = new T.MeshPhongMaterial({ specular: 0x223148, shininess: 22 });
 const dark = 0x19283f,
@@ -383,6 +383,49 @@ function robot(g, accent, side) {
   return { body, eye, glowRing };
 }
 
+// Paint the central star once at high resolution. A single additive sprite
+// supplies the hot core, corona and fine rays without full-scene postprocessing.
+function starTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 768;
+  const pen = canvas.getContext('2d');
+  pen.translate(384, 384);
+  const haze = pen.createRadialGradient(0, 0, 0, 0, 0, 384);
+  for (const [stop, col] of [
+    [0, '#ffffff'],
+    [0.072, '#fffdf3'],
+    [0.117, '#fff5ab'],
+    [0.17, '#ffbf4a'],
+    [0.265, '#ff7825e3'],
+    [0.43, '#ff59157a'],
+    [0.67, '#ff5e192c'],
+    [1, '#ff5e0f00'],
+  ])
+    haze.addColorStop(stop, col);
+  pen.fillStyle = haze;
+  pen.fillRect(-384, -384, 768, 768);
+  pen.globalCompositeOperation = 'lighter';
+  const beam = pen.createLinearGradient(0, 0, 330, 0);
+  beam.addColorStop(0, '#fff9bbcf');
+  beam.addColorStop(0.42, '#ffce754f');
+  beam.addColorStop(1, '#ffa62500');
+  pen.fillStyle = beam;
+  for (let i = 0; i < 148; i++) {
+    pen.save();
+    pen.rotate(i * 2.39996);
+    pen.scale(0.69 + 0.3 * Math.sin(233 * i), i % 12 ? 0.16 : 1.48);
+    pen.beginPath();
+    pen.moveTo(0, -5);
+    pen.lineTo(330, 0);
+    pen.lineTo(0, 5);
+    pen.fill();
+    pen.restore();
+  }
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 function brain(b, g, c) {
   const { add, cyl } = b;
   shadow(g, 0, 0, 6, 6);
@@ -393,7 +436,9 @@ function brain(b, g, c) {
     [4.25, 0.56, 0.13, dark],
     [3.65, 0.64, 0.045, c, true],
     [3.53, 0.68, 0.05, ink],
-    [2, 0.72, 0.052, c, true],
+    [2, 0.72, 0.052, 0xff8f39, true],
+    [1.84, 0.762, 0.05, 0x401e22],
+    [0.98, 0.8, 0.04, 0xffbd57, true],
   ]) {
     cyl(g, 0, y, 0, diam, h, col, lit);
   }
@@ -414,34 +459,81 @@ function brain(b, g, c) {
       a,
     );
   }
-  const core = group(g, 0, 2.75, 0);
-  const verts = [],
-    edges = [];
-  const nodes = parts();
-  for (let i = 0; i < 122; i++) {
+  const core = group(g, 0, 2.83, 0);
+  const network = group(core);
+  const nodes = parts(),
+    verts = [],
+    edges = [],
+    rays = [];
+  const gold = 0xffb74e,
+    pink = 0xff3991;
+  // Fibonacci distribution keeps the outer network legible at phone scale.
+  for (let i = 0; i < 128; i++) {
     const t = i * 2.39996,
-      v = (i + 0.5) / 61 - 1,
+      v = (i + 0.5) / 64 - 1,
       r = Math.sqrt(1 - v * v);
-    const p = new V(Math.sin(t) * r, v, Math.cos(t) * r).multiplyScalar(1.53 + 0.15 * Math.sin(i));
-    for (const q of verts) if (q.distanceTo(p) < 0.65) edges.push(q, p);
-    verts.push(p);
-    nodes.dot(core, ...p.toArray(), i % 5 ? 0.067 : 0.118, i % 4 ? c : 0xf4fbff, true);
-  }
-  nodes.build(core);
-  lines(core, edges, c, 0.56);
-  glow(g, 0, 2.75, 0, 6, c, 0.43);
-  glow(g, 0, 2.75, 0, 3, c, 0.59);
-  glow(g, 0, 0.94, 0, 3.5, c, 0.44);
-  for (const [i, angle] of [0.49, -0.77].entries()) {
-    const ring = new T.Mesh(
-      torus,
-      new T.MeshBasicMaterial({ color: i ? 0xd2f7ff : c, transparent: true, opacity: 0.7 }),
+    const p = new V(Math.sin(t) * r, v, Math.cos(t) * r).multiplyScalar(
+      1.84 + 0.28 * Math.sin(i * 48),
     );
-    ring.scale.setScalar(3.92);
-    ring.rotation.set(1.37, angle, 0.42);
-    core.add(ring);
+    for (const q of verts) if (q.distanceTo(p) < 0.76) edges.push(q, p);
+    verts.push(p);
+    if (i % 3 === 0) rays.push(p, new V());
+    const size = i % 8 ? 0.044 : 0.092,
+      col = i % 5 ? 0xffd190 : 0xffb5bb;
+    nodes.dot(network, ...p.toArray(), size, col, true);
+    if (i % 8 === 0) glow(network, ...p.toArray(), 0.48, gold, 0.68);
   }
-  return core;
+  nodes.build(network);
+  lines(network, edges, gold, 0.37);
+  lines(network, rays, 0xffd682, 0.42);
+  const star = glow(core, 0, 0, 0, 6.74, 0xffffff, 1);
+  star.renderOrder = 5;
+  star.material.map = starTexture();
+  star.material.needsUpdate = true;
+  const halo = glow(core, 0, 0, 0, 6, 0xff7314, 0.33);
+  glow(g, 0, 0.93, 0, 3.7, 0xff6f13, 0.49);
+  const tracks = [];
+  // Tilt each orbital plane independently. The emissive path and the moving
+  // satellite share a transform so they stay registered during camera orbits.
+  for (const [radius, angle, tilt, speed, phase, color] of [
+    [2.43, 0.48, 1.13, 0.64, 2.89, pink],
+    [2.18, -0.67, 1.18, -0.54, 0.45, gold],
+    [1.93, 1.14, 0.81, 0.43, -0.23, 0xffec95],
+  ]) {
+    const mount = group(core);
+    mount.rotation.set(-0.76, 0, angle);
+    const track = group(mount);
+    track.rotation.x = tilt;
+    const orbit = new T.Mesh(
+      torus,
+      new T.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.94,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    orbit.scale.setScalar(2 * radius);
+    track.add(orbit);
+    const satellite = group(track);
+    const moon = new T.Mesh(ball, new T.MeshBasicMaterial({ color: 0xfff8ed }));
+    moon.scale.setScalar(0.117);
+    satellite.add(moon);
+    glow(satellite, 0, 0, 0, 0.45, color, 1);
+    glow(satellite, 0, 0, 0, 1.39, color, 0.76);
+    tracks.push({ satellite, radius, speed, phase });
+  }
+  return (seconds) => {
+    network.rotation.y = seconds * 0.13;
+    core.position.y = 2.83 + 0.07 * Math.sin(seconds * 1.57);
+    halo.material.opacity = 0.33 + 0.1 * Math.cos(seconds * 2.42);
+    star.material.rotation = seconds * 0.06;
+    for (const { satellite, radius, speed, phase } of tracks) {
+      const angle = phase + seconds * speed;
+      satellite.position.set(radius * Math.cos(angle), radius * Math.sin(angle), 0);
+    }
+  };
 }
 function crew(g, b, c) {
   const { box, slab, dot } = b;
@@ -806,8 +898,7 @@ export function createOffice(container, onSelect) {
     }
     controls.update();
     const seconds = reduce.matches ? 0 : now / 1000;
-    neural.rotation.y = seconds * 0.13;
-    neural.position.y = 2.75 + 0.074 * Math.sin(seconds * 1.57);
+    neural(seconds);
     stations.forEach((s, i) => {
       if (!s.robot) return;
       const r = s.robot,
@@ -823,5 +914,9 @@ export function createOffice(container, onSelect) {
   update();
   resize();
   renderer.setAnimationLoop(draw);
-  return { update, focus: go, reset: () => go(null) };
+  function pause(paused) {
+    renderer.setAnimationLoop(paused ? null : draw);
+    if (!paused) resize();
+  }
+  return { update, focus: go, reset: () => go(null), pause };
 }

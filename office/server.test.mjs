@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, createHash } from 'node:crypto';
+import { brainIndex } from './brain.mjs';
 import { office } from './server.mjs';
 import { makeQueue } from './state.mjs';
 const hash = (t) => createHash('sha256').update(t).digest('hex');
@@ -36,7 +37,7 @@ test('guest, member, worker and admin access remain separate', async (t) => {
   assert.equal((await req('heartbeat', worker, d)).job, null);
   d.compute = true;
   assert.equal((await req('heartbeat', worker, d)).job.id, job.id);
-  const out = { id: d.id, jobId: job.id, status: 'passed', summary: 'ok' };
+  const out = { id: d.id, jobId: job.id, status: 'passed', summary: 'privateRunMarker' };
   await req('result', key, out, 403);
   await req('result', worker, { ...out, id: 'not-mine' }, 403);
   await req('result', worker, out);
@@ -44,11 +45,35 @@ test('guest, member, worker and admin access remain separate', async (t) => {
   assert.equal(state.jobs[0].status, 'passed');
   assert.ok(!JSON.stringify(state).includes(hash(worker)));
   assert.ok((await req('search?q=ABCA', key)).some((r) => r.source.includes('md')));
+  const teamGraph = await req('network', key);
+  const history = teamGraph.flatMap((group) =>
+    group.items.filter((item) => item.source === 'Run history'),
+  );
+  assert.equal(history.length, 1);
+  assert.equal(history[0].text, 'passed privateRunMarker');
+  assert.ok(teamGraph.find((group) => group.id === 'ml').items.includes(history[0]));
+  assert.equal((await req('search?q=privateRunMarker', owner))[0].source, 'Run history');
+  for (const visitor of [undefined, worker]) {
+    const network = await req('network', visitor);
+    assert.equal(network.length, 7);
+    assert.ok(network.every((group) => group.items.length > 0));
+    assert.doesNotMatch(
+      JSON.stringify(network),
+      /privateRunMarker|Run history|device-123|Test person/,
+    );
+    assert.deepEqual(await req('search?q=privateRunMarker', visitor), []);
+    assert.ok((await req('search?q=ABCA', visitor)).some((item) => item.source.endsWith('.md')));
+    assert.ok(
+      (await req('search', visitor)).every((item) => item.source === 'office/DECISIONS.md'),
+    );
+  }
   const guest = await req('state');
   assert.deepEqual(guest.devices, []);
   assert.deepEqual(guest.jobs, []);
   await req('revoke', owner, {});
   await req('state', key, undefined, 401);
+  await req('network', key, undefined, 401);
+  await req('search?q=privateRunMarker', key, undefined, 401);
 });
 test('one assignment per eligible worker, cancellation and timeout', () => {
   let now = 1000;
@@ -74,4 +99,28 @@ test('one assignment per eligible worker, cancellation and timeout', () => {
   now += 1800000;
   q.expire();
   assert.equal(a.status, 'cancelled');
+});
+
+test('topic map groups public documents, commits and available presets', () => {
+  const brain = brainIndex([
+    { id: 'ids-test', title: 'Test', station: 'ids', description: 'Source check' },
+  ]);
+  const groups = brain.network([
+    {
+      title: 'Gene update',
+      author: 'Sam',
+      scope: 'Main',
+      url: 'https://github.com/venom1504/GEAR-XR',
+    },
+  ]);
+  const entries = Object.fromEntries(groups.map((g) => [g.id, g.items]));
+  assert.deepEqual(
+    groups.map((g) => g.title),
+    ['Cell IDs', 'ML lab', 'Atlas', 'Expression', 'Spatial grid', 'Team ops', 'GitHub'],
+  );
+  assert.ok(entries.ids.some((i) => i.preset === 'ids-test'));
+  assert.ok(entries.genes.some((i) => i.title === 'Projection weights'));
+  assert.ok(entries.release.some((i) => i.source.includes('ATLAS_RELEASE')));
+  assert.ok(entries.release.some((i) => i.source === 'GitHub' && i.text === 'Sam · Main'));
+  assert.ok(entries.grid.some((i) => i.source === 'EXPRESSION-GRID.md'));
 });

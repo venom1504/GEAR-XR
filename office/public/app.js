@@ -1,3 +1,4 @@
+import { knowledgeMap } from './network.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
   home: ['Overview', '#71e3ff', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
@@ -58,6 +59,41 @@ let token = sessionStorage.getItem('office') || '',
   online = false,
   refreshing = false;
 const id = crypto.randomUUID();
+let recordCount = 0,
+  mapVersion = '',
+  mapSeq = 0;
+const network = knowledgeMap($('#network'), (topic, item) => {
+  if (!topic) {
+    query = '';
+    search().catch((e) => message(e.message));
+    return;
+  }
+  searchSeq++;
+  query = '';
+  showHits(item ? [item] : topic.items, topic.title);
+  $('aside').scrollTop = 0;
+});
+async function refreshMap() {
+  const version = [
+    st.role,
+    st.changes[0]?.sha,
+    st.jobs.length,
+    ...st.jobs.map((j) => j.updatedAt),
+  ].join('-');
+  if (version === mapVersion) return;
+  mapVersion = version;
+  const seq = ++mapSeq;
+  try {
+    const data = await api('network');
+    if (seq !== mapSeq) return;
+    network.load(data);
+    recordCount = data.reduce((n, g) => n + g.items.length, 0);
+    $('#counts').textContent = recordCount + ' records · ' + data.length + ' topics';
+  } catch (e) {
+    mapVersion = '';
+    message(e.message);
+  }
+}
 const roles = () => st?.role === 'admin' || st?.role === 'member';
 const admin = () => st?.role === 'admin';
 const nav = $('nav');
@@ -308,6 +344,10 @@ function render() {
       st.jobs.filter((j) => j.status === 'queued').length +
       ' queued'
     : st.catalog.length + ' checks · Public view';
+  if (view === 'brain') {
+    $('#counts').textContent = recordCount + ' records · 7 topics';
+    refreshMap();
+  }
   scene?.update(st, view);
   let html = '';
   if (view === 'home') html = overview();
@@ -325,16 +365,11 @@ function render() {
   if (view === 'team') html = team();
   if (view === 'brain')
     html =
-      '<h2>Second brain</h2>' +
-      (roles()
-        ? '<p>' +
-          st.sourceCount +
-          ' project documents · Checks · Commits · Results</p><form id="search"><label>Search project knowledge<input id="query" type="search" placeholder="Try ABCA-2 or leakage" value="' +
-          esc(query) +
-          '"></label><button>Search</button></form><div id="results">' +
-          results +
-          '</div>'
-        : locked());
+      '<h2>Project knowledge</h2><p>Choose a cluster to browse a topic or a point to read one record. Lines group related sources.</p><form id="search"><input aria-label="Search project knowledge" id="query" type="search" placeholder="Search ABCA-2, leakage…" value="' +
+      esc(query) +
+      '"><button>Search</button></form><div id="results">' +
+      results +
+      '</div>';
   if (view === 'discord')
     html =
       '<h2>Discord channels</h2><p>Each channel receives a separate stream of updates. Connect webhooks in Render to activate delivery.</p>' +
@@ -376,9 +411,12 @@ function message(t) {
 async function search() {
   const seq = ++searchSeq;
   const hits = await api('search?q=' + encodeURIComponent(query));
-  if (seq !== searchSeq || !roles()) return;
+  if (seq !== searchSeq) return;
+  showHits(hits, query ? 'Search results' : 'Project decisions');
+}
+function showHits(hits, title) {
   results =
-    heading(query ? 'Search results' : 'Project decisions') +
+    heading(esc(title) + ' · ' + hits.length) +
     hits
       .map(
         (h) =>
@@ -398,13 +436,26 @@ async function search() {
 }
 function go(next) {
   view = next;
+  const expanded = view === 'brain';
+  $('#scene').hidden = expanded;
+  scene?.pause(expanded);
+  network.visible(expanded);
+  $('.top h1').textContent = expanded ? 'Second brain' : 'Operations floor';
+  $('.top .tiny').textContent = expanded ? 'SHARED MEMORY  /  02' : 'MOUSE ATLAS  /  01';
+  if (expanded || location.hash === '#brain')
+    history.replaceState(null, '', expanded ? '#brain' : location.pathname);
+
   render();
   $('aside').scrollTop = 0;
-  if (view === 'brain' && roles()) search().catch((e) => message(e.message));
+  if (view === 'brain') search().catch((e) => message(e.message));
   if (view === 'home' || view === 'discord') scene?.reset();
   else scene?.focus(view);
 }
 function clear() {
+  mapSeq++;
+  mapVersion = '';
+  recordCount = 0;
+  network.load([]);
   token = '';
   name = '';
   sessionStorage.clear();
@@ -435,7 +486,9 @@ async function refresh() {
     }
     const next = await api('state');
     if (token !== key) return;
+    const first = !st;
     st = next;
+    if (first && location.hash === '#brain') go('brain');
     online = true;
     $('#sync').innerHTML = '<span class="up"><i class="dot"></i>Live</span>';
     render();
@@ -479,7 +532,7 @@ $('#login').onsubmit = async (e) => {
 };
 $('.close').onclick = () => $('#modal').close();
 $('#connect').onclick = () => (roles() ? go('team') : login());
-$('#reset').onclick = () => scene?.reset();
+$('#reset').onclick = () => (view === 'brain' ? network.reset() : scene?.reset());
 panel.onchange = (e) => {
   if (e.target.id === 'preset') {
     selected[view] = e.target.value;
@@ -561,6 +614,7 @@ setInterval(refresh, 4000);
 import('./scene.js')
   .then(({ createOffice }) => {
     scene = createOffice($('#scene'), go);
+    scene.pause(view === 'brain');
     render();
   })
   .catch(() => {

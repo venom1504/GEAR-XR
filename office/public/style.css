@@ -457,3 +457,89 @@ code {
     font-size: 16px;
   }
 }
+#network {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#network canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.constellation,
+.pointTip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 6px;
+  white-space: nowrap;
+  padding: 8px 11px;
+  background: #080e19e8;
+  color: var(--hue);
+  border: 1px solid color-mix(in srgb, var(--hue) 72%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--hue) 23%, transparent);
+  font:
+    650 12px ui-monospace,
+    monospace;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+.constellation span {
+  margin-left: 8px;
+  color: #f4f9ff;
+  font-size: 11px;
+}
+.constellation[aria-pressed='true'],
+.constellation:hover {
+  color: #080e17;
+  background: var(--hue);
+}
+.constellation[aria-pressed='true'] span,
+.constellation:hover span {
+  color: inherit;
+}
+.pointTip {
+  pointer-events: none;
+  max-width: min(90%, 250px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 3;
+  --hue: #ffe3a4;
+}
+#connect {
+  max-width: 30vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#search input {
+  margin: 0;
+}
+#search button {
+  flex: none;
+}
+#results .card small {
+  display: block;
+  margin-bottom: 6px;
+}
+@media (max-width: 545px) {
+  .constellation {
+    font-size: 10px;
+    padding: 6px;
+    letter-spacing: 0;
+  }
+  .constellation span {
+    font-size: 10px;
+    margin-left: 4px;
+  }
+  #stage:has(#network:not([hidden])) {
+    height: 430px;
+  }
+}

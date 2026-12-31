@@ -7,7 +7,10 @@ import { makeQueue } from './state.mjs';
 import { brainIndex, advice } from './brain.mjs';
 
 const files = new Map(
-  ['index.html', 'style.css', 'app.js', 'scene.js'].map((f) => ['/' + f, 'public/' + f]),
+  ['index.html', 'style.css', 'app.js', 'scene.js', 'network.js'].map((f) => [
+    '/' + f,
+    'public/' + f,
+  ]),
 );
 for (const f of ['OrbitControls.js', 'three.core.js', 'three.module.js'])
   files.set('/lib/' + f, '../dist/assets/' + f);
@@ -99,12 +102,15 @@ export function office(env = process.env, fetchImpl = fetch) {
             : {}),
         });
       }
-      if (!role) return send(401, { error: 'Connect to the team first.' });
-      if (member && path === '/api/search' && req.method === 'GET')
+      if (req.method === 'GET' && (path === '/api/network' || path === '/api/search')) {
+        const jobs = member ? queue.view().jobs : [];
+        if (path === '/api/network') return send(200, brain.network(changes, jobs));
         return send(
           200,
-          brain.search((url.searchParams.get('q') || '').slice(0, 160), changes, queue.view().jobs),
+          brain.search((url.searchParams.get('q') || '').slice(0, 160), changes, jobs),
         );
+      }
+      if (!role) return send(401, { error: 'Connect to the team first.' });
       if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
         return send(400, { error: 'JSON required' });
       let raw = '';

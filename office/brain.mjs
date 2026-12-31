@@ -16,6 +16,25 @@ const docs = [
   'office/WORKER.md',
   'office/DISCORD.md',
 ];
+const topics = {
+  ids: 'Cell IDs',
+  ml: 'ML lab',
+  atlas: 'Atlas',
+  genes: 'Expression',
+  grid: 'Spatial grid',
+  team: 'Team ops',
+  release: 'GitHub',
+};
+function topicFor({ source, title }) {
+  if (source.includes('ATLAS_RELEASE')) return 'release';
+  if (/EXPRESSION[-_]GRID/i.test(source) || /spatial grid/i.test(title)) return 'grid';
+  if (/ABC_CELLS/i.test(source) || /cell (ids|counts)/i.test(title)) return 'ids';
+  if (/prediction|benchmark/i.test(title)) return 'ml';
+  if (/MOUSE_EXPRESSION/i.test(source) || /projection|gene expression/i.test(title)) return 'genes';
+  if (/^office\/(WORKER|DISCORD)/.test(source) || title === 'Operational decisions') return 'team';
+  return 'atlas';
+}
+
 export function brainIndex(catalog) {
   const items = [];
   for (const name of docs) {
@@ -41,8 +60,38 @@ export function brainIndex(catalog) {
     }
   }
   const sources = new Set(items.map((i) => i.source)).size;
+  // Rebuild the run overlay for each request. Never cache a member's history in the index.
+  function records(changes, jobs) {
+    return [
+      ...jobs.map((j) => ({
+        topic: j.station,
+        item: {
+          title: j.title,
+          text: j.status + ' ' + (j.summary || ''),
+          source: 'Run history',
+          preset: j.preset,
+        },
+      })),
+      ...catalog.map((p) => ({
+        topic: p.station,
+        item: { title: p.title, text: p.description, source: 'Validation catalog', preset: p.id },
+      })),
+      ...changes.map((c) => ({
+        topic: 'release',
+        item: { title: c.title, text: c.author + ' · ' + c.scope, source: 'GitHub', url: c.url },
+      })),
+      ...items.map((item) => ({ topic: topicFor(item), item })),
+    ];
+  }
   return {
     sources,
+    network(changes = [], jobs = []) {
+      const groups = new Map(
+        Object.entries(topics).map(([id, title]) => [id, { id, title, items: [] }]),
+      );
+      for (const { topic, item } of records(changes, jobs)) groups.get(topic)?.items.push(item);
+      return [...groups.values()];
+    },
     search(query, changes, jobs) {
       const words = [
         ...new Set(
@@ -56,26 +105,7 @@ export function brainIndex(catalog) {
             ),
         ),
       ].slice(0, 10);
-      const entries = [
-        ...jobs.map((j) => ({
-          title: j.title,
-          text: j.status + ' ' + (j.summary || ''),
-          source: 'Run history',
-        })),
-        ...catalog.map((p) => ({
-          title: p.title,
-          text: p.description,
-          source: 'Validation catalog',
-          preset: p.id,
-        })),
-        ...changes.map((c) => ({
-          title: c.title,
-          text: c.author + ' · ' + c.scope,
-          source: 'GitHub',
-          url: c.url,
-        })),
-        ...items,
-      ];
+      const entries = records(changes, jobs).map(({ item }) => item);
       if (!words.length) return items.filter((i) => i.source === 'office/DECISIONS.md').slice(0, 6);
       const perSource = new Map();
       return entries
