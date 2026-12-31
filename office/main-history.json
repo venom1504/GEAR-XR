@@ -1,0 +1,98 @@
+[
+  {
+    "sha": "ed6968ea68b3f402fe51e00d5418f7de0575bbe5",
+    "title": "Allow bounded decimal weights in prototype projections [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-30T18:20:57-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/ed6968ea68b3f402fe51e00d5418f7de0575bbe5"
+  },
+  {
+    "sha": "9f80bdbe31cdad06d02ffcfaa124cfb74997cb6e",
+    "title": "Explain prototype projection choices and validate gene weights [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-30T18:15:20-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/9f80bdbe31cdad06d02ffcfaa124cfb74997cb6e"
+  },
+  {
+    "sha": "e325d2ed779b4901da673ba7546c289f14d1f063",
+    "title": "Explain gene weights beside the prototype projection list [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-30T18:09:39-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/e325d2ed779b4901da673ba7546c289f14d1f063"
+  },
+  {
+    "sha": "428722625311a701a7f3c522d2763cff0561481f",
+    "title": "Switch mouse projections between example, full 1,122-gene panel and file input [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-30T17:55:28-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/428722625311a701a7f3c522d2763cff0561481f"
+  },
+  {
+    "sha": "f4d6db7803871f6ffaaf5ccb3a104461fee6a082",
+    "title": "Package verified on-demand projection vectors for both mouse specimens [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-30T17:52:38-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/f4d6db7803871f6ffaaf5ccb3a104461fee6a082"
+  },
+  {
+    "sha": "7cd61043f87eeffd9cc4c1fee7ee2307e6636abb",
+    "title": "Add four mouse gene pattern projection methods to the prototype [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-30T11:50:09-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/7cd61043f87eeffd9cc4c1fee7ee2307e6636abb"
+  },
+  {
+    "sha": "d0beae5408c31b0d0ed2da80ffa5e82af8aeb9bb",
+    "title": "Show Allen gene names alongside mouse symbols in the ABCA-2 viewer and grid",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-24T22:29:21+13:00",
+    "scope": "Main",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/d0beae5408c31b0d0ed2da80ffa5e82af8aeb9bb"
+  },
+  {
+    "sha": "552c4766cdfdbab2128f6ca1f76080a5f75a9439",
+    "title": "Make all 1,122 measured Zhuang-ABCA-2 genes selectable in the main mouse viewer and grid",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-24T22:10:28+13:00",
+    "scope": "Main",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/552c4766cdfdbab2128f6ca1f76080a5f75a9439"
+  },
+  {
+    "sha": "00f89836cf0787769b9da3c5032b3ce28e30d466",
+    "title": "Stream Zhuang-ABCA-2 spatial blocks in the prototype with original cell alignment [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-18T22:23:42-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/00f89836cf0787769b9da3c5032b3ce28e30d466"
+  },
+  {
+    "sha": "2c33a087f93f87ae06d082254e9c6bc61339f4b7",
+    "title": "Stream verified expression grids with interactive previews in the prototype [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-18T22:09:07-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/2c33a087f93f87ae06d082254e9c6bc61339f4b7"
+  },
+  {
+    "sha": "8656ddd9cfe677e4367dbb87faf3edd6e28cb17c",
+    "title": "Add verified Zhuang-ABCA-1 progressive cell and RNA views to prototype [skip render]",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-18T21:38:11-08:00",
+    "scope": "Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/8656ddd9cfe677e4367dbb87faf3edd6e28cb17c"
+  },
+  {
+    "sha": "468b4e50bbbfd7143ab9e63768472c37660f5e98",
+    "title": "Apply AGPL-3.0-only to all published GEAR-XR software including prototype and tools",
+    "author": "Ritvik Srivastava",
+    "date": "2026-12-18T12:58:35-08:00",
+    "scope": "Main + Prototype",
+    "url": "https://github.com/venom1504/GEAR-XR/commit/468b4e50bbbfd7143ab9e63768472c37660f5e98"
+  }
+]

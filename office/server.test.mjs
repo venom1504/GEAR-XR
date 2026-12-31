@@ -32,6 +32,23 @@ test('home loads the project network using only same-origin modules', async (t) 
   }
 });
 
+test('a cold start without GitHub keeps saved commits separate from live alerts', async (t) => {
+  const { origin, owner } = await startOffice(t);
+  const state = await (
+    await fetch(origin + '/api/state', { headers: { Authorization: 'Bearer ' + owner } })
+  ).json();
+  assert.ok(state.changes.length);
+  assert.ok(state.changes.every((c) => c.cached && c.url.endsWith('/commit/' + c.sha)));
+  assert.equal(
+    state.events.some((e) => e.text.startsWith('Commit · ')),
+    false,
+  );
+  const groups = await (await fetch(origin + '/api/network')).json();
+  assert.ok(
+    groups.find((g) => g.id === 'release').items.some((i) => i.source === 'GitHub · saved history'),
+  );
+});
+
 test('guest, member, worker and admin access remain separate', async (t) => {
   const { origin, owner, worker } = await startOffice(t);
   async function req(path, key, body, expected = 200) {

@@ -110,6 +110,7 @@ test('Commits have explicit scopes, one digest per update and no deploy claims o
   const { changes } = monitor;
   await monitor.check();
   assert.equal(changes[0].scope, 'Prototype');
+  assert.equal(monitor.githubAvailable, true);
   assert.equal(githubCalls, 4);
   assert.equal(sent.length, 0);
   await monitor.check();
@@ -135,6 +136,7 @@ test('Commits have explicit scopes, one digest per update and no deploy claims o
   await monitor.check();
   assert.equal(changes.length, 3);
   assert.match(events.at(-1).text, /stale/);
+  assert.equal(monitor.githubAvailable, false);
 });
 
 test('Discord is optional, limits messages, suppresses pings and keeps secrets off the dashboard', async () => {

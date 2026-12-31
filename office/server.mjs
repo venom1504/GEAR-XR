@@ -7,14 +7,17 @@ import { makeQueue } from './state.mjs';
 import { brainIndex, advice } from './brain.mjs';
 
 const files = new Map(
-  ['index.html', 'style.css', 'app.js', 'network.js'].map((f) => [
-    '/' + f,
-    'public/' + f,
-  ]),
+  ['index.html', 'style.css', 'app.js', 'network.js'].map((f) => ['/' + f, 'public/' + f]),
 );
 files.set('/', 'public/index.html');
 const catalog = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
 const brain = brainIndex(catalog);
+// Saved public main commits are display-only. Keep the monitor's baseline
+// empty until the first successful fetch so it cannot alert on a backlog.
+const historySnapshot = JSON.parse(
+  readFileSync(new URL('main-history.json', import.meta.url), 'utf8'),
+);
+
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 export function office(env = process.env, fetchImpl = fetch) {
   const events = [];
@@ -79,7 +82,13 @@ export function office(env = process.env, fetchImpl = fetch) {
       if (token && !role) return send(401, { error: 'Invalid or expired access key.' });
       const admin = role === 'admin',
         member = admin || role === 'member';
-      const { sites, channels, changes } = monitor;
+      const { sites, channels, githubAvailable } = monitor;
+      const changes = githubAvailable
+        ? monitor.changes
+        : (monitor.changes.length ? monitor.changes : historySnapshot).map((c) => ({
+            ...c,
+            cached: true,
+          }));
       if (req.method === 'GET' && path === '/api/state') {
         const state = member ? queue.view() : { jobs: [], devices: [] };
         return send(200, {
@@ -93,7 +102,7 @@ export function office(env = process.env, fetchImpl = fetch) {
                 channels,
                 events,
                 sourceCount: brain.sources,
-                advice: advice(sites, state.jobs, state.devices, changes),
+                advice: advice(sites, state.jobs, state.devices, githubAvailable ? changes : []),
               }
             : {}),
         });

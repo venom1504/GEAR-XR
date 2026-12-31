@@ -192,5 +192,14 @@ export function createMonitor({ emit = () => {}, env = process.env, fetchImpl = 
     });
     return pending;
   }
-  return { sites, changes, channels, notify, check };
+  return {
+    sites,
+    changes,
+    channels,
+    notify,
+    check,
+    get githubAvailable() {
+      return changes.length > 0 && !unavailable;
+    },
+  };
 }

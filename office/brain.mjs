@@ -78,7 +78,12 @@ export function brainIndex(catalog) {
       })),
       ...changes.map((c) => ({
         topic: 'release',
-        item: { title: c.title, text: c.author + ' · ' + c.scope, source: 'GitHub', url: c.url },
+        item: {
+          title: c.title,
+          text: c.author + ' · ' + c.scope,
+          source: c.cached ? 'GitHub · saved history' : 'GitHub',
+          url: c.url,
+        },
       })),
       ...items.map((item) => ({ topic: topicFor(item), item })),
     ];

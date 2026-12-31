@@ -76,6 +76,7 @@ async function refreshMap() {
   const version = [
     st.role,
     st.changes[0]?.sha,
+    st.changes[0]?.cached,
     st.jobs.length,
     ...st.jobs.map((j) => j.updatedAt),
   ].join('-');
@@ -147,8 +148,14 @@ function siteList(detail = false) {
     .join('');
 }
 function changes(n = 12) {
+  const notice = st.changes[0]?.cached
+    ? '<p>Showing saved history while the feed reconnects. ' +
+      link('https://github.com/venom1504/GEAR-XR/commits/main/', 'Check GitHub') +
+      '</p>'
+    : '';
   return (
-    st.changes
+    notice +
+    (st.changes
       .slice(0, n)
       .map(
         (c) =>
@@ -164,7 +171,7 @@ function changes(n = 12) {
           time(c.date) +
           '</small></a>',
       )
-      .join('') || '<p>Waiting for GitHub data.</p>'
+      .join('') || '<p>Waiting for GitHub data.</p>')
   );
 }
 function jobs(list) {
