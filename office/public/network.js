@@ -126,7 +126,11 @@ export function knowledgeMap(root, select) {
   const hint = document.createElement('span');
   hint.className = 'pointTip';
   hint.hidden = true;
-  root.append(canvas, hint);
+  const core = document.createElement('button');
+  core.className = 'memoryCore';
+  core.innerHTML = '<span>Second Brain</span>';
+  core.onclick = () => choose(null);
+  root.append(canvas, hint, core);
   const rand = random(70);
   const dust = Array.from({ length: 740 }, () => [rand(), rand(), rand(), rand()]);
   const rays = Array.from({ length: 140 }, () => [rand() * tau, rand(), rand()]);

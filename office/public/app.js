@@ -60,7 +60,7 @@ const inspector = $('#inspector');
 let mapVersion = '',
   mapSeq = 0;
 const network = cortex($('#network'), (topic, item) => {
-  if (!topic) return go('brain');
+  if (!topic) return go('journal');
   if (topic.id.endsWith('Bot')) return go(topic.id);
   if (view === 'journal') closePanel();
   inspector.hidden = true;
@@ -323,15 +323,24 @@ function render() {
   if (!view) return;
   if (view === 'journal') {
     // Leave drafts, selections and expanded entries intact during state polls.
-    if (panel.dataset.journalRole === st.role) return;
-    panel.dataset.journalRole = st.role;
-    if (roles()) {
-      mountJournal(panel, { api, esc, message, admin: admin(), deviceId: id, name });
-    } else {
-      panel.innerHTML =
-        '<h2>Team journal</h2><p>Connect with a team key to browse project history, write notes, or connect an AI tool.</p>' +
-        btn('login', 'Connect', 'primary');
+    if (panel.dataset.journalRole === st.role) {
+      panel
+        .querySelector('#journalPanel')
+        ?.dispatchEvent(new CustomEvent('office-update', { detail: { state: st, online } }));
+      return;
     }
+    panel.dataset.journalRole = st.role;
+    mountJournal(panel, {
+      api,
+      esc,
+      message,
+      admin: admin(),
+      deviceId: id,
+      name,
+      guest: !roles(),
+      state: st,
+      online,
+    });
     return;
   }
   let html = '';
@@ -619,6 +628,7 @@ function updatePulse(pulse) {
 }
 function offline() {
   online = false;
+  if ($('#journalLive')) $('#journalLive').textContent = 'Reconnecting…';
   stopFeed();
   updatePulse(null);
   reflectActivity();

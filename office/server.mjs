@@ -91,6 +91,17 @@ export function office(env = process.env, fetchImpl = fetch) {
             throw Error('Invalid bot report');
           record[name] = { running: info.running, changed: info.changed };
         }
+        if (bots)
+          for (const key of ['status', 'updates']) {
+            const current = record[key];
+            const label = key === 'status' ? 'Site status' : 'Code updates';
+            if (current.running !== bots[key].running)
+              journal.event(
+                'Discord',
+                label + (current.running ? ' started' : ' stopped'),
+                'Process status reported by the Office companion.',
+              );
+          }
         bots = record;
         return { ok: true };
       },
@@ -101,6 +112,9 @@ export function office(env = process.env, fetchImpl = fetch) {
   const emit = (e) => {
     events.unshift({ ...e, at: Date.now() });
     events.splice(60);
+    if (e.station === 'team') journal.event('Connections', e.text, 'Office presence changed.');
+    if (e.station === 'sites' && e.initial === false)
+      journal.event('Website status', e.text.split(' · ').slice(0, 2).join(' · '), e.text);
   };
   const monitor = createMonitor({ emit, env, fetchImpl });
   const feed = runningFeed();
@@ -209,6 +223,7 @@ export function office(env = process.env, fetchImpl = fetch) {
           ...state,
           ...(member
             ? {
+                journalVersion: journal.version(chat),
                 channels,
                 events,
                 advice: advice(sites, state.jobs, state.devices, githubAvailable ? changes : []),

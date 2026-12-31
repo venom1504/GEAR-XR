@@ -111,7 +111,7 @@ export function createMonitor({ emit = () => {}, env = process.env, fetchImpl = 
     Object.assign(site, { status, latencyMs, checkedAt: new Date().toISOString(), detail });
     if (initial || before !== status) {
       const text = site.name + ' · ' + status + ' · ' + detail + ' · ' + site.url;
-      emit({ station: 'sites', text });
+      emit({ station: 'sites', text, initial });
       if (!initial || status !== 'up') await notify('sites', text);
     }
   }

@@ -31,7 +31,7 @@ function composer(upload, esc, name) {
 
 function aiSetup(esc, admin) {
   return `<section data-page="ai" hidden>
-    <p>Connect your own account to the shared journal. Adding notes requires permission. Connecting alone never imports chats from your account.</p>
+    <p>ChatGPT and Claude can fetch the latest entries when you ask. Adding notes requires permission. Connecting alone never imports chats from your account.</p>
     <p id="aiScope"></p>
     <div class="section">MCP server <button data-copy="url">Copy URL</button></div>
     <code>${esc(endpoint)}</code>
@@ -49,17 +49,44 @@ function aiSetup(esc, admin) {
   </section>`;
 }
 
-export function mountJournal(host, { api, esc, message, admin, deviceId, name }) {
+export function mountJournal(
+  host,
+  { api, esc, message, admin, deviceId, name, guest, state, online },
+) {
   const el = document.createElement('div');
   el.id = 'journalPanel';
   const find = (sel) => el.querySelector(sel);
+  if (guest) {
+    el.innerHTML =
+      '<h2>Second Brain</h2><p>Connect to follow team activity, share notes and give an AI access to the project journal.</p><div class="row"><button class="primary" data-do="login">Connect to Office</button><button aria-expanded="false" data-setup>Connect AI</button></div>' +
+      aiSetup(esc, false);
+    find('[data-copy=brief]').remove();
+    find('blockquote + p').remove();
+    const setup = find('[data-setup]');
+    setup.onclick = () => {
+      const section = find('[data-page=ai]');
+      section.hidden = !section.hidden;
+      setup.setAttribute('aria-expanded', String(!section.hidden));
+    };
+    for (const button of el.querySelectorAll('[data-copy]'))
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(button.dataset.copy === 'url' ? endpoint : handoff);
+          message('Copied to clipboard.');
+        } catch {
+          message('Select the text and copy it manually.');
+        }
+      };
+    host.replaceChildren(el);
+    return;
+  }
   const pages = {
     entries: 'Entries',
     note: 'New note',
     ...(admin && { import: 'Import' }),
     ai: 'Connect AI',
   };
-  el.innerHTML = `<h2>Team journal</h2>
+  el.innerHTML = `<h2>Second Brain</h2><p id="journalLive"></p>
     <small id="journalScope"></small>
     <div class="journal-tabs" role="group" aria-label="Journal tools">
       ${Object.entries(pages)
@@ -82,7 +109,7 @@ export function mountJournal(host, { api, esc, message, admin, deviceId, name })
         <input name="q" class="grow" type="search" maxlength="160" aria-label="Search journal" placeholder="Search journal…">
         <button>Search</button>
       </form>
-      <select id="journalFilter" aria-label="Filter entries"><option value="">All entries</option><option value="project">Project history</option><option value="notes">Notes and handoffs</option><option value="activity">Bots and GitHub</option><option value="chat" hidden>Conversation · skip progress updates</option></select>
+      <select id="journalFilter" aria-label="Filter entries"><option value="">All entries</option><option value="project">Project history</option><option value="notes">Notes and handoffs</option><option value="activity">Project activity</option><option value="chat" hidden>Conversation · skip progress updates</option></select>
       <div class="section"><span id="journalCount"  role="status"></span><button data-refresh>Refresh</button></div>
       <div id="journalEntries"></div>
       <div class="row" id="journalPages"></div>
@@ -123,6 +150,31 @@ export function mountJournal(host, { api, esc, message, admin, deviceId, name })
     </details>`;
   }
 
+  let version;
+  function update(info, connected) {
+    const devices = info.devices.filter((d) => d.online).length;
+    const jobs = info.jobs.filter((j) => j.status === 'running').length;
+    const bots = info.bots
+      ? [info.bots.status, info.bots.updates].filter((b) => b.running).length +
+        '/2 Discord bots running'
+      : 'Awaiting Discord report';
+    find('#journalLive').textContent = connected
+      ? ['Live', devices + ' connected', jobs + ' active runs', bots].join(' · ')
+      : 'Reconnecting…';
+    if (
+      !connected ||
+      version === info.journalVersion ||
+      id ||
+      q ||
+      offset ||
+      find('[data-page=entries]').hidden ||
+      find('.journal-entry[open]')
+    )
+      return;
+    version = info.journalVersion;
+    load();
+  }
+  el.addEventListener('office-update', ({ detail }) => update(detail.state, detail.online));
   async function load() {
     const ticket = ++seq;
     const count = find('#journalCount');
@@ -183,6 +235,7 @@ export function mountJournal(host, { api, esc, message, admin, deviceId, name })
             .join('') || '<p>No active AI connections.</p>';
     } catch (error) {
       if (ticket !== seq || !el.isConnected) return;
+      version = undefined;
       count.textContent = 'Could not load entries';
       notice(error.message);
       if (id) find('#journalPages').innerHTML = '<button data-step="0">All entries</button>';
@@ -312,5 +365,7 @@ export function mountJournal(host, { api, esc, message, admin, deviceId, name })
       b.disabled = false;
     }
   };
+  version = state.journalVersion;
+  update(state, online);
   load();
 }

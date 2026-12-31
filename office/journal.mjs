@@ -47,7 +47,7 @@ export function createJournal(storage) {
   async function load() {
     if (initialized) return;
     try {
-      for (const record of await storage.load()) records.set(record.id, record);
+      for (const record of await storage.load()) remember(record);
       initialized = true;
     } catch {
       throw busy();
@@ -65,7 +65,7 @@ export function createJournal(storage) {
         throw busy();
       }
       for (const e of fresh) {
-        records.set(e.id, e);
+        remember(e);
         if (storage.mirror) unsynced.add(e.id);
       }
     }
@@ -74,6 +74,26 @@ export function createJournal(storage) {
   // Automatic events can arrive in bursts. Keep them pending until the backing
   // store acknowledges them. Manual writes never report success on a failed save.
   let flushing = false;
+  function event(source, title, body) {
+    enqueue({
+      id: 'run:office:' + randomUUID(),
+      at: Date.now(),
+      source,
+      author: 'Office',
+      title: scrub(title),
+      body: scrub(body),
+    });
+    void flush();
+  }
+  // Only expose changes visible to this reader.
+  let shared = 0;
+  function remember(row) {
+    if (!records.has(row.id) && !row.restricted) shared++;
+    records.set(row.id, row);
+  }
+  function version(chat) {
+    return chat ? records.size : shared;
+  }
   function enqueue(e) {
     if (!records.has(e.id)) pending.set(e.id, e);
   }
@@ -288,5 +308,5 @@ export function createJournal(storage) {
       entries: all ? selected : selected.slice(start, start + bounds(limit, 1, 50, 20)),
     };
   }
-  return { read, add, archive, seed, activity, changes, flush, merge };
+  return { version, event, read, add, archive, seed, activity, changes, flush, merge };
 }

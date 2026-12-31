@@ -154,8 +154,11 @@ export function makeQueue(
     view,
     expire,
     leave(id, owner) {
-      if (devices.get(id)?.owner === owner && devices.get(id).kind === 'browser')
+      if (devices.get(id)?.owner === owner && devices.get(id).kind === 'browser') {
+        const device = devices.get(id);
         devices.delete(id);
+        if (device.online) emit({ station: 'team', text: device.name + ' disconnected' });
+      }
     },
   };
 }

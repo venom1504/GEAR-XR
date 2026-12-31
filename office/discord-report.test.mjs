@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync, sign, createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { office } from './server.mjs';
 test('Bot reports require a separate signed challenge and discard private fields', async (t) => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const admin = 'test-office'.repeat(4);
   const server = office(
     {
-      GEAR_ADMIN_HASH: '1'.repeat(64),
+      GEAR_ADMIN_HASH: createHash('sha256').update(admin).digest('hex'),
       GEAR_WORKER_HASH: '2'.repeat(64),
       GEAR_JOURNAL_PUBLIC_KEY: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
     },
@@ -22,7 +23,7 @@ test('Bot reports require a separate signed challenge and discard private fields
   const state = async () => (await (await fetch(url + 'state')).json()).bots;
   assert.equal(await state(), null);
   const record = { running: true, changed: 100, secret: 'ignored' };
-  const body = gzipSync(JSON.stringify({ status: record, updates: record }));
+  let body = gzipSync(JSON.stringify({ status: record, updates: record }));
   const challenge = async () => (await (await fetch(endpoint)).json()).ticket;
   const send = (ticket, purpose) =>
     fetch(endpoint, {
@@ -42,4 +43,15 @@ test('Bot reports require a separate signed challenge and discard private fields
   assert.equal((await send(ticket, 'discord')).status, 200);
   assert.equal((await send(ticket, 'discord')).status, 403);
   assert.deepEqual((await state()).updates, { running: true, changed: 100 });
+
+  const stopped = { running: false, changed: 102 };
+  body = gzipSync(JSON.stringify({ status: stopped, updates: { ...record, changed: 103 } }));
+  for (let i = 0; i < 2; i++) assert.equal((await send(await challenge(), 'discord')).status, 200);
+  const data = await (
+    await fetch(url + 'journal/export', { headers: { Authorization: 'Bearer ' + admin } })
+  ).json();
+  assert.deepEqual(
+    data.entries.map((e) => e.title),
+    ['Site status stopped'],
+  );
 });

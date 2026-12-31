@@ -169,8 +169,15 @@ test('office key scopes cannot be expanded through client input, notes, search, 
   );
   assert.equal(lifecycle.length, 3);
   assert(lifecycle.find((x) => x.title.endsWith('passed')).body.includes('[redacted]'));
-  assert.equal((await sync()).received, 4);
-  assert.equal((await local.read({ all: true })).total, 4);
+  await request('join', member, { name: 'Test member', id: deviceId });
+  await request('leave', member, { id: deviceId });
+  const entries = (await request('journal/export', member)).entries;
+  assert.equal(entries.filter((e) => e.source === 'Connections').length, 3);
+  assert.equal((await request('state', member)).journalVersion, 7);
+  assert.equal((await request('state', full)).journalVersion, 8);
+  assert.equal((await request('state')).journalVersion, undefined);
+  assert.equal((await sync()).received, 7);
+  assert.equal((await local.read({ all: true })).total, 7);
   assert.equal((await sync()).received, 0);
   await request('revoke', admin, {});
   await request('journal/export', full, undefined, 401);

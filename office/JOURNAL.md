@@ -39,3 +39,11 @@ Use Node 22 or newer, Git and OpenSSH. Create a **separate private** repository 
 - If enabled, `chat.json` is an array of visible messages with ISO timestamps, speaker and text. Keep the source local. The shared project history can be added separately with the owner's reviewed imports.
 
 Set GEAR_OFFICE_URL to the exact Office origin without a trailing slash. Run `node office/sync-client.mjs /path/to/protected-directory --watch`. Omit the final flag for a single sync. The client signs a fresh challenge and compressed batch, then backs up pending records in encrypted batches. Use one sync process at a time. The repository contains encrypted historical versions. Revoking a key does not erase previous versions. Treat the keys and plaintext local files as confidential. Never include them in a team kit.
+
+### Live Second Brain
+
+Click the network center or open `/#journal`. Connect to Office with your own key. The first page refreshes every four seconds when new entries arrive. Searches, older pages, expanded entries and drafts stay in place. Return to the first page or use Refresh to see new records.
+
+The team journal includes display names and connection changes, Office job progress and results, site status transitions, GitHub changes, and signed Discord bot start/stop reports. The first report sets a baseline. Routine check-ins and file timestamps are ignored. A running process does not confirm Discord message delivery.
+
+Use New note for other project updates. Connect AI shows the MCP address and setup instructions. Each authorized client requests fresh context with `get_context` and can share approved handoffs with `add_note` if granted write access. Connecting does not collect desktop activity, private files or external conversations.
