@@ -407,7 +407,7 @@ function render() {
     const info = online && st.bots?.journal;
     html = '<small>DISCORD</small><h2>Discord Journal</h2>' +
       pill(!info ? 'No recent report' : info.running ? 'Reader active' : 'Reader check failed or stopped') +
-      (st.bots?.host === 'Render' ? '<p>Hosted on Render · catches up after sleep</p>' : '') +
+      (st.bots?.host === 'Cloudflare' ? '<p>Cloudflare watches Discord and wakes the Office to save new messages.</p>' : st.bots?.host === 'Render' ? '<p>Hosted on Render · catches up after sleep</p>' : '') +
       '<p>Archives team discussions, site alerts and code updates. A pulse marks a verified batch saved to the encrypted journal.</p>';
   } else if (view === 'statusBot' || view === 'updatesBot') {
     const status = view === 'statusBot',
@@ -427,13 +427,13 @@ function render() {
       '</p>' +
       (info
         ? '<p>Last Office report · ' +
-          time(st.bots.at) +
+          time(info.checked || st.bots.at) +
           '<br>Last local state change · ' +
           (info.changed ? time(info.changed) : 'None') +
           '</p>'
-        : '<p>Waiting for the Office Bot Link on the host Mac.</p>') +
+        : '<p>Waiting for the first monitor report.</p>') +
       (st.bots?.deployments === false ? '<p>Render deployment feed unavailable. Availability and GitHub checks continue.</p>' : '') +
-      (st.bots?.host === 'Render' ? '<p>Running on Render while the Office is awake. A successful check does not confirm message delivery.</p>' : '<p>Process status alone cannot confirm Discord delivery.</p>') +
+      (st.bots?.host === 'Cloudflare' ? '<p>Cloudflare checks continue while the Office sleeps.</p>' : st.bots?.host === 'Render' ? '<p>Running on Render while the Office is awake. A successful check does not confirm message delivery.</p>' : '<p>Process status alone cannot confirm Discord delivery.</p>') +
       (status
         ? heading('Website checks') +
           st.sites.map((s) => '<p>' + link(s.url, s.name) + ' · ' + esc(s.status) + '</p>').join('')

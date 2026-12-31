@@ -1,3 +1,4 @@
+import {scheduler} from './scheduler/office.mjs';
 import {api,scan,monitor as origin} from './discord-journal.mjs';
 const guild='1585597294575624275';
 const ids=['1585597295829979238','1585598684111048714','1588051843085242378','1588059615332143154'];
@@ -12,6 +13,7 @@ export function configuration(env){
 }
 export function officeBots(env,journal,request=fetch,delay){
  const cfg=JSON.parse(env.GEAR_BOT_CONFIG);
+ const remote=scheduler(env,request);
  const get=api(cfg.DISCORD_JOURNAL_TOKEN,request,delay);
  const channels={status:ids[2],updates:ids[3]};
  const hooks={status:cfg.DISCORD_SITES_WEBHOOK,updates:cfg.DISCORD_RELEASE_WEBHOOK};
@@ -37,7 +39,7 @@ export function officeBots(env,journal,request=fetch,delay){
      flags:4,allowed_mentions:{parse:ping?['everyone']:[]}})});
    if(!ack.id||ack.channel_id!==channels[key])throw Error('Missing delivery');
  }
- async function collect(){
+ async function collect(includeArchived=false){
    function register(row,saved){
      if(known.has(row.id))return;
      known.add(row.id);
@@ -51,7 +53,7 @@ export function officeBots(env,journal,request=fetch,delay){
      for(const r of (await journal.read({all:true})).entries)if(r.source==='Discord')register(r,false);
      ready=true;
    }
-   const archived=Date.now()-archivedAt>3600000;
+   const archived=includeArchived||Date.now()-archivedAt>3600000;
    const result=await scan({get,guild,ids,cursors,archived,checkpoint:async()=>{},save:async rows=>{
      const fresh=rows.filter(r=>!known.has(r.id));
      if(!fresh.length)return 0;
@@ -111,6 +113,20 @@ export function officeBots(env,journal,request=fetch,delay){
    health[key]={running:ok,changed:receipts[key]?.changed||0,checked:Date.now()};
  }
  async function tick(sites){
+   if(remote){
+     // Fail closed on an ambiguous handover. Only one process can send alerts.
+     const stopped={checked:0,running:false};
+     const report=await remote.report().catch(()=>({status:stopped,updates:stopped,journal:stopped}));
+     if(report){
+       await check('journal',collect);
+       const bots={host:'Cloudflare',at:Date.now(),deployments:false};
+       for(const k of ['status','updates','journal']){
+         bots[k]={...report[k],changed:receipts[k]?.changed||0};
+       }
+       bots.journal.running &&= health.journal.running;
+       return {bots,receipts};
+     }
+   }
    const deploys=await Promise.all(sites.map(s=>cfg.RENDER_DEPLOYS_READ ? deployment(services[s.name][0]).catch(()=>null) : null));
    const run=async(key,fn)=>{
      await destination(key);
@@ -128,5 +144,15 @@ export function officeBots(env,journal,request=fetch,delay){
    for(const k of Object.keys(health)) health[k].changed=receipts[k]?.changed||0;
    return {bots:{...health,host:'Render',deployments:deploys.every(Boolean),at:Date.now()},receipts};
  }
- return sites=>active??=tick(sites).finally(()=>{active=null});
+ const run=sites=>active??=(syncing ? syncing.catch(()=>{}).then(()=>tick(sites)) : tick(sites)).finally(()=>{active=null});
+ // Wait for an overlapping startup scan, then scan after the signal arrived.
+ let syncing;
+ run.catchUp=()=>syncing??=(async()=>{
+   if(active)await active;
+   // A cold start may receive the wake request before the first regular scan.
+   // Also cover a thread that was archived between the last scan and this wake.
+   await collect(true);
+   return receipts;
+ })().finally(()=>{syncing=null});
+ return run;
 }

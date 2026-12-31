@@ -1,3 +1,4 @@
+import {scheduler} from './scheduler/office.mjs';
 import {configuration,officeBots} from './office-bots.mjs';
 import { accessStore } from './access-store.mjs';
 import { displayName, creditIndex } from './credits.mjs';
@@ -107,6 +108,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
   const journal = createJournal(journalStore(env));
   const reports = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, { merge: journal.reports }, 'reports');
   const sync = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, journal);
+  const schedule=scheduler(env,fetchImpl);
   const hosted = env.GEAR_BOT_CONFIG && officeBots(env,journal,fetchImpl);
   let bots = null, receipts = {};
   const relay = !hosted && createSync(
@@ -271,6 +273,18 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
       }
       await storage.ready();
       if (path === '/healthz') return send(200, { ok: true });
+      if (schedule && hosted && path === '/api/discord/catchup') {
+        if (!schedule.accepts(req)) return send(403,{error:'Access denied'});
+        try {
+          receipts=await hosted.catchUp();
+          if (bots) for (const name of ['status','updates','journal']) {
+            bots[name].changed=receipts[name]?.changed || 0;
+          }
+          return send(200,{archived:true});
+        } catch {
+          return send(503,{archived:false});
+        }
+      }
       if (await connector.handle(req, res)) return;
       if (relay && path === '/api/discord/report') return await relay(req, send);
       if (reports && path === '/api/reports') return await reports(req, send);

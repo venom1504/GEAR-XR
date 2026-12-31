@@ -1,0 +1,16 @@
+name = "gear-xr-bots"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gear-xr-bots"
+database_id = "YOUR_D1_DATABASE_ID"

@@ -6,3 +6,6 @@ __pycache__/
 chat.json
 journal_deploy*
 sync.json
+
+scheduler/wrangler.toml
+scheduler/.wrangler/
