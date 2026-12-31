@@ -592,3 +592,59 @@ body.wide-map #stage:has(#network) {
     font-size: 11px;
   }
 }
+.wide-map .top .tiny {
+  display: none;
+}
+.wide-map #stage .top h1 {
+  font-size: 16px;
+  font-weight: 550;
+}
+.wide-map #stage .top button {
+  font-size: 12px;
+  font-weight: 450;
+  background: rgba(7, 16, 28, 0.55);
+  border: 1px solid #ffffff26;
+}
+.wide-map #stage .bottom {
+  color: #c0d1e1;
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.constellation {
+  border-radius: 2px;
+  letter-spacing: 0.6px;
+  padding: 6px 9px;
+  background: rgba(8, 12, 22, 0.87);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--hue) 17%, transparent);
+  font-weight: 600;
+  font-family: Menlo, monospace;
+}
+.constellation small {
+  font-family: Menlo, monospace;
+  color: #d3dae9;
+  font-size: 10.5px;
+  margin-top: 2px;
+}
+@media (max-width: 545px) {
+  #stage:has(#network:not([hidden])) .top h1 {
+    font-size: 13px;
+  }
+  #stage:has(#network:not([hidden])) .top .tiny {
+    display: none;
+  }
+  .constellation {
+    padding: 6px 5px;
+    font-size: 10px;
+  }
+  #stage:has(#network:not([hidden])) .top button {
+    font-size: 10px;
+    padding: 7px 6px;
+  }
+  .top {
+    gap: 4px;
+  }
+  .wide-map .bottom {
+    bottom: 14px;
+  }
+}

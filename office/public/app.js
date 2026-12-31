@@ -440,8 +440,9 @@ function go(next) {
   const expanded = view === 'brain';
   $('#scene').hidden = expanded;
   scene?.pause(expanded);
-  if (!expanded) expandMap(false);
+  expandMap(expanded);
   $('#wideMap').hidden = !expanded;
+  $('#floorLink').hidden = !expanded;
   network.visible(expanded);
   $('.top h1').textContent = expanded ? 'Second brain' : 'Operations floor';
   $('.top .tiny').textContent = expanded ? 'SHARED MEMORY  /  02' : 'MOUSE ATLAS  /  01';
@@ -537,9 +538,10 @@ $('.close').onclick = () => $('#modal').close();
 $('#connect').onclick = () => (roles() ? go('team') : login());
 function expandMap(on) {
   document.body.classList.toggle('wide-map', on);
-  $('#wideMap').textContent = on ? '↙ Exit' : '⛶ Expand';
+  $('#wideMap').textContent = on ? 'Browse' : '⛶ Expand';
   $('#wideMap').setAttribute('aria-pressed', String(on));
 }
+$('#floorLink').onclick = () => go('home');
 $('#wideMap').onclick = () => expandMap(!document.body.classList.contains('wide-map'));
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') expandMap(false);

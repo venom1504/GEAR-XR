@@ -52,7 +52,7 @@ export function knowledgeMap(root, select) {
     canvas.width = Math.round(w * d);
     canvas.height = Math.round(h * d);
     c.setTransform(d, 0, 0, d, 0, 0);
-    scale = Math.min(w * 0.41, h * 0.425);
+    scale = Math.min(w * 0.438, h * 0.48);
   }
   new ResizeObserver(resize).observe(root);
   function load(data) {
@@ -79,15 +79,25 @@ export function knowledgeMap(root, select) {
       label.append(count, detail);
       label.onclick = () => choose(topic);
       root.append(label);
-      const angle = (tau * i) / data.length - 1.57;
+      // Uneven centers and depths keep the topics distinct as the camera moves.
+      const [cx, cy, cz] = [
+        [-0.32, -0.42, -0.21],
+        [0.24, -0.64, 0.27],
+        [0.78, -0.19, -0.58],
+        [0.5, 0.34, 0.44],
+        [-0.07, 0.65, -0.22],
+        [-0.67, 0.24, 0.53],
+        [-0.94, -0.07, -0.48],
+      ][i];
+      const angle = Math.atan2(cy, cx);
       const nodes = topic.items.map((item, n) => {
         const a = rand() * tau,
-          r = n === 0 ? 0 : Math.pow(rand(), 0.55) * 0.31;
+          r = n === 0 ? 0 : Math.pow(rand(), 0.6) * (0.28 + 0.15 * cos(a * 3 + i));
         return {
           item,
           dx: r * cos(a),
           dy: r * sin(a) * 0.85,
-          dz: (rand() - 0.5) * 0.35,
+          dz: (rand() - 0.5) * 0.53,
           phase: rand() * tau,
           sz: rand(),
           links: [],
@@ -102,15 +112,15 @@ export function knowledgeMap(root, select) {
       // Build a narrowing layered mesh between each record and the shared core.
       // Mesh vertices only guide the links. Only records have selectable points.
       const layers = [];
-      for (let row = 0; row < 7; row++) {
-        const u = (row + 1) / 7;
-        const layer = Array.from({ length: 10 + row * 3 }, (_, col) => {
-          const v = col / (9 + row * 3);
+      for (let row = 0; row < 10; row++) {
+        const u = (row + 1) / 10;
+        const layer = Array.from({ length: 13 + row * 2 }, (_, col) => {
+          const v = col / (12 + row * 2);
           const bias = (rand() - 0.5) * 0.17;
           const depth = (rand() - 0.5) * 0.39;
           return {
             u: u + (rand() - 0.5) * 0.21,
-            span: (v - 0.5) * (0.35 + 0.4 * u) + bias,
+            span: (v - 0.5) * (0.09 + 0.63 * Math.sin(u * 2.28)) + bias,
             depth,
             phase: rand() * tau,
             v,
@@ -118,7 +128,7 @@ export function knowledgeMap(root, select) {
         });
         layers.push(layer);
       }
-      return { topic, color, label, nodes, layers, angle, i };
+      return { topic, color, label, nodes, layers, angle, i, cx, cy, cz };
     });
   }
   function dist(a, b) {
@@ -163,64 +173,69 @@ export function knowledgeMap(root, select) {
       mobile = w < 545;
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
-    c.fillStyle = '#060a15';
+    c.fillStyle = '#070c16';
     c.fillRect(0, 0, w, h);
     c.globalCompositeOperation = 'lighter';
     for (const [x, y, z, a] of dust) {
       dot(x * w, y * h, 0.24 + z * 0.73, '#b3caff', 0.1 + 0.36 * a);
       if (z > 0.968) glow(x * w, y * h, 5, '#638ced', 0.38);
     }
-    glow(X, Y, S * 1.32, '#872d39', 0.33);
-    const roll = spin + sin(t * 0.14) * 0.045,
-      pitch = tilt + sin(t * 0.22) * 0.045;
+    glow(w * 0.38, h * 0.39, S * 1.54, '#1e3860', 0.42);
+    glow(w * 0.64, h * 0.66, S * 1.24, '#456257', 0.29);
+    glow(X, Y, S * 0.97, '#d6715b', 0.24);
+    const roll = spin + sin(t * 0.14) * 0.06,
+      pitch = tilt + sin(t * 0.18) * 0.09;
     const project = (x, y, z) => {
       const v = y * cos(pitch) - z * sin(pitch),
         depth = z * cos(pitch) + y * sin(pitch),
         p = 3.8 / (3.8 - depth);
       return {
-        x: X + S * p * (x * cos(roll) - v * sin(roll)) * (mobile ? 1 : 1.12),
-        y: Y + S * p * (v * cos(roll) + x * sin(roll)),
+        x:
+          X +
+          S *
+            p *
+            (x * cos(roll) - v * sin(roll)) *
+            (mobile ? 0.91 : Math.max(1, Math.min(1.5, (w / h) * 0.85))),
+        y:
+          Y + S * p * (v * cos(roll) + x * sin(roll)) * Math.min(1.58, Math.max(1, (h / w) * 0.82)),
         p,
       };
     };
-    for (let i = 0; i < 6; i++) {
-      const a = i * 0.62 + 0.07 * t,
-        r = i < 3 ? 0.3 + i * 0.084 : 1.1 + (i - 3) * 0.21;
-      let point;
-      const orbit = (u) =>
+    // Sparse depth contours, with packets sweeping opposite faces.
+    for (let i = 0; i < 4; i++) {
+      const r = [1.4, 1.26, 1.48, 1.18][i],
+        a = [0.54, -0.84, 0.17, -0.31][i] + 0.065 * sin(0.27 * t);
+      const color = ['#b9caff', '#819be9', '#eb9563', '#9ef861'][i];
+      const seg = (u) =>
         project(
-          r * (cos(u) * cos(a) - sin(u) * sin(a) * 0.42),
-          r * (cos(u) * sin(a) + sin(u) * cos(a) * 0.42),
-          r * sin(u) * 0.85,
+          r * (cos(u) * cos(a) - sin(u) * sin(a) * 0.6),
+          r * (cos(u) * sin(a) + sin(u) * cos(a) * 0.6),
+          r * sin(u) * 0.76,
         );
-      const color = ['#ff9340', '#ff4499', '#ffc670', '#839cea', '#ff8477', '#7aaaff'][i];
-      c.beginPath();
-      for (let j = 0; j <= 180; j++) {
-        point = orbit((tau * j) / 180);
-        c.lineTo(point.x, point.y);
+      for (let k = 0; k < 200; k++) {
+        const u = (k * tau) / 200 + t * 0.009;
+        if (i === 3 && k > 41) continue;
+        const q = seg(u);
+        dot(q.x, q.y, 1.18 * q.p, color, 0.16 + 0.19 * cos(u) ** 2);
       }
-      if (i >= 3) c.setLineDash([1, 7]);
-      stroke(color, i < 3 ? 1.15 : 1.4, i < 3 ? 0.27 : 0.4);
-      if (i < 3) {
-        stroke(color, 6, 0.03);
-        stroke(color, 2.8, 0.13);
-      }
-      c.setLineDash([]);
-      for (let j = 0; j < (i < 3 ? 2 : 1); j++) {
-        point = orbit(t * (0.23 + i * 0.04) + i + j * 3.4);
-        glow(point.x, point.y, i < 3 ? 19 : 9, color, 0.8);
-        dot(point.x, point.y, i < 3 ? 2.4 : 1.6, '#fff7e3');
+      if (i === 3) {
+        for (let j = 0; j < 37; j++) {
+          const q = seg((t * 0.29 - j * 0.022) % tau),
+            energy = 1 - j / 37;
+          glow(q.x, q.y, 12 * q.p, color, 0.45 * energy);
+          dot(q.x, q.y, 2 * q.p, color, energy);
+        }
       }
     }
     let closest = mobile ? 16 : 10;
     hover = null;
     const rects = [];
     for (const g of groups) {
-      const a = g.angle + 0.064 * sin(g.i * 7.4),
-        rad = 0.648 + 0.037 * sin(t * 0.33 + g.i);
+      const a = g.angle + 0.016 * sin(g.i * 7.4 + t * 0.37),
+        rad = Math.hypot(g.cx, g.cy) + 0.039 * sin(t * 0.33 + g.i);
       const x = cos(a) * rad,
         y = sin(a) * rad,
-        z = 0.15 * cos(a * 3 + 0.3 * t);
+        z = g.cz + 0.12 * cos(a * 3 + 0.24 * t);
       const hub = project(x, y, z);
       const active = !chosen || chosen === g.topic.id,
         power = active ? 1 : 0.38;
@@ -233,8 +248,12 @@ export function knowledgeMap(root, select) {
           const m = layer[i],
             u = m.u;
           const wiggle = sin(m.phase + t * 0.5) * 0.016;
-          const lateral = m.span + wiggle + sin(u * 3.28 + g.i * 3.1) * 0.075;
-          const along = u * (rad + 0.187);
+          const lateral =
+            m.span +
+            wiggle +
+            sin(u * 4.67 + g.i * 3.1) * 0.124 +
+            (0.65 - m.v) * sin(m.phase) * 0.075;
+          const along = u * (rad + 0.15 + 0.11 * sin(m.phase + g.i)) + 0.08 * sin(m.v * 7.9);
           const q = project(
             along * cos(a) - lateral * sin(a),
             along * sin(a) + lateral * cos(a),
@@ -249,21 +268,21 @@ export function knowledgeMap(root, select) {
               c.lineTo(previous[j].xy.x, previous[j].xy.y);
             }
           }
-          if (i && i % 4) {
+          if (i && i % 3) {
             c.moveTo(q.x, q.y);
             c.lineTo(layer[i - 1].xy.x, layer[i - 1].xy.y);
           }
         }
-        stroke(color, 0.75, power * (0.18 + 0.08 * sin(t * 0.9 + g.i)));
+        stroke(color, 0.75, power * (0.238 + 0.061 * sin(t * 0.6 + g.i)));
         previous = layer;
       }
       // Dotted signal traces sweep through each topic at a different phase.
-      for (let i = 0; i < 34; i++) {
-        const u = (t * 0.085 + g.i * 0.23 + i * 0.0045) % 1,
+      for (let i = 0; i < 24; i++) {
+        const u = (t * 0.085 + g.i * 0.23 + i * 0.016) % 1,
           b = a + 0.11 + 0.54 * sin(u * 2.7 + g.i) * (0.85 - u);
         const q = project(u * cos(b) * 0.99, u * sin(b) * 0.99, z * u + 0.23 * cos(u * 4));
-        const energy = power * (1 - i / 34);
-        glow(q.x, q.y, 9, color, 0.52 * energy);
+        const energy = power * (1 - i / 24);
+        glow(q.x, q.y, 8 * q.p, color, 0.43 * energy);
         dot(q.x, q.y, 1.85, color, energy);
       }
       for (const n of g.nodes) {
@@ -306,8 +325,8 @@ export function knowledgeMap(root, select) {
       }
       for (const n of g.nodes) {
         const { x: px, y: py, p } = n.xy,
-          b = 1.1 + n.sz * 1.65;
-        glow(px, py, b * 4.8 * p, color, (0.43 + 0.22 * sin(t + n.phase)) * power);
+          b = 0.66 + n.sz ** 2 * 2.48;
+        glow(px, py, b * 6.6 * p, color, (0.43 + 0.22 * sin(t + n.phase)) * power);
         dot(px, py, b * p * (mobile ? 0.76 : 1), color, power);
         if (n.item === picked) {
           c.beginPath();
@@ -318,8 +337,8 @@ export function knowledgeMap(root, select) {
       const l = g.label,
         lw = l.offsetWidth,
         lh = l.offsetHeight;
-      const lx = Math.max(6, Math.min(w - lw - 6, X + (hub.x - X) * 1.37 - lw / 2));
-      let ly = Math.max(mobile ? 51 : 74, Math.min(h - lh - 42, Y + (hub.y - Y) * 1.38 - lh / 2));
+      const lx = Math.max(6, Math.min(w - lw - 6, X + (hub.x - X) * 1.23 - lw / 2));
+      let ly = Math.max(mobile ? 51 : 74, Math.min(h - lh - 42, Y + (hub.y - Y) * 1.26 - lh / 2));
       for (const box of rects)
         if (Math.abs(ly - box.y) < lh + 4 && lx < box.x + box.w + 4 && lx + lw + 4 > box.x)
           ly += ly < Y ? lh + 5 : -lh - 5;
@@ -331,16 +350,36 @@ export function knowledgeMap(root, select) {
       c.lineTo(hub.x, hub.y);
       stroke(color, 0.85, 0.72);
     }
+    // Long, fine bridges run across the field at differing depths.
+    for (let k = 0; k < 48 && groups.length; k++) {
+      const g = groups[k % groups.length],
+        other = groups[(k + 2 + (k % 4)) % groups.length];
+      const first = g.nodes[k % g.nodes.length]?.xy,
+        second = other.nodes[(k * 3) % other.nodes.length]?.xy;
+      if (!first || !second) continue;
+      const mx = X + sin(k * 6.6 + t * 0.044) * S * 0.65,
+        my = Y + cos(k * 3.1) * S * 0.43;
+      c.beginPath();
+      c.moveTo(first.x, first.y);
+      c.quadraticCurveTo(mx, my, second.x, second.y);
+      stroke(g.color, 0.65, 0.22);
+      const u = (k * 0.372 + t * 0.18) % 1,
+        v = 1 - u;
+      const px = first.x * v * v + 2 * v * u * mx + second.x * u * u,
+        py = first.y * v * v + 2 * v * u * my + second.y * u * u;
+      glow(px, py, 8, g.color, 0.54);
+      dot(px, py, 1.24, '#fff5cc', 0.9);
+    }
     for (const [a, r, z] of rays) {
       const size = (0.09 + 1.53 * r ** 5) * S;
       c.beginPath();
       c.moveTo(X, Y);
       c.lineTo(X + size * cos(a), Y + size * sin(a));
-      stroke('#ffe5af', 0.37 + z * 0.37, 0.05 + 0.135 * z);
+      stroke('#ffe5d9', 0.37 + z * 0.37, 0.05 + 0.135 * z);
     }
     const radius = S * (1 + 0.038 * sin(t * 2));
-    glow(X, Y, radius * 0.57, '#ff7131', 0.55);
-    glow(X, Y, radius * 0.31, '#ffbc52', 0.87);
+    glow(X, Y, radius * 0.57, '#ff8b70', 0.51);
+    glow(X, Y, radius * 0.31, '#ffb595', 0.74);
     glow(X, Y, radius * 0.232, '#ffe6a2', 1);
     glow(X, Y, radius * 0.15, '#ffffff', 1);
     c.save();
