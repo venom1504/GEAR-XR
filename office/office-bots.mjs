@@ -75,19 +75,19 @@ export function officeBots(env,journal,request=fetch,delay){
      st.unknown=site.status==='unknown'?(st.unknown||0)+1:0;
    }
    const health=site.status==='up'?'online':st.bad>=2?'offline':st.unknown>=2?'unknown':st.health;
-   const d=deploys[0], release=d.id+':'+d.status;
+   const d=deploys?.[0], release=d ? d.id+':'+d.status : st.release;
    if(!health)return;
    if((st.health && (st.health!==health||st.release!==release))||(!st.health&&health==='offline')){
-     await post('status',site.name+' · '+health+' · '+d.status.replaceAll('_',' ')+' · '+site.url,health==='offline'&&st.health!=='offline');
+     await post('status',site.name+' · '+health+' · '+(d ? d.status.replaceAll('_',' ') : 'deployment unconfirmed')+' · '+site.url,health==='offline'&&st.health!=='offline');
    }
    st.health=health;st.release=release;
  }
  async function updates(name,path,deploys){
-   const ref=deploys.find(d=>d.status==='live')?.commit?.id;
-   if(!sha.test(ref))throw Error('No live build');
+   const ref=deploys?.find(d=>d.status==='live')?.commit?.id;
+   if(ref && !sha.test(ref))throw Error('No live build');
    const st=states[name]??={};
    for(const [kind,branch] of [['live',ref],['github','main']]){
-     if(kind==='live'&&st.ref===ref)continue;
+     if(kind==='live'&&(!ref||st.ref===ref))continue;
      const rows=await json('https://api.github.com/repos/venom1504/GEAR-XR/commits?path='+path+'&sha='+branch+'&per_page=30',{'User-Agent':'gear-office'});
      const head=rows[0]?.sha;
      if(!sha.test(head))throw Error('No commits');
@@ -111,12 +111,12 @@ export function officeBots(env,journal,request=fetch,delay){
    health[key]={running:ok,changed:receipts[key]?.changed||0,checked:Date.now()};
  }
  async function tick(sites){
-   const deploys=sites.map(s=>deployment(services[s.name][0]).catch(()=>null));
+   const deploys=await Promise.all(sites.map(s=>cfg.RENDER_DEPLOYS_READ ? deployment(services[s.name][0]).catch(()=>null) : null));
    const run=async(key,fn)=>{
      await destination(key);
      const results=await Promise.allSettled(sites.map(async(s,i)=>{
        const list=await deploys[i];
-       if(!list)throw Error('No deployments');
+
        await fn(s,list);
      }));
      if(results.some(r=>r.status==='rejected'))throw Error('Partial failure');
@@ -126,7 +126,7 @@ export function officeBots(env,journal,request=fetch,delay){
       await run('updates',(s,d)=>updates(s.name,services[s.name][1],d));lastCode=Date.now();
     })]);
    for(const k of Object.keys(health)) health[k].changed=receipts[k]?.changed||0;
-   return {bots:{...health,host:'Render',at:Date.now()},receipts};
+   return {bots:{...health,host:'Render',deployments:deploys.every(Boolean),at:Date.now()},receipts};
  }
  return sites=>active??=tick(sites).finally(()=>{active=null});
 }

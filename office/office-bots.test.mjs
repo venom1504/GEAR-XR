@@ -5,7 +5,7 @@ import {createJournal} from './journal.mjs';
 import {journalStore} from './journal-store.mjs';
 test('host checks both destinations, handles outage and release and replays without duplicates',async t=>{
  const guild='1585597294575624275',ids=['1585597295829979238','1585598684111048714','1588051843085242378','1588059615332143154'];
- const env={GEAR_BOT_CONFIG:JSON.stringify({DISCORD_JOURNAL_TOKEN:'x'.repeat(40),DISCORD_SITES_WEBHOOK:'https://discord.com/api/webhooks/1/x',DISCORD_RELEASE_WEBHOOK:'https://discord.com/api/webhooks/2/x'})};
+ const env={GEAR_BOT_CONFIG:JSON.stringify({RENDER_DEPLOYS_READ:'fixture',DISCORD_JOURNAL_TOKEN:'x'.repeat(40),DISCORD_SITES_WEBHOOK:'https://discord.com/api/webhooks/1/x',DISCORD_RELEASE_WEBHOOK:'https://discord.com/api/webhooks/2/x'})};
  const journal=createJournal(journalStore({})),posts=[];
  let ref='a'.repeat(40),wrong=false;
  async function request(path,opt){
@@ -38,6 +38,11 @@ test('host checks both destinations, handles outage and release and replays with
  assert.equal(posts.length,4);
  run=start();assert.equal((await cycle()).receipts.journal.count,1);
  assert.equal((await journal.read({all:true})).entries.length,1);
+ const config=JSON.parse(env.GEAR_BOT_CONFIG);delete config.RENDER_DEPLOYS_READ;
+ env.GEAR_BOT_CONFIG=JSON.stringify(config);run=start();
+ const fallback=await cycle();
+ assert.equal(fallback.bots.deployments,false);
+ assert.ok(fallback.bots.updates.running && fallback.bots.status.running);
  wrong=true;now+=301000;assert.equal((await cycle()).bots.status.running,false);
  assert.equal(posts.length,4);
 });

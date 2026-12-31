@@ -432,6 +432,7 @@ function render() {
           (info.changed ? time(info.changed) : 'None') +
           '</p>'
         : '<p>Waiting for the Office Bot Link on the host Mac.</p>') +
+      (st.bots?.deployments === false ? '<p>Render deployment feed unavailable. Availability and GitHub checks continue.</p>' : '') +
       (st.bots?.host === 'Render' ? '<p>Running on Render while the Office is awake. A successful check does not confirm message delivery.</p>' : '<p>Process status alone cannot confirm Discord delivery.</p>') +
       (status
         ? heading('Website checks') +
