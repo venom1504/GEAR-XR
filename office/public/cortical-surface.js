@@ -64,7 +64,8 @@ void main() {
   if (sparks) {
     float light = max(0.,1.0-length(gl_PointCoord-.5)*2.0);
     float intensity = light * (0.25+seed) * (1.0-smoothstep(.05,1.,burst));
-    color = vec4(mix(vec3(1.,.36,.08),vec3(.75,1.,1.),seed) * intensity,intensity);
+    vec3 embers = mix(vec3(.04,.41,1.), vec3(1.,.36,.08), smoothstep(.05,.45,burst));
+    color = vec4(mix(embers,vec3(.75,1.,1.),seed) * intensity,intensity);
     return;
   }
   // Keep the soft gray-blue surface and mint selection under the intro lights.
@@ -90,11 +91,17 @@ void main() {
     float edge = abs(uv.x) + abs(uv.y)*.24 + .017*N.y;
     float wave = smoothstep(.356,.45,edge+.51*charge) * smoothstep(0.,.06,charge);
     vec3 f = texture(fractures,.5+uv+.0023*N.xy).rgb;
-    float heat = smoothstep(.52,1.,charge);
-    vec3 lightColor = mix(teal,vec3(1.,.29,.045),heat);
-    lit *= 1.-.32*charge;
-    lit += wave * lightColor * (2.1*f.r + .33*heat*(1.-ao));
-    lit += wave * vec3(1.,.95,.80) * (1.3*f.g+.96*f.b);
+    // The material stays in atlas colors until the electrical discharge.
+    // Light starts on the silhouette, then reaches the deep folds.
+    float live = smoothstep(0.,.38,charge);
+    float collapse = smoothstep(.94,1.,charge);
+    vec3 blue = vec3(.045,.44,1.);
+    vec3 cold = lit * vec3(.14,.48,.92) + blue*(.23*rim+.055*ao);
+    lit = mix(lit,cold,live) * (1.-.6*collapse);
+    float arc = .5+.5*cos(24.*length(uv)-charge*16.);
+    float glow = (1.85+.8*arc)*f.r + .26*charge*(1.-ao);
+    lit += wave * (1.-.36*collapse) *
+      (blue*glow + vec3(.88,.97,1.)*(1.4*f.g+f.b));
   }
   float fade = 1.-smoothstep(0.,.19,burst);
   color = vec4(lit,fade);
@@ -216,12 +223,12 @@ function pointSurface(canvas, mesh, cracks) {
         h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
-      const hot = charge > 0.91;
+      const charged = charge > 0.16;
       let previous;
       const radius = size / 310;
       for (let i = 0; i < mesh.count; i++) {
         const j = i * 12;
-        const color = hot ? '#ffad76' : data.getUint8(j + 10) ? atlas.selected : atlas.cortex;
+        const color = charged ? '#357dff' : data.getUint8(j + 10) ? atlas.selected : atlas.cortex;
         if (previous !== color) {
           ctx.fillStyle = color;
           previous = color;

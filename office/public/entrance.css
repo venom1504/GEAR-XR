@@ -170,3 +170,172 @@
     transition: none;
   }
 }
+
+.homeInfo {
+  position: absolute;
+  inset-inline: var(--gap);
+  bottom: max(8px, calc(var(--gap) - 10px), env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font:
+    500 clamp(12px, 1vw, 15px) / 1.5 Manrope,
+    sans-serif;
+  color: #a8a3a1;
+}
+.homeInfo strong,
+.guideCredit strong {
+  font-weight: 660;
+  white-space: nowrap;
+  color: #f5e6df;
+}
+#entrance #aboutOffice {
+  position: static;
+  padding: 0 2px 0 10px;
+  gap: 7px;
+  font: inherit;
+  color: #d5cfcc;
+}
+#aboutOffice svg {
+  color: #ffb08e;
+}
+#entrance #aboutOffice:hover {
+  color: #ffb08e;
+}
+#entrance[data-playing] .homeInfo,
+#entrance:not([data-playing]) #introCaption {
+  display: none;
+}
+#introCaption {
+  position: absolute;
+  pointer-events: none;
+  inset-inline: 12px;
+  bottom: max(8%, calc(var(--gap) + 12px), env(safe-area-inset-bottom));
+  color: #f9f8f7;
+  font:
+    580 clamp(16px, 1.45vw, 24px) / 1.4 Manrope,
+    sans-serif;
+  letter-spacing: 0.012em;
+  text-align: center;
+  text-shadow:
+    0 1px 4px #000,
+    0 0 12px #000,
+    0 0 24px #000;
+}
+@media (max-width: 620px) {
+  #introCaption {
+    bottom: calc(max(env(safe-area-inset-bottom), var(--gap)) + 57px);
+  }
+}
+@media (max-height: 330px) {
+  #entrance:not([data-playing]) {
+    --word-y: 31%;
+    --word-size: min(14vw, 15vh);
+  }
+  #entrance #startOffice {
+    margin-top: -10px;
+  }
+  #introCaption {
+    font-size: 14px;
+    bottom: 14px;
+    left: 118px;
+  }
+}
+#officeGuide {
+  color: #f6f4f3;
+  background: #0e0d0d;
+  font-family: Manrope, sans-serif;
+  width: min(525px, 94vw);
+  max-height: 93dvh;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid #ffffff30;
+  overscroll-behavior: contain;
+}
+#officeGuide::backdrop {
+  background: #000b;
+  backdrop-filter: blur(14px);
+}
+#officeGuide form {
+  position: sticky;
+  top: 0;
+  height: 0;
+  z-index: 1;
+}
+#closeGuide {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: none;
+  background: #0e0d0d;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+#closeGuide:hover {
+  background: #292525;
+}
+#closeGuide:focus-visible {
+  outline: 2px solid #ffb08e;
+}
+.guideBody {
+  padding: clamp(20px, 5vw, 36px);
+}
+.guideBrand {
+  font-size: 12px;
+  font-weight: 740;
+  letter-spacing: 0.18em;
+  color: #ffb08e;
+}
+#officeGuide h2 {
+  margin: 10px 0 12px;
+  font-size: clamp(30px, 6vw, 42px);
+  font-weight: 690;
+  letter-spacing: -0.045em;
+}
+#officeGuide p {
+  font-size: 14px;
+  color: #c5c3c2;
+  line-height: 1.55;
+  margin: 0;
+}
+#officeGuide #guidePurpose {
+  font-size: 15px;
+}
+#officeGuide h3 {
+  margin-top: 24px;
+  font-size: 17px;
+  font-weight: 670;
+}
+#officeGuide ol {
+  padding: 0;
+  margin: 16px 0 24px;
+  display: grid;
+  gap: 16px;
+}
+#officeGuide li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
+}
+#officeGuide li svg {
+  color: #ffb08e;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+#officeGuide p strong {
+  color: #faf7f5;
+  font-weight: 690;
+}
+.guideCredit {
+  border-top: 1px solid var(--line);
+  padding-top: 19px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #aca8a7;
+}

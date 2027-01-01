@@ -18,6 +18,17 @@
         Let’s go
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
       </button>
+      <div class="homeInfo">
+        <span>Second Brain by <strong>Ritvik Srivastava</strong></span>
+        <button id="aboutOffice" aria-haspopup="dialog" aria-controls="officeGuide">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5m0-9v.5" />
+          </svg>
+          About
+        </button>
+      </div>
+      <div id="introCaption" role="status" aria-atomic="true"></div>
       <button id="skipIntro">Skip intro</button>
       <button id="introMotion" aria-label="Pause motion" title="Pause motion">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
@@ -29,6 +40,58 @@
           <path class="soundOff" d="m16 10 5 5m0-5-5 5" />
         </svg>
       </button>
+    </dialog>
+    <dialog id="officeGuide" aria-labelledby="guideTitle" aria-describedby="guidePurpose">
+      <form method="dialog">
+        <button id="closeGuide" aria-label="Close guide" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
+        </button>
+      </form>
+      <div class="guideBody">
+        <div class="guideBrand">GEAR-XR</div>
+        <h2 id="guideTitle">Second Brain</h2>
+        <p id="guidePurpose">
+          Our team uses this map to see what changed in GEAR-XR, who worked on it and which tests
+          ran. A pulse travels to the center when a new update arrives.
+        </p>
+        <h3>How to use it</h3>
+        <ol>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6" cy="15" r="3" />
+              <circle cx="12" cy="5" r="2.5" />
+              <circle cx="19" cy="17" r="2.5" />
+              <path d="m7.5 12.4 3.2-5.2m2.6 0 4.4 7.6m-8.7.7 7.5 1.1" />
+            </svg>
+            <p>
+              <strong>Explore the map.</strong> Choose Let’s go, then drag to rotate. Select a dot
+              or label to see the activity behind it.
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.8" />
+              <path d="m15 15 6 6" />
+            </svg>
+            <p>
+              <strong>Find a change.</strong> Open Search and try “KNN” to see the team’s work on
+              prediction models.
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"
+              />
+            </svg>
+            <p>
+              <strong>Use the journal.</strong> Choose Connect AI to give your app access to shared
+              project notes. You’ll need a team key.
+            </p>
+          </li>
+        </ol>
+        <div class="guideCredit">Second Brain created by <strong>Ritvik Srivastava</strong></div>
+      </div>
     </dialog>
     <header>
       <h1>

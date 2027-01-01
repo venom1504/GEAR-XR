@@ -161,21 +161,44 @@ export function fissures() {
 export function beams(c, x, y, size, charge, burst) {
   c.save();
   c.globalCompositeOperation = 'lighter';
-  const decay = 1 - ease(burst, 0.01, 0.47);
+  const decay = (1 - ease(burst, 0.01, 0.36)) * (1 - 0.7 * ease(charge, 0.96, 1));
   for (const [u, v, start, angle] of vents) {
     const open = ease(charge, start, start + 0.16);
     if (!open) continue;
-    const hot = ease(charge, 0.48, 0.99),
-      strength = decay * open;
-    const reach = size * (0.22 + 0.59 * open + 0.25 * hot);
-    const color =
-      '#' +
-      [mix(103, 255, hot), mix(198, 175, hot), mix(206, 99, hot)]
-        .map((channel) => Math.round(channel).toString(16))
-        .join('');
+    const strength = decay * open;
+    const reach = size * (0.22 + 0.59 * open + 0.25 * charge);
+    const color = '#399cff';
     c.save();
     c.translate(x + u * size, y + v * size);
     c.rotate(angle + 0.026 * Math.sin((charge - start) * 6) * open);
+    // A fork of lightning escapes each opening and runs along its beam.
+    const bolt = new Path2D();
+    const length = size * (0.1 + 0.25 * open);
+    for (let i = 0; i <= 36; i++) {
+      const k = i / 36;
+      const offset =
+        Math.sin(k * Math.PI) *
+        size *
+        (0.046 * Math.sin(9 * k + 12 * charge + angle) + 0.049 * (rand(i + angle) - 0.5));
+      bolt.lineTo(k * length, offset);
+      if (i === 13 || i === 21) {
+        const side = i === 13 ? -1 : 1;
+        for (let j = 1; j <= 7; j++) {
+          bolt.lineTo(
+            (k + j * 0.023) * length,
+            offset + side * size * (0.01 * j + 0.022 * (rand(i * j) - 0.5)),
+          );
+        }
+        bolt.moveTo(k * length, offset);
+      }
+    }
+    c.globalAlpha = strength * (1 - ease(charge, start + 0.14, start + 0.35));
+    c.lineWidth = Math.max(0.9, size / 630);
+    c.strokeStyle = '#b3edff';
+    c.shadowColor = '#168dff';
+    c.shadowBlur = 8;
+    c.stroke(bolt);
+    c.shadowBlur = 0;
     const fan = c.createLinearGradient(0, 0, reach, 0);
     fan.addColorStop(0, '#fffef9');
     fan.addColorStop(0.22, color + 'af');
@@ -287,8 +310,8 @@ export function ignition(c, x, y, size, age, burst) {
     const front = c.createRadialGradient(0, 0, 0, 0, 0, radius);
     front.addColorStop(0, '#ffb46500');
     front.addColorStop(0.74, '#ff932600');
-    front.addColorStop(0.95, '#ffaf6f38');
-    front.addColorStop(0.986, '#ffe4bd94');
+    front.addColorStop(0.95, '#398aff49');
+    front.addColorStop(0.986, '#bdeeffb0');
     front.addColorStop(1, '#fffde500');
     c.globalAlpha = 0.65 * ease(age, 0, 0.12) * (1 - ease(age, 0.15, 1.55));
     c.fillStyle = front;
@@ -302,7 +325,7 @@ export function ignition(c, x, y, size, age, burst) {
     const stroke = i < 95;
     const radius = size * (0.18 + 0.95 * d.c) * (0.095 * charge * charge + wave);
     const r = radius * (0.54 + 0.46 * d.e);
-    const color = d.d > 0.66 ? mint : d.d > 0.3 ? gold : '#fff9de';
+    const color = d.d > 0.66 ? ice : d.d > 0.3 ? gold : '#fff9de';
     if (stroke) {
       const tail = radius * (0.88 * wave + 0.05 * d.b);
       const g = c.createLinearGradient(tail * dx, tail * dy, radius * dx, radius * dy);
@@ -319,7 +342,10 @@ export function ignition(c, x, y, size, age, burst) {
     }
     spark(c, r * dx, r * dy, 0.45 + 2.4 * d.e ** 6, color, decay * charge * d.b);
   }
-  const heat = charge * decay * (1 - burst) * (0.48 + 0.73 * ease(age, -0.11, 0.045));
+  const flash = charge * (1 - ease(age, 0.05, 0.56));
+  bloom(c, 0, 0, size * (0.18 + 0.64 * wave), '#146aff', flash);
+  bloom(c, 0, 0, size * (0.045 + 0.29 * wave), '#ddf9ff', flash);
+  const heat = ease(age, -0.02, 0.23) * decay * (1 - burst) * 1.35;
   bloom(c, 0, 0, size * 0.56, '#ff5817', heat);
   bloom(c, 0, 0, size * (0.17 + 0.43 * burst), '#ff9936', heat);
   bloom(c, 0, 0, size * (0.085 + 0.21 * burst), '#fff7cf', heat);

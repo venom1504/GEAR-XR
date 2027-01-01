@@ -27,6 +27,7 @@ const files = new Map(
     'entrance.css',
     'entrance.js',
     'intro-sound.js',
+    'intro-voice.mp3',
     'radiance.js',
     'cortical-surface.js',
     'manrope.woff2',
@@ -47,6 +48,7 @@ const staticTypes = {
   html: 'text/html; charset=utf-8',
   txt: 'text/plain; charset=utf-8',
   mesh: 'application/octet-stream',
+  mp3: 'audio/mpeg',
   woff2: 'font/woff2',
 };
 // Support byte-range probes from mobile audio players.

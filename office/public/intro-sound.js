@@ -113,6 +113,7 @@ export function renderEffects({ duration, crackAt, impactAt }) {
 // browser audio or persistent preferences are unavailable.
 export function introSound(button, timing, signal) {
   let ctx, source, gain, buffer, origin;
+  let voice, speech;
   let enabled = true;
   try {
     enabled = localStorage.getItem('gear.intro.sound') !== 'off';
@@ -126,6 +127,26 @@ export function introSound(button, timing, signal) {
     if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
     ctx = null;
     source = null;
+    speech = null;
+  }
+  // The dialogue file includes the silence around the explosion. Both
+  // sources seek to the same time on resume, even if the model loaded late.
+  async function loadVoice(context) {
+    try {
+      const response = await fetch('/intro-voice.mp3', { signal });
+      if (!response.ok) return;
+      const track = await context.decodeAudioData(await response.arrayBuffer());
+      if (context === ctx && !signal.aborted) voice = track;
+    } catch {
+      // Captions and local effects still work offline and without MP3 support.
+    }
+  }
+  function playTrack(track, now, offset) {
+    const node = ctx.createBufferSource();
+    node.buffer = track;
+    node.connect(gain);
+    node.start(now, offset);
+    return node;
   }
   function open() {
     if (ctx) return;
@@ -135,6 +156,7 @@ export function introSound(button, timing, signal) {
       ctx.resume().catch(disable);
       gain = ctx.createGain();
       gain.connect(ctx.destination);
+      loadVoice(ctx);
       const audio = renderEffects(timing);
       buffer = ctx.createBuffer(2, audio.left.length, audio.rate);
       buffer.copyToChannel(audio.left, 0);
@@ -149,6 +171,8 @@ export function introSound(button, timing, signal) {
     gain.gain.cancelScheduledValues(now);
     gain.gain.setTargetAtTime(0, now, 0.003);
     source.stop(now + 0.018);
+    speech?.stop(now + 0.018);
+    speech = null;
     source = null;
   }
   button.hidden = !(window.AudioContext || window.webkitAudioContext);
@@ -181,20 +205,20 @@ export function introSound(button, timing, signal) {
       if (!enabled || !ctx || ctx.state !== 'running') return;
       if (!playing) return stop();
       const now = ctx.currentTime;
-      if (source && Math.abs(now - origin - t) < 0.085) return;
       try {
-        if (source) {
-          source.stop();
-          source.disconnect();
+        if (!source || Math.abs(now - origin - t) >= 0.085) {
+          source?.stop();
+          speech?.stop();
+          speech = null;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(0, now);
+          gain.gain.linearRampToValueAtTime(1, now + 0.008);
+          source = playTrack(buffer, now, t);
+          origin = now - t;
         }
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(1, now + 0.008);
-        source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(gain);
-        source.start(now, t);
-        origin = now - t;
+        if (voice && !speech && now - origin < voice.duration) {
+          speech = playTrack(voice, now, now - origin);
+        }
       } catch {
         disable();
       }

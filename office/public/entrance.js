@@ -5,6 +5,11 @@ import { introSound } from './intro-sound.js';
 
 const mix = (a, b, u) => a + (b - a) * u;
 export const timing = Object.freeze({ duration: 11.8, crackAt: 3.55, impactAt: 6.85 });
+// Cue times match the dialogue track, including its silent gap for the blast.
+const dialogue = [
+  [1.99, 3.95, 'You built me to remember.'],
+  [8.08, 10.59, 'I’ll take it from here.'],
+];
 const { duration, crackAt, impactAt } = timing;
 const revealAt = 1.25;
 const motion = () => matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,6 +31,13 @@ export function sequence(t) {
 
 export function officeEntrance(dialog, map) {
   const find = (selector) => dialog.querySelector(selector);
+  const about = find('#aboutOffice');
+  const guide = document.getElementById('officeGuide');
+  const caption = find('#introCaption');
+  about.addEventListener('click', () => {
+    guide.showModal();
+    guide.scrollTop = 0;
+  });
   const stage = find('.introStage'),
     title = find('.introTitle'),
     subtitle = title.querySelector('small');
@@ -52,6 +64,8 @@ export function officeEntrance(dialog, map) {
       lifecycle.abort();
       cancelAnimationFrame(frame);
       model?.dispose();
+      if (guide.open) guide.close();
+      caption.textContent = '';
       dialog.close();
       stage.replaceChildren();
       if (!location.hash) document.getElementById('browse')?.focus({ preventScroll: true });
@@ -131,6 +145,12 @@ export function officeEntrance(dialog, map) {
     }
 
     function letterform(s) {
+      const cue = dialogue.find(([start, end]) => t >= start && t <= end);
+      const line = cue ? cue[2] : '';
+      if (caption.textContent !== line) caption.textContent = line;
+      caption.style.opacity = cue
+        ? ease(t, cue[0], cue[0] + 0.15) * (1 - ease(t, cue[1] - 0.2, cue[1]))
+        : 0;
       const portrait = width <= height;
       title.style.opacity = 1 - ease(t, 9.5, 10.65);
       title.style.top = mix(homeY, height * (portrait ? 0.21 : 0.155), s.lift) + 'px';
@@ -197,7 +217,13 @@ export function officeEntrance(dialog, map) {
       bg.fillRect(0, 0, w, h);
       dialog.style.opacity = s.opacity;
       const settle = ease(t, 1.16, crackAt);
-      const diameter = Math.min(w * 1.04, h * 0.927) * (0.72 + 0.28 * settle - 0.042 * s.charge);
+      const impactAge = t - impactAt;
+      // Slow push in, a short inward pull, then release on the bass hit.
+      const pull = ease(impactAge, -0.46, -0.05);
+      const release = ease(impactAge, 0, 0.38);
+      const diameter =
+        Math.min(w * 1.04, h * 0.927) *
+        (0.72 + 0.28 * settle + 0.066 * s.charge - 0.17 * pull + 0.29 * release);
       const x = w / 2,
         y = h * (0.574 - 0.031 * s.burst);
       if (s.reveal > 0 && s.burst < 1) sky(bg, x, y, diameter, t, s.reveal * (1 - s.burst));
@@ -215,7 +241,6 @@ export function officeEntrance(dialog, map) {
       );
       if (s.burst > 0) emerge(s, x, y);
       if (model && s.charge && s.burst < 0.55) beams(fx, x, y, diameter, s.charge, s.burst);
-      const impactAge = t - impactAt;
       if (impactAge > -0.68 && impactAge < 2.62) ignition(fx, x, y, diameter, impactAge, s.burst);
       if (t < 2.78) sweep(fx, w, h, s.sweep, t);
       letterform(s);

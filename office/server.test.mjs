@@ -42,11 +42,15 @@ test('Office entrance serves the local model, credits, scripts and typeface with
   assert.doesNotMatch(html, /Welcome to|Start now|Open workspace|Team workspace/);
   assert.match(html, /id="skipIntro"/);
   assert.match(html, /id="introSound"/);
+  assert.match(html, /id="aboutOffice"[^>]*aria-controls="officeGuide"/);
+  assert.match(html, /<dialog id="officeGuide"[\s\S]*Second Brain created by <strong>Ritvik Srivastava<\/strong>/);
+  assert.match(html, /id="introCaption" role="status"/);
   for (const [file, type] of [
     ['brain.mesh?v=1', 'application/octet-stream'],
     ['entrance.css', 'text/css'],
     ['entrance.js', 'text/javascript'],
     ['intro-sound.js', 'text/javascript'],
+    ['intro-voice.mp3', 'audio/mpeg'],
     ['radiance.js', 'text/javascript'],
     ['cortical-surface.js', 'text/javascript'],
     ['manrope.woff2', 'font/woff2'],
