@@ -36,10 +36,10 @@ test('Office entrance serves the local model, credits, scripts and typeface with
   const { origin } = await startOffice(t);
   const html = await (await fetch(origin)).text();
   assert.match(html, /id="startOffice"/);
-  assert.match(html, /id="officeTitle">GEAR<span>-XR<\/span>/);
+  assert.match(html, /id="officeTitle">\s*<span class="homeWelcome">Welcome to<\/span>\s*GEAR<span>-XR<\/span>/);
   assert.match(html, /Let’s go/);
   assert.match(html, /id="officeHome" aria-label="Back to home"/);
-  assert.doesNotMatch(html, /Welcome to|Start now|Open workspace|Team workspace/);
+  assert.doesNotMatch(html, /Start now|Open workspace|Team workspace/);
   assert.match(html, /id="skipIntro"/);
   assert.match(html, /id="introSound"/);
   assert.match(html, /id="aboutOffice"[^>]*aria-controls="officeGuide"/);

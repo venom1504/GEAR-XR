@@ -71,6 +71,16 @@
   font-weight: 560;
   color: #ffb08e;
 }
+.introTitle .homeWelcome {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + clamp(12px, 2.2vh, 26px));
+  font-size: clamp(17px, 0.17em, 30px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.035em;
+  color: #d5cfcc;
+}
 .introTitle small {
   position: absolute;
   left: 0;
@@ -203,6 +213,7 @@
 #entrance #aboutOffice:hover {
   color: #ffb08e;
 }
+#entrance[data-playing] .homeWelcome,
 #entrance[data-playing] .homeInfo,
 #entrance:not([data-playing]) #introCaption {
   display: none;
