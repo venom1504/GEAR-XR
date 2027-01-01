@@ -494,7 +494,7 @@ export function cortex(root, select) {
     for (const [id, b] of pins) {
       const n = graph.nodes.get(id);
       b.setAttribute('aria-pressed', String(routes.has(id)));
-      b.dataset.active = String(!cut && n.links.some((e) => active.has(e.item.id)));
+      b.dataset.active = String(!cut && ((!paused && pulses.get(id) > now) || n.links.some((e) => active.has(e.item.id))));
     }
     let moving = false;
     for (const [id, b] of labels) {
