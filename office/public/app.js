@@ -1,6 +1,7 @@
 import { recordLabel } from './network.js';
 import { cortex } from './cortex.js';
 import { mountJournal, copySecret } from './journal.js';
+import { officeEntrance } from './entrance.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
   files: ['Project files', '#ff7654', 'M2 5h7l2 3h11v12H2z M2 11h20'],
@@ -79,6 +80,7 @@ const network = cortex($('#network'), (topic, item) => {
   showHits(item ? [item] : topic.items, topic.title);
   openPanel();
 });
+const entrance = officeEntrance($('#entrance'), $('#network .mapLayer canvas'));
 $('#network').addEventListener('scrub', () => {
   if (view === 'brain') closePanel();
   if (inventoryTopic(view)) render();
@@ -151,6 +153,7 @@ nav.innerHTML = Object.entries(stations)
 nav.insertAdjacentHTML(
   'beforeend',
   btn('ownerTools', 'Owner tools') +
+  btn('replayIntro', 'Replay Office intro') +
   btn('replayWelcome', 'Replay AI welcome') +
   link('https://github.com/venom1504/GEAR-XR/tree/gear-office/office', 'Source code'),
 );
@@ -974,7 +977,7 @@ document.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('nav, #menu')) menu(false);
 });
 document.addEventListener('keydown', (e) => {
-  if ($('#modal').open) return;
+  if ($('#modal').open || $('#entrance').open) return;
   if (e.key === 'Escape') {
     if (!nav.hidden) menu(false);
     else closePanel();
@@ -1026,6 +1029,7 @@ document.addEventListener('click', async (e) => {
   if (!cmd) return;
   const [act, arg] = cmd.split('/');
   try {
+    if (act === 'replayIntro') { menu(false); return entrance(); }
     if (act === 'replayWelcome') { menu(false); return welcomeAI('AI', true); }
     if (act === 'trace') return network.inspect(decodeURIComponent(arg));
     if (stations[act]) return go(act);
@@ -1140,6 +1144,10 @@ refresh();
 setInterval(refresh, 4000);
 
 function welcomeAI(client, replay = false) {
+  if ($('#entrance').open) {
+    $('#entrance').addEventListener('close', () => welcomeAI(client, replay), { once: true });
+    return;
+  }
   if (document.hidden || !document.hasFocus()) {
     const resume = () => {
       if (document.hidden || !document.hasFocus()) return;

@@ -24,6 +24,14 @@ const files = new Map(
   [
     'index.html',
     'style.css',
+    'entrance.css',
+    'entrance.js',
+    'radiance.js',
+    'cortical-surface.js',
+    'manrope.woff2',
+    'manrope-license.txt',
+    'brain.mesh',
+    'model-credits.txt',
     'app.js',
     'network.js',
     'cortex.js',
@@ -32,6 +40,14 @@ const files = new Map(
   ].map((f) => ['/' + f, 'public/' + f]),
 );
 files.set('/', 'public/index.html');
+const staticTypes = {
+  css: 'text/css; charset=utf-8',
+  js: 'text/javascript; charset=utf-8',
+  html: 'text/html; charset=utf-8',
+  txt: 'text/plain; charset=utf-8',
+  mesh: 'application/octet-stream',
+  woff2: 'font/woff2',
+};
 // Support byte-range probes from mobile audio players.
 const takeover = readFileSync(new URL('public/takeover.mp3', import.meta.url));
 function sendVoice(req, res) {
@@ -288,11 +304,10 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
       if (req.method === 'GET' && files.has(path)) {
         const f = files.get(path);
         const data = readFileSync(new URL(f, import.meta.url));
+        const ext = f.split('.').pop();
         res.writeHead(200, {
-          'Content-Type':
-            (f.endsWith('css') ? 'text/css' : f.endsWith('js') ? 'text/javascript' : 'text/html') +
-            '; charset=utf-8',
-          'Cache-Control': 'no-cache',
+          'Content-Type': staticTypes[ext],
+          'Cache-Control': ext === 'mesh' || ext === 'woff2' ? 'public, max-age=604800' : 'no-cache',
         });
         res.end(data);
         return;

@@ -32,6 +32,29 @@ test('home loads the project network using only same-origin modules', async (t) 
   }
 });
 
+test('Office entrance serves the local model, credits, scripts and typeface with safe types', async (t) => {
+  const { origin } = await startOffice(t);
+  const html = await (await fetch(origin)).text();
+  assert.match(html, /id="startOffice"/);
+  assert.match(html, /id="skipIntro"/);
+  for (const [file, type] of [
+    ['brain.mesh?v=1', 'application/octet-stream'],
+    ['entrance.css', 'text/css'],
+    ['entrance.js', 'text/javascript'],
+    ['radiance.js', 'text/javascript'],
+    ['cortical-surface.js', 'text/javascript'],
+    ['manrope.woff2', 'font/woff2'],
+    ['manrope-license.txt', 'text/plain'],
+    ['model-credits.txt', 'text/plain'],
+  ]) {
+    const res = await fetch(origin + '/' + file);
+    assert.equal(res.status, 200, file);
+    assert.equal(res.headers.get('content-type').split(';')[0], type);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.ok((await res.arrayBuffer()).byteLength > 0);
+  }
+});
+
 test('a cold start without GitHub keeps saved commits separate from live alerts', async (t) => {
   const { origin, owner } = await startOffice(t);
   const state = await (

@@ -173,14 +173,14 @@ export function fillOrbTexture({ width, data: rgba }) {
 }
 
 let orbSprite;
-export function paintOrb(ctx, x, y, r, glow) {
+export function paintOrb(ctx, x, y, r, glow, opacity = 1) {
   orbSprite ??= orbTexture(ctx.canvas.ownerDocument);
   ctx.save();
-  light(ctx, x, y, r * 3.2, '#ff360b', 0.8);
-  light(ctx, x, y, r * 1.9, '#ff7624', 0.95);
+  light(ctx, x, y, r * 3.2, '#ff360b', 0.8 * opacity);
+  light(ctx, x, y, r * 1.9, '#ff7624', 0.95 * opacity);
   // Draw over the links so even a selected path stays behind the core.
   ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = opacity;
   ctx.drawImage(orbSprite, x - 2 * r, y - 2 * r, 4 * r, 4 * r);
   if (glow > 0) {
     ctx.globalCompositeOperation = 'lighter';
@@ -188,7 +188,7 @@ export function paintOrb(ctx, x, y, r, glow) {
     halo.addColorStop(0, '#ffbb5500');
     halo.addColorStop(r / (r + 32), '#ffad56');
     halo.addColorStop(1, '#ff680000');
-    ctx.globalAlpha = glow * 0.7;
+    ctx.globalAlpha = glow * 0.7 * opacity;
     ctx.fillStyle = halo;
     ctx.fillRect(x - r - 32, y - r - 32, 2 * r + 64, 2 * r + 64);
   }

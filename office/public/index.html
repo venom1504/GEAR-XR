@@ -7,9 +7,42 @@
     <title>Second Brain · GEAR-XR</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/entrance.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
+    <dialog id="entrance" aria-label="GEAR-XR Second Brain" open>
+      <div class="introStage" aria-hidden="true"></div>
+      <div class="introBrand">
+        <b>G</b><strong>GEAR<span>-XR</span></strong
+        ><i></i>Second Brain
+      </div>
+      <div class="introWelcome">
+        <h2>Welcome to <strong>GEAR</strong></h2>
+        <button id="startOffice" autofocus>
+          Start now
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
+        </button>
+      </div>
+      <div class="introTitle" aria-hidden="true">
+        <div>GEAR-XR</div>
+        <small>Second Brain</small>
+      </div>
+      <button id="skipIntro">
+        <span>Open workspace</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg>
+      </button>
+      <div class="introFoot">
+        <button id="introMotion" aria-label="Pause motion" title="Pause motion">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
+        </button>
+        <span>Team workspace</span>
+        <a href="/model-credits.txt" target="_blank" rel="noopener"
+          >BigBrain · Model credits
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg>
+        </a>
+      </div>
+    </dialog>
     <header>
       <h1>
         <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">

@@ -1,0 +1,28 @@
+GEAR-XR  /  Second Brain
+Welcome sequence
+
+Brain model
+Amunts et al. (2013). BigBrain, an ultrahigh-resolution 3D human brain model.
+Science. https://doi.org/10.1126/science.1235381
+https://www.bigbrainproject.org/
+
+The intro uses a simplified version of the original GEAR-XR BigBrain
+gray matter surfaces. The surfaces were centered, rotated, simplified,
+smoothed and shaded for this introduction. The mint accent marks the precentral region.
+The lighting and particle effects are artistic.
+
+The source surfaces and this adapted model are licensed under CC BY-NC-SA 4.0.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+https://ftp.bigbrainproject.org/bigbrain-ftp/BigBrainRelease.2015/3D_Surfaces/Apr7_2016/wavefront-obj/
+https://github.com/venom1504/GEAR-XR/blob/gear-office/dist/assets/BIGBRAIN_LICENSE.txt
+
+Surface labels
+Klein and Tourville (2012). 101 labeled brain images and a consistent human
+cortical labeling protocol. https://doi.org/10.3389/fnins.2012.00171
+Lewis et al. (2019, 2020). MSM surface registration pipeline.
+https://github.com/venom1504/GEAR-XR/blob/gear-office/dist/assets/ATLAS_REFERENCES.txt
+
+Typeface
+Manrope, © 2018 The Manrope Project Authors. SIL Open Font License 1.1.
+https://github.com/googlefonts/manrope
+https://gear-xr-office.onrender.com/manrope-license.txt

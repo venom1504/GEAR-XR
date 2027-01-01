@@ -1,0 +1,343 @@
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  src: url('/manrope.woff2') format('woff2');
+  font-display: swap;
+}
+
+#entrance {
+  --margin: clamp(24px, 4.4vw, 96px);
+  --mint: #9de8dd;
+  --top-edge: max(env(safe-area-inset-top), clamp(20px, 5vh, 64px));
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  color: #f3f8fa;
+  border: none;
+  border-radius: 0;
+  background: #000;
+  font:
+    500 15px/1.4 Manrope,
+    system-ui,
+    sans-serif;
+  isolation: isolate;
+}
+#entrance::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.introStage,
+.introStage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.introStage {
+  background: radial-gradient(ellipse at 70% 50%, #0b2129, #000 57%);
+}
+.introBrand,
+.introFoot,
+#entrance button,
+.introFoot a {
+  display: flex;
+  align-items: center;
+}
+.introBrand {
+  position: absolute;
+  left: var(--margin);
+  top: var(--top-edge);
+  height: 42px;
+  font-size: 15px;
+  color: #beccd2;
+  gap: 14px;
+}
+.introBrand b {
+  color: var(--mint);
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  font-size: 26px;
+  font-weight: 700;
+  border: 1px solid #9de8dd60;
+  border-radius: 12px;
+  position: relative;
+}
+.introBrand b::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #dec392;
+}
+.introBrand strong {
+  font-size: 17px;
+  letter-spacing: 0.12em;
+  color: white;
+}
+.introBrand span {
+  color: var(--mint);
+  font-weight: 500;
+}
+.introBrand i {
+  height: 18px;
+  width: 1px;
+  background: #e2faff40;
+  margin: 0 5px;
+}
+#entrance button {
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  border: 0;
+  background: none;
+  min-height: 42px;
+  justify-content: center;
+  gap: 10px;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    box-shadow 0.25s;
+}
+#entrance svg {
+  transition: transform 0.22s;
+  stroke-width: 1.8;
+}
+#entrance :focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 6px;
+}
+#entrance #skipIntro {
+  position: absolute;
+  top: var(--top-edge);
+  right: var(--margin);
+  font-size: 14px;
+  color: #e9f0f3;
+}
+#entrance #skipIntro:hover,
+#entrance .introFoot a:hover {
+  color: var(--mint);
+}
+#skipIntro:hover svg {
+  transform: translate(2px, -2px);
+}
+.introWelcome {
+  position: absolute;
+  top: 51%;
+  left: 10%;
+  transform: translateY(-50%);
+}
+.introWelcome h2 {
+  margin: 0;
+  font:
+    430 min(5.4vw, 9.2vh) / 1.15 Manrope,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+  word-spacing: 0.04em;
+  color: #edf5f7;
+}
+.introWelcome strong {
+  display: block;
+  margin: 0.025em 0 0 -0.035em;
+  font-size: 2.02em;
+  font-weight: 770;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--mint);
+  background: linear-gradient(115deg, #eaffff, #9de8dd 49%, #77bfca);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+#entrance #startOffice {
+  display: inline-flex;
+  margin-top: clamp(26px, 5.6vh, 68px);
+  padding: 0 27px 0 30px;
+  gap: 31px;
+  height: clamp(52px, 4.35vw, 64px);
+  font-size: clamp(16px, 1.17vw, 20px);
+  font-weight: 750;
+  letter-spacing: -0.018em;
+  border-radius: 100px;
+  background: #a5ebde;
+  color: #081a1a;
+}
+#startOffice svg {
+  width: 22px;
+  height: 22px;
+}
+#entrance #startOffice:hover {
+  background: #c5fff7;
+  box-shadow: 0 0 38px #54f4d62e;
+}
+#startOffice:hover svg {
+  transform: translateX(4px);
+}
+.introFoot {
+  position: absolute;
+  left: var(--margin);
+  right: var(--margin);
+  bottom: max(env(safe-area-inset-bottom), clamp(18px, 4.5vh, 60px));
+  gap: 16px;
+}
+#entrance #introMotion {
+  width: 42px;
+  border-radius: 50%;
+  color: #dfefed;
+  border: 1px solid #a8d8e044;
+}
+#introMotion svg {
+  stroke-width: 2.4;
+}
+#entrance #introMotion:hover {
+  background: #9de8dd22;
+}
+.introFoot span {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 10px;
+  color: #afc2c8;
+}
+.introFoot a {
+  margin-left: auto;
+  text-decoration: none;
+  font-size: 12px;
+  color: #9fafb4;
+  gap: 6px;
+}
+.introFoot svg {
+  width: 15px;
+  height: 15px;
+}
+.introTitle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-weight: 760;
+  line-height: 1.05;
+  letter-spacing: 0.1em;
+  padding-left: 0.1em;
+  font-size: min(11.5vw, 17vh);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  text-shadow: 0 0 0.5em #74e7ea44;
+}
+.introTitle span {
+  display: inline-block;
+}
+.introTitle span:nth-child(n + 5) {
+  color: var(--mint);
+  font-weight: 420;
+}
+.introTitle small {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 130%;
+  font-size: max(12px, 0.23em);
+  text-transform: uppercase;
+  font-weight: 650;
+  color: #ffdabc;
+  letter-spacing: 0.58em;
+  padding-left: 0.58em;
+  text-shadow:
+    0 0 6px #000,
+    0 0 15px #000,
+    0 0 20px #ff783f8c;
+}
+#entrance[data-playing] .introFoot a,
+#entrance[data-playing] .introFoot span {
+  visibility: hidden;
+}
+#entrance[data-playing] #skipIntro svg {
+  display: none;
+}
+#entrance[data-playing] #skipIntro {
+  text-shadow: 0 1px 4px black;
+}
+@media (max-aspect-ratio: 1/1) {
+  .introWelcome {
+    left: 0;
+    top: 73%;
+    width: 100%;
+    text-align: center;
+  }
+  .introWelcome h2 {
+    font-size: min(8vw, 4vh);
+  }
+  .introWelcome strong {
+    font-size: 2.42em;
+  }
+  #entrance #startOffice {
+    margin-top: 3.4vh;
+    height: 50px;
+  }
+}
+@media (max-width: 620px), (max-height: 490px) {
+  #entrance {
+    --margin: 5vw;
+    --top-edge: max(15px, env(safe-area-inset-top));
+  }
+  .introBrand {
+    gap: 9px;
+    font-size: 0;
+  }
+  .introBrand strong {
+    font-size: 14px;
+  }
+  .introBrand b {
+    width: 35px;
+    height: 35px;
+    font-size: 20px;
+  }
+  .introBrand i,
+  .introFoot span {
+    display: none;
+  }
+  #entrance #skipIntro {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .introFoot {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .introFoot a {
+    font-size: 11px;
+  }
+  #entrance #startOffice {
+    height: 46px;
+    padding: 0 22px;
+    gap: 22px;
+    font-size: 15px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .introWelcome {
+    top: 50%;
+  }
+  #entrance #startOffice {
+    margin-top: 4vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #entrance button,
+  #entrance svg {
+    transition: none;
+  }
+}
