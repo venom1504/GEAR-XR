@@ -2,28 +2,31 @@ import { paintOrb } from './cortex.js';
 import { corticalSurface } from './cortical-surface.js';
 import { sky, sweep, ignition, beams, ease } from './radiance.js';
 import { introSound } from './intro-sound.js';
-import { prepareFormation, assemble } from './formation.js';
+import { prepareFormation, assemble, captureDuration } from './formation.js';
 
 const mix = (a, b, u) => a + (b - a) * u;
-export const timing = Object.freeze({ duration: 15.8, crackAt: 3.55, impactAt: 6.85, gatherAt: 9.25 });
-const { duration, crackAt, impactAt, gatherAt } = timing;
+const gatherAt = 9.25;
+const capturedAt = gatherAt + captureDuration;
+export const timing = Object.freeze({ duration: capturedAt + 2.95, crackAt: 3.55, impactAt: 6.85, gatherAt, capturedAt });
+const { duration, crackAt, impactAt } = timing;
 const revealAt = 1.25;
 const motion = () => matchMedia('(prefers-reduced-motion: reduce)');
 
 // All layers use the same playback clock, including the transition to the
 // current map. A hidden tab or paused scene never skips ahead on resume.
 export function sequence(t) {
+  const end = t - capturedAt;
   return {
     sweep: ease(t, 0, 2.05),
     lift: ease(t, 0.31, 2.12),
     reveal: ease(t, revealAt, 2.86),
     charge: ease(t, crackAt, impactAt),
     burst: ease(t, impactAt, 8.28),
-    title: 1 - ease(t, 6.46, 7.32) + ease(t, 12.5, 13.48) - ease(t, 14.45, 15.34),
-    subtitle: ease(t, 12.7, 13.62),
-    handoff: ease(t, 12.15, 14.85),
-    live: ease(t, 14.14, 14.96),
-    opacity: 1 - ease(t, 14.95, duration),
+    title: 1 - ease(t, 6.46, 7.32) + ease(end, 0, 0.8) - ease(end, 1.58, 2.48),
+    subtitle: ease(end, 0.18, 0.92),
+    handoff: ease(end, -1.65, 0.96),
+    live: ease(end, 0.96, 1.78),
+    opacity: 1 - ease(end, 1.78, 2.95),
   };
 }
 
@@ -187,7 +190,7 @@ export function officeEntrance(dialog, network) {
       const age = t - gatherAt;
       // Hold on a lone orb for a beat. Snapshot only what is already on the
       // map and retry an empty view if the first records arrive late.
-      if (age >= 0 && !target?.dots.length) target = prepareFormation(network.introLayout());
+      if (age >= 0 && !target?.records.length) target = prepareFormation(network.introLayout());
       const rect = target?.bounds;
       const size = Math.min(width, height);
       const hero = Math.min(84, size * 0.114);
@@ -200,8 +203,9 @@ export function officeEntrance(dialog, network) {
       fx.save();
       fx.translate(x, y);
       fx.globalCompositeOperation = 'lighter';
-      if (target?.dots.length && s.live < 1) {
-        assemble(fx, target, age, size, radius, s.handoff, 1 - s.live);
+      let glow = 0;
+      if (target?.records.length && s.live < 1) {
+        glow = assemble(fx, target, age, Math.min(x, width - x), Math.min(y, height - y), s.handoff, 1 - s.live);
       }
       if (s.live && rect?.width) {
         // Match the canvas at native scale before revealing the interactive labels.
@@ -209,8 +213,7 @@ export function officeEntrance(dialog, network) {
         fx.drawImage(target.canvas, -rect.width / 2, -rect.height / 2, rect.width, rect.height);
       }
       if (s.live < 1) {
-        const feeding = target?.dots.length ? ease(age, 1, 2) * (1 - ease(age, 3.7, 4.6)) : 0;
-        paintOrb(fx, 0, 0, radius, 1 - s.burst + 0.42 * feeding, 1 - s.live);
+        paintOrb(fx, 0, 0, radius * (1 + 0.13 * glow), 1 - s.burst + glow, 1 - s.live);
       }
       fx.restore();
     }

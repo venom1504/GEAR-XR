@@ -19,12 +19,14 @@ test('Office intro moves from welcome to the GEAR-XR title, lit cortex, orb and 
   assert.ok(sequence(6.5).charge > 0.85);
   assert.equal(sequence(timing.impactAt).burst, 0);
   assert.ok(sequence(timing.impactAt + 0.1).burst > 0);
-  // The burst clears completely before the first record starts to orbit.
+  // Hold on the orb by itself before the first record moves.
   assert.equal(sequence(timing.gatherAt - 0.9).burst, 1);
   assert.equal(sequence(timing.gatherAt).title, 0);
   assert.equal(sequence(timing.gatherAt).subtitle, 0);
   assert.equal(sequence(timing.gatherAt).live, 0);
-  assert.equal(sequence(14).subtitle, 1);
+  assert.equal(sequence(timing.capturedAt).title, 0);
+  assert.equal(sequence(timing.capturedAt).live, 0);
+  assert.equal(sequence(timing.capturedAt + 1).subtitle, 1);
   assert.equal(sequence(9).handoff, 0);
   assert.equal(sequence(timing.duration).handoff, 1);
   assert.equal(sequence(timing.duration).opacity, 0);
@@ -118,6 +120,52 @@ test('The intro cortex has valid faces, smooth normals, and a precentral accent 
   assert.throws(() => unpackSurface(new ArrayBuffer(4)), /Invalid cortex/);
 });
 
+test('Magnetic pull starts one by one, accelerates and captures every record before the map appears', () => {
+  const canvas = { getBoundingClientRect: () => ({ width: 600, height: 400 }) };
+  for (const count of [1, 2, 3, 4, 5, 20, 1157, 10000]) {
+    const dots = Array.from({ length: count }, (_, i) => ({
+      x: 180, y: 100, record: true, seed: (count - i) / count,
+    }));
+    const { records, finish } = prepareFormation({ canvas, dots, links: [] });
+    assert.equal(new Set(records).size, count);
+    assert.equal(records[0].delay, 0);
+    let gap = Infinity;
+    for (let i = 1; i < count; i++) {
+      const prev = records[i - 1], next = records[i];
+      const interval = next.arrive - prev.arrive;
+      assert.ok(next.delay > prev.delay && next.travel < prev.travel);
+      if (i <= 3) assert.ok(next.delay > prev.arrive);
+      assert.ok(interval > 0 && interval < gap);
+      gap = interval;
+    }
+    assert.ok(timing.gatherAt + finish <= timing.capturedAt + 1e-9);
+    if (count > 1000) assert.ok(gap < 0.002 && timing.gatherAt + finish > timing.capturedAt - 0.05);
+  }
+});
+
+test('A lone spark speeds toward the center and the orb only reacts when it lands', () => {
+  const canvas = { getBoundingClientRect: () => ({ width: 390, height: 820 }) };
+  const dot = { x: 230, y: 100, depth: 0.4, record: true, seed: 0.07, color: '#ffa06a' };
+  const scene = prepareFormation({ canvas, dots: [dot], links: [] });
+  const positions = [];
+  const gradient = () => ({ addColorStop() {} });
+  const ctx = {
+    save() {}, restore() {}, beginPath() {}, translate() {}, scale() {}, fill() {}, fillRect() {},
+    moveTo() {}, lineTo() {}, stroke() {}, createLinearGradient: gradient, createRadialGradient: gradient,
+    arc(x, y) {
+      assert.ok(Math.abs(x) < 195 && Math.abs(y) < 410);
+      positions.push(Math.hypot(x, y));
+    },
+  };
+  const draw = age => assemble(ctx, scene, age, 195, 410, 0, 1);
+  for (const u of [0.1, 0.5, 0.9]) assert.equal(draw(u * dot.travel), 0);
+  assert.equal(positions.length, 3);
+  const [start, mid, end] = positions;
+  assert.ok(start > mid && mid > end && mid - end > 2 * (start - mid));
+  assert.ok(draw(dot.arrive) > 0);
+  assert.equal(draw(dot.arrive + 0.5), 0);
+});
+
 test('The intro draws only visible records and their actual links, with no activity or text replay', () => {
   const canvas = { getBoundingClientRect: () => ({ width: 600, height: 400 }) };
   const graph = projectGraph([
@@ -127,7 +175,11 @@ test('The intro draws only visible records and their actual links, with no activ
   for (const n of graph.nodes.values()) Object.assign(n, { xp: 180, yp: 100, depth: 0.2 });
   for (const link of graph.links) link.points = new Float32Array([180, 100, 200, 160, 300, 200]);
   const scene = prepareFormation({ canvas, ...formationGeometry(graph) });
-  assert.equal(scene.dots.filter(p => p.record).length, 2);
+  assert.equal(scene.records.length, 2);
+  for (const hub of scene.dots.filter(p => !p.record)) {
+    const arrivals = scene.links.filter(e => e.to === hub).map(e => e.from.arrive);
+    assert.equal(hub.arrive, Math.min(...arrivals));
+  }
   assert.equal(scene.links.length, graph.links.length);
   assert.ok(scene.dots.every(p => p.x === -120 && p.y === -100 && !p.item && !p.id));
   assert.equal(graph.nodes.get('file:x').xp, 180);
@@ -144,7 +196,7 @@ test('The intro draws only visible records and their actual links, with no activ
   };
   assemble(ctx, scene, 0, 400, 60, 0, 1);
   assert.equal(dots + strokes, 0);
-  assemble(ctx, scene, 5, 400, 28, 1, 1);
+  assemble(ctx, scene, timing.capturedAt - timing.gatherAt + 0.8, 300, 200, 1, 1);
   assert.equal(strokes, graph.links.length);
   assert.equal(dots, graph.nodes.size - 1);
   const empty = prepareFormation({ canvas, ...formationGeometry(projectGraph([])) });
