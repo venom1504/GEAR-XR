@@ -153,8 +153,9 @@ nav.innerHTML = Object.entries(stations)
 nav.insertAdjacentHTML(
   'beforeend',
   btn('ownerTools', 'Owner tools') +
-  btn('replayIntro', 'Replay Office intro') +
+  btn('replayIntro', 'Back to home') +
   btn('replayWelcome', 'Replay AI welcome') +
+  link('/model-credits.txt', 'Brain model credits') +
   link('https://github.com/venom1504/GEAR-XR/tree/gear-office/office', 'Source code'),
 );
 // The opaque HttpOnly proof never enters JS. The tag only detects account
@@ -962,6 +963,13 @@ $('#modal').onclose = () => { $('#key').value = ''; };
 $('.close').onclick = () => $('#modal').close();
 $('#connect').onclick = () => (roles() ? go('team') : login());
 $('#menu').onclick = () => menu(nav.hidden);
+function backToHome() {
+  menu(false);
+  closePanel();
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  entrance();
+}
+$('#officeHome').onclick = backToHome;
 $('#closePanel').onclick = closePanel;
 $('#browse').onclick = () => go('brain');
 $('#journal').onclick = () => (view === 'journal' ? closePanel() : go('journal'));
@@ -1029,7 +1037,7 @@ document.addEventListener('click', async (e) => {
   if (!cmd) return;
   const [act, arg] = cmd.split('/');
   try {
-    if (act === 'replayIntro') { menu(false); return entrance(); }
+    if (act === 'replayIntro') return backToHome();
     if (act === 'replayWelcome') { menu(false); return welcomeAI('AI', true); }
     if (act === 'trace') return network.inspect(decodeURIComponent(arg));
     if (stations[act]) return go(act);

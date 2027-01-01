@@ -1,5 +1,6 @@
 // BigBrain surface adapted from the GEAR-XR viewer. See model-credits.txt.
 // Positions, normals, sky visibility and precentral mask are packed by build-intro-model.mjs.
+import { fissures } from './radiance.js';
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
@@ -39,6 +40,7 @@ in vec2 info;
 in float seed;
 uniform bool sparks;
 uniform float charge, burst;
+uniform sampler2D fractures;
 out vec4 color;
 void main() {
   if (sparks) {
@@ -47,10 +49,10 @@ void main() {
     color = vec4(mix(vec3(1.,.36,.08),vec3(.75,1.,1.),seed) * intensity,intensity);
     return;
   }
-  // The same cortex, selected parcel, sky and rim colors as the original atlas.
-  vec3 base = mix(vec3(164.,182.,192.), vec3(133.,206.,189.), smoothstep(.2,.8,info.y))/255.;
+  // Blue light over the atlas cortex, with a brighter precentral parcel.
+  vec3 base = mix(vec3(.15,.43,.82),vec3(.25,.73,.94),smoothstep(.2,.8,info.y));
   vec3 sky = vec3(198.,238.,255.)/255.;
-  vec3 teal = vec3(103.,198.,206.)/255.;
+  vec3 teal = vec3(.34,.67,1.);
   vec3 N = normalize(n);
   float key = max(dot(N,normalize(vec3(.54,.79,.36))),0.);
   float back = max(dot(N,normalize(vec3(-.85,.38,-.48))),0.);
@@ -61,11 +63,19 @@ void main() {
   lit *= .19 + .81 * ao;
   lit *= .82 + .18 * smoothstep(-.7,.24,p.y);
   lit += teal*pow(1.-abs(N.z),4.)*.33*ao;
-  // Light blooms in the sulci first. A wave then breaks through the surface.
-  float d = length(p.xy);
-  float wave = 1.-smoothstep(charge*1.28-.31,charge*1.28+.04,d);
-  vec3 heat = mix(vec3(.15,.9,1.), vec3(1.,.64,.33), smoothstep(.4,.95,charge));
-  lit += heat * charge * (.03 + wave * (.15 + 1.32*(1.-ao)));
+  // Project the fractures through the lobes. Only visible surface fragments
+  // emit light, and the wavefront travels inwards from the outer edges.
+  if (charge>0.) {
+    vec2 uv = vec2(.45,-.45)*p.xy/(1.-.12*p.z);
+    float edge = abs(uv.x) + abs(uv.y)*.24 + .017*N.y;
+    float wave = smoothstep(.356,.45,edge+.51*charge) * smoothstep(0.,.06,charge);
+    vec3 f = texture(fractures,.5+uv+.0023*N.xy).rgb;
+    float heat = smoothstep(.52,1.,charge);
+    vec3 lightColor = mix(vec3(.13,.64,1.),vec3(1.,.29,.045),heat);
+    lit *= 1.-.32*charge;
+    lit += wave * lightColor * (2.1*f.r + .33*heat*(1.-ao));
+    lit += wave * vec3(1.,.95,.80) * (1.3*f.g+.96*f.b);
+  }
   float fade = 1.-smoothstep(0.,.19,burst);
   color = vec4(lit,fade);
 }`;
@@ -84,12 +94,13 @@ export function unpackSurface(bytes) {
 
 export function corticalSurface(canvas, bytes) {
   const mesh = unpackSurface(bytes);
+  const cracks = fissures();
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     premultipliedAlpha: false,
     antialias: true,
   });
-  if (!gl) return pointSurface(canvas, mesh);
+  if (!gl) return pointSurface(canvas, mesh, cracks);
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],
@@ -105,6 +116,11 @@ export function corticalSurface(canvas, bytes) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cracks);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   const uniforms = {};
   for (const key of ['rotation', 'projection', 'pixel', 'charge', 'burst', 'sparks'])
     uniforms[key] = gl.getUniformLocation(program, key);
@@ -154,6 +170,7 @@ export function corticalSurface(canvas, bytes) {
       }
     },
     dispose() {
+      gl.deleteTexture(texture);
       gl.deleteBuffer(verts);
       gl.deleteBuffer(faces);
       gl.deleteProgram(program);
@@ -163,8 +180,11 @@ export function corticalSurface(canvas, bytes) {
 }
 
 // Same geometry on browsers without WebGL, shaded as a point cloud.
-function pointSurface(canvas, mesh) {
+function pointSurface(canvas, mesh, cracks) {
   const ctx = canvas.getContext('2d');
+  const mask = document.createElement('canvas');
+  mask.width = mask.height = cracks.width;
+  const layer = mask.getContext('2d');
   const data = new DataView(mesh.vertices.buffer, mesh.vertices.byteOffset);
   return {
     draw(cx, cy, size, yaw, tilt, charge, burst) {
@@ -176,7 +196,7 @@ function pointSurface(canvas, mesh) {
         h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = charge > 0.8 ? '#ff9652' : '#89ecd9';
+      ctx.fillStyle = charge > 0.91 ? '#ffad76' : '#579bff';
       const radius = size / 310;
       for (let i = 0; i < mesh.count; i++) {
         const j = i * 12;
@@ -187,6 +207,37 @@ function pointSurface(canvas, mesh) {
         const k = (size * 0.45 * (1 + (burst * (i % 13)) / 4)) / (1 - 0.12 * (depth * ct + y * st));
         ctx.globalAlpha = (0.09 + (0.59 * data.getUint8(j + 9)) / 255) * (1 - burst);
         ctx.fillRect(cx + k * (x * c + z * s), cy - k * (y * ct - depth * st), radius, radius);
+      }
+      if (charge > 0 && burst < 0.25) {
+        layer.globalCompositeOperation = 'copy';
+        layer.drawImage(
+          canvas,
+          cx - size / 2,
+          cy - size / 2,
+          size,
+          size,
+          0,
+          0,
+          mask.width,
+          mask.height,
+        );
+        layer.globalCompositeOperation = 'source-in';
+        layer.drawImage(cracks, 0, 0);
+        ctx.globalAlpha = 1 - burst * 4;
+        const reach = Math.min(0.5, charge * 0.55 + 0.09);
+        for (const start of [0, 1 - reach]) {
+          ctx.drawImage(
+            mask,
+            start * mask.width,
+            0,
+            reach * mask.width,
+            mask.height,
+            cx + (start - 0.5) * size,
+            cy - size / 2,
+            reach * size,
+            size,
+          );
+        }
       }
     },
     dispose() {},

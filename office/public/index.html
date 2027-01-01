@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#06090e" />
+    <meta name="theme-color" content="#000000" />
     <title>Second Brain · GEAR-XR</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
@@ -11,49 +11,31 @@
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <dialog id="entrance" aria-label="GEAR-XR Second Brain" open>
+    <dialog id="entrance" aria-labelledby="officeTitle" open>
       <div class="introStage" aria-hidden="true"></div>
-      <div class="introBrand">
-        <b>G</b><strong>GEAR<span>-XR</span></strong
-        ><i></i>Second Brain
-      </div>
-      <div class="introWelcome">
-        <h2>Welcome to <strong>GEAR</strong></h2>
-        <button id="startOffice" autofocus>
-          Start now
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
-        </button>
-      </div>
-      <div class="introTitle" aria-hidden="true">
-        <div>GEAR-XR</div>
-        <small>Second Brain</small>
-      </div>
-      <button id="skipIntro">
-        <span>Open workspace</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg>
+      <h2 class="introTitle" id="officeTitle">GEAR<span>-XR</span><small>Second Brain</small></h2>
+      <button id="startOffice" autofocus>
+        Let’s go
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
       </button>
-      <div class="introFoot">
-        <button id="introMotion" aria-label="Pause motion" title="Pause motion">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
-        </button>
-        <span>Team workspace</span>
-        <a href="/model-credits.txt" target="_blank" rel="noopener"
-          >BigBrain · Model credits
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg>
-        </a>
-      </div>
+      <button id="skipIntro">Skip intro</button>
+      <button id="introMotion" aria-label="Pause motion" title="Pause motion">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
+      </button>
     </dialog>
     <header>
       <h1>
-        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M4 20 10 6l17 7-6 14ZM10 6l11 21M4 20l23-7" />
-          <g fill="currentColor">
-            <circle cx="4" cy="20" r="2" />
-            <circle cx="10" cy="6" r="2.4" />
-            <circle cx="27" cy="13" r="2" />
-            <circle cx="21" cy="27" r="1.6" />
-          </g></svg
-        >GEAR-XR<span>Second Brain</span>
+        <button id="officeHome" aria-label="Back to home" title="Back to home">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M4 20 10 6l17 7-6 14ZM10 6l11 21M4 20l23-7" />
+            <g fill="currentColor">
+              <circle cx="4" cy="20" r="2" />
+              <circle cx="10" cy="6" r="2.4" />
+              <circle cx="27" cy="13" r="2" />
+              <circle cx="21" cy="27" r="1.6" />
+            </g></svg
+          >GEAR-XR</button
+        ><span>Second Brain</span>
       </h1>
       <div class="grow"></div>
       <button

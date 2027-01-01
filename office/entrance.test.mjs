@@ -5,12 +5,13 @@ import { sequence } from './public/entrance.js';
 import { unpackSurface } from './public/cortical-surface.js';
 
 test('Office intro moves from welcome to the GEAR-XR title, lit cortex, orb and map in order', () => {
-  assert.equal(sequence(0).cover, 1);
-  assert.equal(sequence(1.4).cover, 0);
-  assert.equal(sequence(1.4).lift, 0);
-  assert.equal(sequence(1.4).reveal, 0);
-  assert.equal(sequence(3).reveal, 1);
-  assert.equal(sequence(3).charge, 0);
+  assert.equal(sequence(0).lift, 0);
+  assert.equal(sequence(0.8).reveal, 0);
+  assert.ok(sequence(1.4).lift > 0.8);
+  assert.ok(sequence(1.4).reveal > 0);
+  assert.equal(sequence(2).reveal, 1);
+  assert.equal(sequence(2).charge, 0);
+  assert.ok(sequence(3).charge > 0);
   assert.ok(sequence(4).charge > 0.85);
   assert.equal(sequence(4).burst, 0);
   assert.ok(sequence(4.8).burst > 0.5);
@@ -21,13 +22,15 @@ test('Office intro moves from welcome to the GEAR-XR title, lit cortex, orb and 
   for (let ms = 0; ms <= 7400; ms += 17) {
     const state = sequence(ms / 1000);
     for (const value of Object.values(state)) assert.ok(value >= 0 && value <= 1);
+    if (state.charge > 0) assert.equal(state.reveal, 1);
+    if (state.burst > 0) assert.equal(state.charge, 1);
     if (state.subtitle > 0) assert.ok(state.burst > 0);
     if (state.burst === 1) assert.equal(state.subtitle, 1);
     if (state.handoff > 0) assert.equal(state.burst, 1);
   }
 });
 
-test('The intro cortex has valid faces, smooth normals, and a mint precentral accent on both hemispheres', () => {
+test('The intro cortex has valid faces, smooth normals, and a precentral accent on both hemispheres', () => {
   const buffer = readFileSync(new URL('public/brain.mesh', import.meta.url));
   const { count, vertices, indices } = unpackSurface(
     buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.length),

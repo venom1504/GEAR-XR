@@ -8,7 +8,7 @@ https://www.bigbrainproject.org/
 
 The intro uses a simplified version of the original GEAR-XR BigBrain
 gray matter surfaces. The surfaces were centered, rotated, simplified,
-smoothed and shaded for this introduction. The mint accent marks the precentral region.
+smoothed and shaded for this introduction. The cyan accent marks the precentral region.
 The lighting and particle effects are artistic.
 
 The source surfaces and this adapted model are licensed under CC BY-NC-SA 4.0.

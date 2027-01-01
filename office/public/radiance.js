@@ -45,9 +45,9 @@ export function sky(c, x, y, size, time, alpha) {
   c.save();
   c.globalCompositeOperation = 'lighter';
   c.translate(x, y);
-  bloom(c, 0, 0, size * 0.95, '#164354', alpha * 0.7);
-  bloom(c, -size * 0.15, -size * 0.03, size * 0.6, '#217579', alpha * 0.72);
-  bloom(c, size * 0.25, size * 0.06, size * 0.46, '#164263', alpha * 0.7);
+  bloom(c, 0, 0, size * 0.95, '#123667', alpha * 0.7);
+  bloom(c, -size * 0.15, -size * 0.03, size * 0.6, '#134787', alpha * 0.72);
+  bloom(c, size * 0.25, size * 0.06, size * 0.46, '#132e59', alpha * 0.7);
   for (const s of dust) {
     const angle = s.a * tau + time * 0.009 * (s.e - 0.5),
       r = 0.27 + s.b * s.b;
@@ -59,72 +59,144 @@ export function sky(c, x, y, size, time, alpha) {
       size * px,
       size * py,
       0.32 + Math.pow(s.c, 6) * 1.33,
-      s.e < 0.3 ? ice : mint,
+      s.e < 0.8 ? ice : mint,
       intensity,
     );
-  }
-  // Rear half of the orbit, disappearing behind the solid surface.
-  c.rotate(-0.32);
-  for (let i = 0; i < 24; i++) {
-    const d = dust[i];
-    c.beginPath();
-    c.ellipse(
-      0,
-      0,
-      size * (0.63 + d.b * 0.19),
-      size * (0.137 + d.d * 0.086),
-      0.13 * (d.c - 0.5),
-      Math.PI,
-      tau,
-    );
-    c.strokeStyle = d.a < 0.3 ? ice : mint;
-    c.lineWidth = 0.4 + d.c * 0.55;
-    c.globalAlpha = alpha * (0.038 + d.a * 0.11);
-    c.stroke();
   }
   c.restore();
 }
 
-export function orbit(c, x, y, size, time, alpha) {
+// Normalized by the projected brain's diameter. The same junctions drive
+// the surface emission texture and the beams that escape into space.
+const vents = [
+  [-0.328, -0.043, 0.2, -2.91],
+  [0.316, -0.078, 0.25, -0.38],
+  [-0.244, 0.134, 0.39, 2.57],
+  [0.224, 0.104, 0.46, 0.47],
+  [0.171, -0.169, 0.58, -0.98],
+  [-0.117, -0.15, 0.68, -2.04],
+  [-0.112, 0.079, 0.76, 2.12],
+  [0.08, 0.058, 0.84, 1.24],
+];
+
+export function fissures() {
+  const sheet = document.createElement('canvas');
+  const side = (sheet.width = sheet.height = 1024);
+  const c = sheet.getContext('2d');
+  c.fillStyle = 'black';
+  c.fillRect(0, 0, side, side);
+  const [a, b, d, e, f, g, h, j] = vents;
+  const root = [0, 0],
+    l = [-0.208, -0.066],
+    r = [0.132, -0.047];
+  // Paths are in the plane of the camera at the end of the turn. A second
+  // set of fine branches joins the main fractures at their bends.
+  const faults = [
+    [[-0.48, -0.025], a, l, [-0.158, 0.005], h, root, r, [0.207, -0.021], b, [0.46, -0.15]],
+    [[-0.429, 0.204], d, [-0.16, 0.14], h, [-0.08, 0.235], [-0.14, 0.36]],
+    [l, g, [-0.155, -0.23], [-0.099, -0.375]],
+    [[-0.338, -0.25], [-0.304, -0.135], a, [-0.292, 0.052], d],
+    [g, [-0.048, -0.09], root, j, [0.139, 0.143], [0.064, 0.37]],
+    [[0.058, -0.378], f, r, e, [0.437, 0.148]],
+    [[0.284, -0.313], [0.225, -0.151], f],
+    [j, e, [0.259, 0.227], [0.217, 0.346]],
+    [b, [0.305, 0.023], [0.46, 0.086]],
+  ];
+  c.translate(side / 2, side / 2);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  let n = 14;
+  function split(path, x, y, u, v, depth) {
+    if (!depth) return path.lineTo(u, v);
+    const bend = (rand(n++) - 0.5) * 0.53;
+    const bx = (x + u) / 2 + (v - y) * bend,
+      by = (y + v) / 2 - (u - x) * bend;
+    split(path, x, y, bx, by, depth - 1);
+    split(path, bx, by, u, v, depth - 1);
+  }
+  const trunks = new Path2D(),
+    twigs = new Path2D();
+  for (const fault of faults) {
+    trunks.moveTo(fault[0][0] * side, fault[0][1] * side);
+    for (let i = 1; i < fault.length; i++) {
+      const [x, y] = fault[i - 1],
+        [u, v] = fault[i];
+      split(trunks, x * side, y * side, u * side, v * side, 5);
+      for (let k = 0; k < 3; k++) {
+        const angle = rand(n++) * tau,
+          len = 18 + rand(n++) * 92;
+        twigs.moveTo(u * side, v * side);
+        split(
+          twigs,
+          u * side,
+          v * side,
+          u * side + len * Math.cos(angle),
+          v * side + len * Math.sin(angle),
+          4,
+        );
+      }
+    }
+  }
+  // Red stores the local glow. Green and blue preserve thin incandescent edges.
+  c.globalCompositeOperation = 'lighter';
+  for (const [line, weight, color] of [
+    [twigs, 1.2, '#353941'],
+    [trunks, 3.1, '#646f75'],
+  ]) {
+    c.shadowColor = '#ff0000';
+    c.shadowBlur = 18;
+    c.strokeStyle = color;
+    c.lineWidth = weight;
+    c.stroke(line);
+    c.shadowBlur = 5;
+    c.stroke(line);
+    c.shadowBlur = 0;
+    c.lineWidth = weight * 0.42;
+    c.strokeStyle = '#8298ff';
+    c.stroke(line);
+  }
+  return sheet;
+}
+
+export function beams(c, x, y, size, charge, burst) {
   c.save();
   c.globalCompositeOperation = 'lighter';
-  c.translate(x, y);
-  c.rotate(-0.32);
-  const scale = size * 0.74;
-  const color = c.createLinearGradient(-scale, 0, scale, 0);
-  color.addColorStop(0, mint + '00');
-  color.addColorStop(0.17, mint);
-  color.addColorStop(0.32, mint + '55');
-  color.addColorStop(0.53, ice + '21');
-  color.addColorStop(0.82, ice + '99');
-  color.addColorStop(0.97, mint);
-  color.addColorStop(1, mint + '00');
-  for (let i = 0; i < 24; i++) {
-    const d = dust[i];
-    c.beginPath();
-    c.ellipse(
-      0,
-      0,
-      size * (0.63 + d.b * 0.19),
-      size * (0.137 + d.d * 0.086),
-      0.13 * (d.c - 0.5),
-      0,
-      Math.PI,
-    );
-    c.strokeStyle = color;
-    c.lineWidth = i === 1 ? 1.6 : 0.4 + d.c * 0.55;
-    c.globalAlpha = alpha * (i === 1 ? 0.83 : 0.12 + d.a * 0.24);
-    c.stroke();
-  }
-  for (let i = 0; i < 620; i++) {
-    const d = dust[i],
-      angle = (d.a * Math.PI + time * (0.023 + 0.017 * d.e)) % Math.PI;
-    const dist = (d.b - 0.5) * 0.13;
-    const px = Math.cos(angle) * (0.715 + dist),
-      py = Math.sin(angle) * (0.18 + dist * 0.63) + 0.033 * (d.d - 0.5);
-    const k =
-      alpha * (0.1 + d.c * 0.85) * (1 - 0.7 * Math.sin(angle)) * Math.min(1, Math.sin(angle) * 6);
-    spark(c, size * px, size * py, 0.35 + Math.pow(d.c, 9) * 1.45, d.e < 0.36 ? ice : mint, k);
+  const decay = 1 - ease(burst, 0.01, 0.47);
+  for (const [u, v, start, angle] of vents) {
+    const open = ease(charge, start, start + 0.21);
+    if (!open) continue;
+    const hot = ease(charge, 0.48, 0.99),
+      strength = decay * open;
+    const reach = size * (0.22 + 0.59 * open + 0.25 * hot);
+    const color =
+      '#' +
+      [mix(93, 255, hot), mix(192, 175, hot), mix(255, 99, hot)]
+        .map((channel) => Math.round(channel).toString(16))
+        .join('');
+    c.save();
+    c.translate(x + u * size, y + v * size);
+    c.rotate(angle);
+    const fan = c.createLinearGradient(0, 0, reach, 0);
+    fan.addColorStop(0, '#fffef9');
+    fan.addColorStop(0.22, color + 'af');
+    fan.addColorStop(0.67, color + '24');
+    fan.addColorStop(1, color + '00');
+    c.fillStyle = fan;
+    for (let i = 0; i < 14; i++) {
+      c.save();
+      const w = (i === 0 ? 0.095 : i === 1 ? 0.026 : 0.002 + 0.006 * rand(i)) * (0.5 + open);
+      if (i > 1) c.rotate((rand(i * 3) - 0.5) * 0.185);
+      c.globalAlpha = strength * (i === 0 ? 0.16 : i === 1 ? 0.57 : 0.39 * rand(i + 1));
+      c.beginPath();
+      c.moveTo(-2, 0);
+      c.lineTo(reach, -w * reach);
+      c.lineTo(reach, w * reach);
+      c.fill();
+      c.restore();
+    }
+    bloom(c, 0, 0, size * 0.103, color, strength * 0.72);
+    bloom(c, 0, 0, size * 0.028, '#e4faff', strength);
+    c.restore();
   }
   c.restore();
 }
