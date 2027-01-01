@@ -1679,8 +1679,23 @@ body:has(.lifeTree) .rail button:hover { background: #17253b }
 .lifeTree .botPin.east { padding: 3px 12px 3px 5px }
 .lifeTree .mapLayer .pointTip:not(.selectedName) { z-index: 4; pointer-events: none }
 .lifeTree .mapLayer:has(.memberPin) .memberPins { bottom: 44px }
-@media (max-height:640px) {
-  .lifeTree .mapLayer:has(.memberPin) .memoryCore span { top: 49%; background: #06152ea8 }
+@media (max-height:680px) {
+  .lifeTree .mapLayer:has(.memberPins:not([hidden])) .memoryCore span { top: var(--root-label, 49%); background: #06152ea8 }
+  /* Keep the root tappable when the people and bot rows would stack over it. */
+  .lifeTree .mapLayer .memberPins:not([hidden]) {
+    left: 0;
+    bottom: 0;
+    width: 38%;
+    transform: none;
+    justify-content: flex-start;
+    border-right: 1px solid #a3d1ff52;
+    scrollbar-color: #a3d1ff52 transparent;
+    padding: 2px;
+  }
+  .lifeTree .memberPin { padding: 3px 6px; font: 500 11px/16px system-ui; max-width: 95% }
+  .lifeTree .mapLayer:has(.memberPins:not([hidden])) .botPins.strip { left: 38% }
+  .lifeTree .mapLayer:has(.memberPins:not([hidden])) .memoryCore::before,
+  .lifeTree .mapLayer:has(.memberPins:not([hidden])) .memoryCore::after { display: none }
 }
 .lifeTree .mapLayer :is(.botPin,.memberPin,.constellation):is(:hover,:focus-visible,[aria-pressed='true'],[data-active='true']) {
   background: #123c65eb;
@@ -1706,8 +1721,11 @@ body:has(.lifeTree) .rail button:hover { background: #17253b }
 }
 @media (max-height:480px) {
   .lifeTree .memoryCore::before, .lifeTree .memoryCore::after { display: none }
-  .lifeTree .memoryCore span { top: 54%; font-size: 9px; background: #06152ea8 }
+  .lifeTree .memoryCore span { top: var(--root-label, 54%); font-size: 9px; background: #06152ea8 }
   .lifeTree .botPins.strip { padding-block: 1px }
   .lifeTree .mapGroups { padding: 2px }
   .lifeTree .mapGroups .constellation { padding-block: 4px }
+}
+@media (max-height:380px) {
+  .lifeTree .memoryCore { --root-label: 4px }
 }
