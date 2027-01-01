@@ -24,7 +24,7 @@ export function sequence(t) {
     burst: ease(t, impactAt, 8.28),
     title: 1 - ease(t, 6.46, 7.32) + ease(end, 0, 0.8) - ease(end, 1.58, 2.48),
     subtitle: ease(end, 0.18, 0.92),
-    handoff: ease(end, -1.65, 0.96),
+    handoff: ease(end, -4.1, 0.18),
     live: ease(end, 0.96, 1.78),
     opacity: 1 - ease(end, 1.78, 2.95),
   };
@@ -190,11 +190,15 @@ export function officeEntrance(dialog, network) {
       const age = t - gatherAt;
       // Hold on a lone orb for a beat. Snapshot only what is already on the
       // map and retry an empty view if the first records arrive late.
-      if (age >= 0 && !target?.records.length) target = prepareFormation(network.introLayout());
+      if (age >= 0 && !target?.records.length) {
+        target = prepareFormation(network.introLayout());
+        sound?.attach(target.records);
+      }
       const rect = target?.bounds;
       const size = Math.min(width, height);
       const hero = Math.min(84, size * 0.114);
-      const radius = mix(hero * (1.37 - 0.37 * s.burst), target?.radius ?? 28, s.handoff);
+      const shrink = 0.45 * ease(age, 0, 2.45) + 0.55 * s.handoff;
+      const radius = mix(hero * (1.37 - 0.37 * s.burst), target?.radius ?? 28, shrink);
       y = mix(y, height / 2, s.burst);
       if (rect?.width) {
         x = mix(x, rect.left + rect.width / 2, s.handoff);

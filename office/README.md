@@ -1,6 +1,6 @@
 # GEAR-XR Second Brain
 
-Open [Second Brain](https://gear-xr-office.onrender.com/) and choose **How to use** for a walkthrough or **About & credits** for the project's purpose, sharing details and credits. Choose **Let’s go** to see the GEAR-XR brain fracture and the orb pull in visible records one by one, picking up speed as the map fills in. The intro builds its web from existing records and connections. Replaying it creates no events. Sound starts with the cracks and ends after one impact. You can mute, pause or skip the intro.
+Open [Second Brain](https://gear-xr-office.onrender.com/) and choose **How to use** for a walkthrough or **About & credits** for the project's purpose, sharing details and credits. Choose **Let’s go** to see the GEAR-XR brain fracture and the orb pull in visible records one by one, picking up speed as the map fills in. Each strand grows toward an incoming record. A metallic click marks the moment the two meet. The intro uses the records and connections visible on your map. Replaying it creates no events. You can mute, pause or skip the intro.
 
 The [direct map link](https://gear-xr-office.onrender.com/#brain) skips the intro. Drag to rotate and scroll or pinch to zoom. The lower-right controls pause the animation, toggle labels and reset the view. Select the GEAR-XR logo to return home.
 

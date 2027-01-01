@@ -80,7 +80,7 @@ function stroke(ctx, e, color, width, opacity, progress = 1) {
   ctx.lineWidth = width;
   ctx.stroke();
 }
-function light(ctx, x, y, r, color, alpha = 1) {
+export function light(ctx, x, y, r, color, alpha = 1) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, color);
   g.addColorStop(0.26, color + '65');
@@ -120,6 +120,13 @@ export function signalFrame(elapsed, viaAI, running) {
   };
 }
 
+// The intro settles on the same stroke density as the interactive view.
+function lineOpacity(e) {
+  if (e.trunk) return e.a.person ? 0.92 : e.a.hub ? 0.6 : 0.23;
+  if (['tests', 'files'].includes(e.a.topic)) return e.b.hub ? 0.065 : 0.075;
+  return e.b.hub ? 0.12 : e.b.person ? 0.28 : 0.31;
+}
+
 // Only projected geometry goes to the intro. It can assemble the current view
 // without replaying any activity, mutating the graph or copying journal text.
 export function formationGeometry(graph) {
@@ -131,12 +138,16 @@ export function formationGeometry(graph) {
       record: !!n.item,
       seed: fraction(n.id),
       color: groups[n.topic || n.id][3],
+      indexed: n.topic === 'files' || n.topic === 'tests',
+      failed: ['failure', 'failed'].includes(n.item?.status),
+      person: !!n.person,
     });
   }
   return {
     dots: [...nodes.values()],
     links: graph.links.map(e => ({
-      from: nodes.get(e.a), to: nodes.get(e.b), points: e.points, trunk: !!e.trunk,
+      from: nodes.get(e.a), to: nodes.get(e.b), points: e.points.slice(), trunk: !!e.trunk,
+      opacity: lineOpacity(e),
     })),
   };
 }
@@ -658,19 +669,7 @@ export function cortex(root, select) {
             ? e.id === edge
             : e.a.id === focus || e.b.id === focus || e.a.topic === focus;
       const color = groups[e.a.topic || e.a.id][3];
-      const alpha = e.trunk
-        ? e.a.person
-          ? 0.92
-          : e.a.hub
-            ? 0.6
-            : 0.23
-        : ['tests','files'].includes(e.a.topic)
-          ? (e.b.hub ? 0.065 : 0.075)
-        : e.b.hub
-          ? 0.12
-          : e.b.person
-            ? 0.28
-            : 0.31;
+      const alpha = lineOpacity(e);
       stroke(
         ctx,
         e,

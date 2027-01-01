@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sequence, timing } from './public/entrance.js';
-import { renderEffects } from './public/intro-sound.js';
+import { renderEffects, renderAttachments } from './public/intro-sound.js';
 import { projectGraph } from './public/network.js';
 import { formationGeometry } from './public/cortex.js';
 import { prepareFormation, assemble } from './public/formation.js';
@@ -64,6 +64,38 @@ test('Stereo fractures lead into a single louder impact with headroom and a sile
   // The first crack is on the left of the model and the second on the right.
   assert.ok(peak(left, crackAt, crackAt + 0.32) > peak(right, crackAt, crackAt + 0.32));
   assert.ok(peak(right, crackAt + 0.45, crackAt + 0.7) > peak(left, crackAt + 0.45, crackAt + 0.7));
+});
+
+test('Each attachment has a stereo contact, with a bounded final latch and no cues for an empty map', () => {
+  assert.equal(renderAttachments([]).left.length, 0);
+  const records = [
+    { arrive: 0.84, dx: -0.9, seed: 0.05 },
+    { arrive: 1.55, dx: 0.9, seed: 0.29 },
+    { arrive: 2.12, dx: 0.5, seed: 0.7 },
+  ];
+  const { left, right, rate } = renderAttachments(records);
+  const peak = (channel, start, end) => channel
+    .subarray(Math.round(start * rate), Math.round(end * rate))
+    .reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+  for (const channel of [left, right]) {
+    assert.equal(peak(channel, 0, 0.70), 0);
+    for (const { arrive } of records) {
+      assert.ok(peak(channel, arrive, arrive + 0.06) > 0.035);
+    }
+    assert.equal(peak(channel, 2.61, 2.62), 0);
+  }
+  assert.ok(peak(left, 0.84, 0.91) > peak(right, 0.84, 0.91));
+  assert.ok(peak(right, 1.55, 1.62) > peak(left, 1.55, 1.62));
+  const canvas = { getBoundingClientRect: () => ({ width: 700, height: 400 }) };
+  const dots = Array.from({ length: 1157 }, (_, i) => ({
+    x: i % 600, y: i % 400, seed: i / 1157, record: true,
+  }));
+  const scene = prepareFormation({ canvas, dots, links: [] });
+  const rush = renderAttachments(scene.records);
+  for (const channel of [rush.left, rush.right]) {
+    assert.ok(peak(channel, 0, 7) < 0.75);
+    assert.ok(peak(channel, scene.finish, scene.finish + 0.08) > 0.1);
+  }
 });
 
 test('The intro uses the GEAR-XR human atlas surface, selection and light colors', () => {
@@ -139,11 +171,14 @@ test('Magnetic pull starts one by one, accelerates and captures every record bef
       gap = interval;
     }
     assert.ok(timing.gatherAt + finish <= timing.capturedAt + 1e-9);
-    if (count > 1000) assert.ok(gap < 0.002 && timing.gatherAt + finish > timing.capturedAt - 0.05);
+    if (count > 1000) {
+      assert.ok(gap < 0.002 && timing.gatherAt + finish > timing.capturedAt - 0.05);
+      assert.ok(records[Math.floor(count / 3)].arrive < finish - 1.2);
+    }
   }
 });
 
-test('A lone spark speeds toward the center and the orb only reacts when it lands', () => {
+test('A lone spark speeds inward and the orb only reacts when it lands', () => {
   const canvas = { getBoundingClientRect: () => ({ width: 390, height: 820 }) };
   const dot = { x: 230, y: 100, depth: 0.4, record: true, seed: 0.07, color: '#ffa06a' };
   const scene = prepareFormation({ canvas, dots: [dot], links: [] });
@@ -166,6 +201,39 @@ test('A lone spark speeds toward the center and the orb only reacts when it land
   assert.equal(draw(dot.arrive + 0.5), 0);
 });
 
+test('The growing strand and incoming spark meet at the same joint on the attachment frame', () => {
+  const canvas = { getBoundingClientRect: () => ({ width: 800, height: 600 }) };
+  const dot = { x: 615, y: 300, color: '#fc7241', record: true, depth: 0, seed: 0.12 };
+  const points = new Float32Array([615, 300, 520, 300, 428, 300]);
+  const spoke = { from: dot, points, trunk: true, opacity: 0.23 };
+  const scene = prepareFormation({ canvas, dots: [dot], links: [spoke] });
+  function frame(t) {
+    const lines = [], beads = [], saved = [];
+    let scale = 1, origin = 0, tip;
+    const gradient = () => ({ addColorStop() {} });
+    const ctx = {
+      save() { saved.push([scale, origin]); },
+      restore() { [scale, origin] = saved.pop(); },
+      scale(x) { scale *= x; }, translate(x) { origin += x * scale; },
+      beginPath() {}, moveTo() {}, fillRect() {}, fill() {},
+      createLinearGradient: gradient, createRadialGradient: gradient,
+      lineTo(x) { tip = x * scale + origin; },
+      stroke() { lines.push(tip); },
+      arc(x) { beads.push(x * scale + origin); },
+    };
+    assemble(ctx, scene, t, 400, 300, 0, 1);
+    return { tip: lines[0], x: beads[0], count: beads.length };
+  }
+  const halfway = frame(dot.arrive / 2);
+  assert.ok(halfway.tip > 28 && halfway.tip < halfway.x);
+  const incoming = frame(dot.arrive - 0.00001);
+  const locked = frame(dot.arrive);
+  assert.equal(locked.count, 1);
+  assert.ok(Math.abs(incoming.x - locked.x) < 0.02);
+  assert.ok(Math.abs(locked.tip - locked.x) < 1e-5);
+  assert.ok(Math.abs(incoming.tip - locked.tip) < 0.02);
+});
+
 test('The intro draws only visible records and their actual links, with no activity or text replay', () => {
   const canvas = { getBoundingClientRect: () => ({ width: 600, height: 400 }) };
   const graph = projectGraph([
@@ -177,8 +245,11 @@ test('The intro draws only visible records and their actual links, with no activ
   const scene = prepareFormation({ canvas, ...formationGeometry(graph) });
   assert.equal(scene.records.length, 2);
   for (const hub of scene.dots.filter(p => !p.record)) {
-    const arrivals = scene.links.filter(e => e.to === hub).map(e => e.from.arrive);
-    assert.equal(hub.arrive, Math.min(...arrivals));
+    const first = scene.links.find(e => e.to === hub);
+    const trunk = scene.links.find(e => e.from === hub && e.trunk);
+    assert.ok(hub.arrive > first.from.delay && hub.arrive < first.from.arrive);
+    assert.equal(trunk.at, first.start);
+    assert.equal(first.at, first.from.arrive);
   }
   assert.equal(scene.links.length, graph.links.length);
   assert.ok(scene.dots.every(p => p.x === -120 && p.y === -100 && !p.item && !p.id));
@@ -189,7 +260,8 @@ test('The intro draws only visible records and their actual links, with no activ
   }
   let dots = 0, strokes = 0;
   const ctx = {
-    save() {}, restore() {}, beginPath() {}, translate() {}, scale() {}, rotate() {}, fill() {},
+    save() {}, restore() {}, beginPath() {}, translate() {}, scale() {}, moveTo() {}, fill() {},
+    createRadialGradient() { return { addColorStop() {} }; }, fillRect() {},
     lineTo(x, y) { assert.ok(Number.isFinite(x) && Number.isFinite(y)); },
     arc(x, y, r) { assert.ok(Number.isFinite(x + y) && r > 0); dots++; },
     stroke() { strokes++; },
