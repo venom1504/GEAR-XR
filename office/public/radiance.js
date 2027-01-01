@@ -45,9 +45,9 @@ export function sky(c, x, y, size, time, alpha) {
   c.save();
   c.globalCompositeOperation = 'lighter';
   c.translate(x, y);
-  bloom(c, 0, 0, size * 0.95, '#123667', alpha * 0.7);
-  bloom(c, -size * 0.15, -size * 0.03, size * 0.6, '#134787', alpha * 0.72);
-  bloom(c, size * 0.25, size * 0.06, size * 0.46, '#132e59', alpha * 0.7);
+  bloom(c, 0, 0, size * 0.95, '#164354', alpha * 0.7);
+  bloom(c, -size * 0.15, -size * 0.03, size * 0.6, '#217579', alpha * 0.72);
+  bloom(c, size * 0.25, size * 0.06, size * 0.46, '#164263', alpha * 0.7);
   for (const s of dust) {
     const angle = s.a * tau + time * 0.009 * (s.e - 0.5),
       r = 0.27 + s.b * s.b;
@@ -170,7 +170,7 @@ export function beams(c, x, y, size, charge, burst) {
     const reach = size * (0.22 + 0.59 * open + 0.25 * hot);
     const color =
       '#' +
-      [mix(93, 255, hot), mix(192, 175, hot), mix(255, 99, hot)]
+      [mix(103, 255, hot), mix(198, 175, hot), mix(206, 99, hot)]
         .map((channel) => Math.round(channel).toString(16))
         .join('');
     c.save();

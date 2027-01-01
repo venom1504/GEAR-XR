@@ -1,5 +1,5 @@
 {
-  "ranAt": "2027-01-01T17:40:33.403Z",
+  "ranAt": "2027-01-01T17:48:35.309Z",
   "checks": [
     {
       "id": "check:8766d5b4164b84883205",
@@ -8,7 +8,7 @@
       "name": "named key and scoped AI grant survive multiple restarts, refresh and targeted revocation",
       "runner": "node",
       "status": "passed",
-      "durationMs": 135.866
+      "durationMs": 154.894
     },
     {
       "id": "check:c5b8f49f83f6c7dc215f",
@@ -17,7 +17,7 @@
       "name": "failed checkpoint cannot issue a new key or accept corrupted records",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.574
+      "durationMs": 0.592
     },
     {
       "id": "check:c7c6aae7e27e879e5e2c",
@@ -26,7 +26,7 @@
       "name": "owner profile survives restart and stays bound to the original owner key",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.354
+      "durationMs": 0.352
     },
     {
       "id": "check:e3cdfd4b6cee9c692247",
@@ -35,7 +35,7 @@
       "name": "restore collapses legacy duplicates by owner and provider, keeping newest consent",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.211
+      "durationMs": 0.226
     },
     {
       "id": "check:acf16e289a673363f672",
@@ -44,7 +44,7 @@
       "name": "new records announce once, never on initial snapshot, replay, access change or old sync",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.962
+      "durationMs": 1.177
     },
     {
       "id": "check:126b702d0555c392ac26",
@@ -53,7 +53,7 @@
       "name": "new teammate and worker notifications use actual Office presence records and skip departures",
       "runner": "node",
       "status": "passed",
-      "durationMs": 8.74
+      "durationMs": 8.945
     },
     {
       "id": "check:848f5f691254025e0494",
@@ -62,7 +62,7 @@
       "name": "Discord monitor starts announce once even with a matching team event and heartbeat",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.159
+      "durationMs": 0.129
     },
     {
       "id": "check:7ba92b5b879488fc339a",
@@ -71,7 +71,7 @@
       "name": "all individual bot definitions have their own links and a single addition gets its own achievement",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.511
+      "durationMs": 2.21
     },
     {
       "id": "check:b4475bdc22aeb5ea36fc",
@@ -80,7 +80,7 @@
       "name": "Reconnecting people never replay first-arrival achievements",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.117
+      "durationMs": 0.09
     },
     {
       "id": "check:8dcc305ec9dfacd623a6",
@@ -89,7 +89,7 @@
       "name": "notification selects only the new record and its linked person, bot and source",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.227
+      "durationMs": 0.207
     },
     {
       "id": "check:2c4fad47961e0062137a",
@@ -98,7 +98,7 @@
       "name": "a delayed Discord save lights the journal for visitors without leaking totals or replaying",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.368
+      "durationMs": 1.32
     },
     {
       "id": "check:c5da36508dd03479ebe5",
@@ -107,7 +107,7 @@
       "name": "only the actual source fires, never a related bot, parent commit or other archive route",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.656
+      "durationMs": 1.726
     },
     {
       "id": "check:5bc6d64db14f52cabeff",
@@ -116,7 +116,7 @@
       "name": "fast ML check gets one independent completion even alongside other changes",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.202
+      "durationMs": 0.16
     },
     {
       "id": "check:25c5d1882a880d03cdc0",
@@ -125,7 +125,7 @@
       "name": "restricted Codex save has one owner-only signal per message without text or transcript IDs",
       "runner": "node",
       "status": "passed",
-      "durationMs": 4.803
+      "durationMs": 4.897
     },
     {
       "id": "check:545214078b0976faa110",
@@ -134,7 +134,7 @@
       "name": "AI sign-in requires completed OAuth, never exposes owner tools and welcomes once",
       "runner": "node",
       "status": "passed",
-      "durationMs": 81.101
+      "durationMs": 75.408
     },
     {
       "id": "check:e42ce26e7a99c80d7e34",
@@ -143,7 +143,7 @@
       "name": "selected chat → saved once → matching AI signal only, reconnect invalidates old browser and upload",
       "runner": "node",
       "status": "passed",
-      "durationMs": 60.936
+      "durationMs": 59.98
     },
     {
       "id": "check:5db0a51f7adcf8701388",
@@ -152,7 +152,7 @@
       "name": "Ritvik → ChatGPT → brain lights only the saving AI for Shared chat",
       "runner": "node",
       "status": "passed",
-      "durationMs": 11.443
+      "durationMs": 11.135
     },
     {
       "id": "check:a26a1bf52221e128c028",
@@ -161,7 +161,7 @@
       "name": "Ritvik → Claude → brain lights only the saving AI for AI handoff",
       "runner": "node",
       "status": "passed",
-      "durationMs": 3.013
+      "durationMs": 2.8
     },
     {
       "id": "check:d95249fc96b0895935dc",
@@ -170,7 +170,7 @@
       "name": "Ronav → ChatGPT → brain lights only the saving AI for Shared chat",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.381
+      "durationMs": 2.073
     },
     {
       "id": "check:d051d72f07c2a0135264",
@@ -179,7 +179,7 @@
       "name": "no pulse on failed save, stale or mismatched owner, provider, registration, or missing grant",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.55
+      "durationMs": 2.322
     },
     {
       "id": "check:b4637b8fa0b87c2e1581",
@@ -188,7 +188,7 @@
       "name": "reconnect preserves old history without relighting the old or new AI",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.598
+      "durationMs": 2.306
     },
     {
       "id": "check:f79f971b8bc526b65226",
@@ -197,7 +197,7 @@
       "name": "long uploads light once on completion and a burst groups only the same grant",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.306
+      "durationMs": 1.32
     },
     {
       "id": "check:1cd535ff6f818668452a",
@@ -206,7 +206,7 @@
       "name": "returning to a hidden Office shows the saved route once and clicking selects the actual entry",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.856
+      "durationMs": 1.496
     },
     {
       "id": "check:3fa73d3ddea7b9a8d8f0",
@@ -215,7 +215,7 @@
       "name": "individual keys associate two ChatGPT connections, GitHub and AI notes, without leaking them to visitors",
       "runner": "node",
       "status": "passed",
-      "durationMs": 108.42
+      "durationMs": 103.232
     },
     {
       "id": "check:103b95d4e55bebc495d5",
@@ -224,7 +224,7 @@
       "name": "late GitHub aliases replace credits on the same records and preserve ambiguous authors",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.888
+      "durationMs": 1.625
     },
     {
       "id": "check:363fc83922b529731cfc",
@@ -233,7 +233,7 @@
       "name": "GitHub noreply metadata cannot replace a recorded team author",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.067
+      "durationMs": 0.06
     },
     {
       "id": "check:d7b6f5d1775240271609",
@@ -242,7 +242,7 @@
       "name": "profile matching accepts independent real names and handles and rejects conflicting claims",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.953
+      "durationMs": 0.978
     },
     {
       "id": "check:1f857f37f75c4d61b2fa",
@@ -251,7 +251,7 @@
       "name": "hover highlights only the selected contributor’s matching commits and pushes",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.098
+      "durationMs": 0.099
     },
     {
       "id": "check:3ca8e70baad81797435b",
@@ -260,7 +260,7 @@
       "name": "connecting one selected chat requests a cookie-scoped code without sending text or URL",
       "runner": "node",
       "status": "passed",
-      "durationMs": 14.4
+      "durationMs": 13.674
     },
     {
       "id": "check:704cb7fe646ef43c54f9",
@@ -269,7 +269,7 @@
       "name": "blocked session fails closed, optional code fallback and explicit history still work",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.005
+      "durationMs": 0.796
     },
     {
       "id": "check:6420b4d4e9f70a9ba5c8",
@@ -278,7 +278,7 @@
       "name": "unauthorized pages, tab navigation and reloaded documents cannot upload",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.683
+      "durationMs": 2.543
     },
     {
       "id": "check:be7f7e9f13dc140069e6",
@@ -287,7 +287,7 @@
       "name": "selected-chat capture ignores prior and streaming content, saves both sides once and stops on navigation",
       "runner": "node",
       "status": "passed",
-      "durationMs": 4.392
+      "durationMs": 4.257
     },
     {
       "id": "check:f82542dd255d5f39713d",
@@ -296,7 +296,7 @@
       "name": "explicit history mode includes earlier loaded messages but stops before a suspected credential",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.921
+      "durationMs": 0.663
     },
     {
       "id": "check:7e96581e940c82cf2746",
@@ -305,7 +305,7 @@
       "name": "OAuth metadata, origin check, callback allowlist, consent, PKCE and audience",
       "runner": "node",
       "status": "passed",
-      "durationMs": 53.128
+      "durationMs": 51.698
     },
     {
       "id": "check:f5e00ad6eedd546bbe69",
@@ -314,7 +314,7 @@
       "name": "A read grant can search, fetch and receive the brief, without note or worker access",
       "runner": "node",
       "status": "passed",
-      "durationMs": 30.288
+      "durationMs": 28.436
     },
     {
       "id": "check:7e2debc2169ec73ac5b8",
@@ -323,7 +323,7 @@
       "name": "Registered clients survive restart, explicit note consent, token rotation and replay revocation",
       "runner": "node",
       "status": "passed",
-      "durationMs": 21.746
+      "durationMs": 19.358
     },
     {
       "id": "check:f758c6df889ddbbbf535",
@@ -332,7 +332,7 @@
       "name": "Basic client authentication and pending consent cancellation",
       "runner": "node",
       "status": "passed",
-      "durationMs": 13.856
+      "durationMs": 12.153
     },
     {
       "id": "check:6fe91bdd89ee9678a45a",
@@ -341,7 +341,7 @@
       "name": "Transcript requests require both an eligible key and explicit consent on that connection",
       "runner": "node",
       "status": "passed",
-      "durationMs": 26.81
+      "durationMs": 25.295
     },
     {
       "id": "check:fcdbcc8c41e74912692b",
@@ -350,7 +350,7 @@
       "name": "Only the approving browser gets one welcome after successful exchange",
       "runner": "node",
       "status": "passed",
-      "durationMs": 7.927
+      "durationMs": 7.197
     },
     {
       "id": "check:5a6ed014dd43fba97039",
@@ -359,7 +359,7 @@
       "name": "Live AI tools use the approving identity and require explicit write access",
       "runner": "node",
       "status": "passed",
-      "durationMs": 16.105
+      "durationMs": 14.616
     },
     {
       "id": "check:150a76a322b6df98c6ae",
@@ -368,7 +368,7 @@
       "name": "Consent retries keep the browser and callback, never echo keys or grant restricted scope",
       "runner": "node",
       "status": "passed",
-      "durationMs": 13.483
+      "durationMs": 13.507
     },
     {
       "id": "check:ed08a7cd20fd912dd94b",
@@ -377,7 +377,7 @@
       "name": "a malformed GitHub username can be corrected on the same Claude authorization",
       "runner": "node",
       "status": "passed",
-      "durationMs": 5.21
+      "durationMs": 5.413
     },
     {
       "id": "check:9bfdabdf32d2a5053cd2",
@@ -386,7 +386,7 @@
       "name": "stale browser registrations explain recovery without asking for a key",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.801
+      "durationMs": 1.585
     },
     {
       "id": "check:53cfb3fa85c5e635f107",
@@ -395,7 +395,7 @@
       "name": "ChatGPT summary consent is independent of general writes, scoped and retained on refresh",
       "runner": "node",
       "status": "passed",
-      "durationMs": 27.647
+      "durationMs": 27.27
     },
     {
       "id": "check:1b5d6cd5882f415c50bf",
@@ -404,7 +404,7 @@
       "name": "Selected updates receive category-specific guidance without a pasted prompt",
       "runner": "node",
       "status": "passed",
-      "durationMs": 19.587
+      "durationMs": 17.731
     },
     {
       "id": "check:d7ae33a6f614ed45ea61",
@@ -413,7 +413,7 @@
       "name": "reconnecting replaces only the same owner and provider after a valid exchange",
       "runner": "node",
       "status": "passed",
-      "durationMs": 29.26
+      "durationMs": 28.619
     },
     {
       "id": "check:0621d339b1ba33c4197f",
@@ -422,7 +422,7 @@
       "name": "Every recorded test has one map point, a real result and a source path",
       "runner": "node",
       "status": "passed",
-      "durationMs": 26.163
+      "durationMs": 25.628
     },
     {
       "id": "check:c979c451e0ea5510bce1",
@@ -431,7 +431,7 @@
       "name": "Published paths occur once and every executable bot connects to an actual source",
       "runner": "node",
       "status": "passed",
-      "durationMs": 17.613
+      "durationMs": 16.293
     },
     {
       "id": "check:f2e0d431c5382fbbedcb",
@@ -440,7 +440,7 @@
       "name": "Public and team search, map and compressed index agree without mixing local work into guest results",
       "runner": "node",
       "status": "passed",
-      "durationMs": 70.447
+      "durationMs": 67.513
     },
     {
       "id": "check:4a02b546c2d3dfc73596",
@@ -449,7 +449,7 @@
       "name": "Only an authenticated team inventory can add private test cases and local project records",
       "runner": "node",
       "status": "passed",
-      "durationMs": 12.299
+      "durationMs": 12.692
     },
     {
       "id": "check:4e9b91e5605fa6ddbf42",
@@ -458,7 +458,7 @@
       "name": "Refreshing a main revision rejects incomplete trees and keeps the recorded test provenance",
       "runner": "node",
       "status": "passed",
-      "durationMs": 26.11
+      "durationMs": 26.773
     },
     {
       "id": "check:3b4a19f8a7060733c010",
@@ -467,7 +467,7 @@
       "name": "Discord notes stay encrypted, searchable, attributed and outside the activity stream",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.842
+      "durationMs": 2.808
     },
     {
       "id": "check:8fb21ac48abab07173ea",
@@ -476,7 +476,7 @@
       "name": "skip bots, private threads, DMs, webhooks, system messages, attachments and secrets",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.138
+      "durationMs": 0.141
     },
     {
       "id": "check:a1b2e01a098a5dfc7de7",
@@ -485,7 +485,7 @@
       "name": "channel allowlist, public active and archived threads, inaccessible channels",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.697
+      "durationMs": 0.675
     },
     {
       "id": "check:cdfc745ace25e5e06437",
@@ -494,7 +494,7 @@
       "name": "backfill resumes after a failed save without gaps or duplicates",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.848
+      "durationMs": 1.808
     },
     {
       "id": "check:5ef36f899227c59cb119",
@@ -503,7 +503,7 @@
       "name": "Discord REST is read-only, refuses redirects and respects rate limits",
       "runner": "node",
       "status": "passed",
-      "durationMs": 9.451
+      "durationMs": 8.716
     },
     {
       "id": "check:a25fd915d20b25f7facd",
@@ -512,7 +512,7 @@
       "name": "only matching GEAR-XR webhooks enter their own channels and replays are idempotent",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.276
+      "durationMs": 0.239
     },
     {
       "id": "check:4281a2e4bdec65222e33",
@@ -521,7 +521,7 @@
       "name": "Bot reports require a separate signed challenge and discard private fields",
       "runner": "node",
       "status": "passed",
-      "durationMs": 65.83
+      "durationMs": 63.958
     },
     {
       "id": "check:a9ec38d81d517d299679",
@@ -530,7 +530,7 @@
       "name": "saved batches animate once, linking both monitors to Discord Journal",
       "runner": "node",
       "status": "passed",
-      "durationMs": 4.852
+      "durationMs": 4.976
     },
     {
       "id": "check:d0a524d7edb5eb250448",
@@ -539,7 +539,7 @@
       "name": "Office intro moves from welcome to the GEAR-XR title, lit cortex, orb and map in order",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.297
+      "durationMs": 1.123
     },
     {
       "id": "check:73fc53e4d15d8ee76ee1",
@@ -548,16 +548,25 @@
       "name": "Stereo fractures lead into a single louder impact with headroom and a silent ending",
       "runner": "node",
       "status": "passed",
-      "durationMs": 104.354
+      "durationMs": 103.601
+    },
+    {
+      "id": "check:7230b6f58fe1bc393fef",
+      "file": "entrance.test.mjs",
+      "line": 57,
+      "name": "The intro uses the GEAR-XR human atlas surface, selection and light colors",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.452
     },
     {
       "id": "check:1cf1c0d7e4767a31ece8",
       "file": "entrance.test.mjs",
-      "line": 57,
+      "line": 68,
       "name": "The intro cortex has valid faces, smooth normals, and a precentral accent on both hemispheres",
       "runner": "node",
       "status": "passed",
-      "durationMs": 4.579
+      "durationMs": 4.386
     },
     {
       "id": "check:a95986f95c142c7355c6",
@@ -566,7 +575,7 @@
       "name": "published history links exact evidence, including push vs authorship and checks vs definitions",
       "runner": "node",
       "status": "passed",
-      "durationMs": 10.205
+      "durationMs": 9.776
     },
     {
       "id": "check:c1493566c783c81514be",
@@ -575,7 +584,7 @@
       "name": "new commits arrive once and workflows link to their exact revision during partial outages",
       "runner": "node",
       "status": "passed",
-      "durationMs": 3.008
+      "durationMs": 2.734
     },
     {
       "id": "check:5453e7c4c4017c88587c",
@@ -584,7 +593,7 @@
       "name": "hit testing follows the visible line segments and prefers the nearest node",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.462
+      "durationMs": 0.111
     },
     {
       "id": "check:b61c0644ff95ba718d08",
@@ -593,7 +602,7 @@
       "name": "team reports are signed, idempotent, hidden from visitors and never include restricted chat",
       "runner": "node",
       "status": "passed",
-      "durationMs": 69.601
+      "durationMs": 68.687
     },
     {
       "id": "check:b8f87ca01d11586f15ea",
@@ -602,7 +611,7 @@
       "name": "a history of bot runs connects related evidence without treating a local result as an Office job",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.626
+      "durationMs": 1.934
     },
     {
       "id": "check:8dc5e7583992719b4766",
@@ -611,7 +620,7 @@
       "name": "people require a browser join and persist as one branch after disconnect and rejoin",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.463
+      "durationMs": 2.471
     },
     {
       "id": "check:5dac417fb523539154cf",
@@ -620,7 +629,7 @@
       "name": "all records, including partial timelines, have a direct or shared path into the brain",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.379
+      "durationMs": 2.455
     },
     {
       "id": "check:b1605fc8ce333e8ed957",
@@ -629,7 +638,7 @@
       "name": "blocked clipboard can retry without creating a second key and clears on close",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.598
+      "durationMs": 0.979
     },
     {
       "id": "check:d57729b189446d28e800",
@@ -638,7 +647,7 @@
       "name": "long selected-chat messages split without losing Unicode or whitespace",
       "runner": "node",
       "status": "passed",
-      "durationMs": 4.536
+      "durationMs": 4.108
     },
     {
       "id": "check:b97ae5a563db77f0df2f",
@@ -647,7 +656,7 @@
       "name": "encrypted batches survive reopening, deduplicate and separate the private transcript from the brief",
       "runner": "node",
       "status": "passed",
-      "durationMs": 4.489
+      "durationMs": 4.499
     },
     {
       "id": "check:cda7957b594a92df0cc3",
@@ -656,7 +665,7 @@
       "name": "failed saves never look successful and automatic records retry without replaying commits",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.189
+      "durationMs": 1.252
     },
     {
       "id": "check:e8c4fdc3663025fc706d",
@@ -665,7 +674,7 @@
       "name": "office key scopes cannot be expanded through client input, notes, search, direct links or export",
       "runner": "node",
       "status": "passed",
-      "durationMs": 125.325
+      "durationMs": 121.9
     },
     {
       "id": "check:9c002c31bca591216508",
@@ -674,7 +683,7 @@
       "name": "Health probes preserve arrays and only post state changes, with HTTP cache validators",
       "runner": "node",
       "status": "passed",
-      "durationMs": 13.435
+      "durationMs": 13.427
     },
     {
       "id": "check:8c34b271c880d064e1cf",
@@ -683,7 +692,7 @@
       "name": "Commits have explicit scopes, one digest per update and no deploy claims or stale data loss",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.494
+      "durationMs": 2.549
     },
     {
       "id": "check:e22b09e84680b5b4fd61",
@@ -692,7 +701,7 @@
       "name": "Discord is optional, limits messages, suppresses pings and keeps secrets off the dashboard",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.221
+      "durationMs": 0.21
     },
     {
       "id": "check:16cbde48f5f1b559add1",
@@ -701,7 +710,7 @@
       "name": "host checks both destinations, handles outage and release and replays without duplicates",
       "runner": "node",
       "status": "passed",
-      "durationMs": 18.432
+      "durationMs": 19.521
     },
     {
       "id": "check:0dabf7b4ca4714f1a485",
@@ -710,7 +719,7 @@
       "name": "The Second Brain has a stable white-hot core, opaque interior and irregular fringe",
       "runner": "node",
       "status": "passed",
-      "durationMs": 15.162
+      "durationMs": 15.011
     },
     {
       "id": "check:d355bf422a5dddaa0b92",
@@ -719,7 +728,7 @@
       "name": "The orb covers links with the same texture before and during the arrival glow",
       "runner": "node",
       "status": "passed",
-      "durationMs": 2.493
+      "durationMs": 2.446
     },
     {
       "id": "check:0b005dd084f6a6bee3e7",
@@ -728,7 +737,7 @@
       "name": "A direct signal lights the rim on arrival and fades before the next flight",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.162
+      "durationMs": 0.148
     },
     {
       "id": "check:598f3d4d422766fb14e8",
@@ -746,7 +755,7 @@
       "name": "Continuous bot runs start at their own source and glow once per arrival",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.073
+      "durationMs": 0.067
     },
     {
       "id": "check:6edcef076672ad125171",
@@ -755,7 +764,7 @@
       "name": "reads only fixed metadata endpoints with bounded requests and no redirects",
       "runner": "node",
       "status": "passed",
-      "durationMs": 12.121
+      "durationMs": 12.036
     },
     {
       "id": "check:2e8dbc851d3d856dc2e3",
@@ -764,7 +773,7 @@
       "name": "ignores reordering, duplicate or empty rows, unrelated channels and private threads",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.222
+      "durationMs": 1.412
     },
     {
       "id": "check:4cc6ff1dfbe36ea4b1cc",
@@ -773,7 +782,7 @@
       "name": "one new message affects just its own digest, preserving snowflake precision",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.678
+      "durationMs": 1.888
     },
     {
       "id": "check:15c458f64d1ddec2514f",
@@ -782,7 +791,7 @@
       "name": "access loss, bad JSON and rate limits reject without returning secrets or partial state",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.551
+      "durationMs": 1.494
     },
     {
       "id": "check:8ac23a70037b8e1c346a",
@@ -791,7 +800,7 @@
       "name": "aborts a stalled metadata fetch",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.634
+      "durationMs": 0.597
     },
     {
       "id": "check:15371a53bc4087ae571d",
@@ -800,7 +809,7 @@
       "name": "Both checks only GET the intended public targets",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.311
+      "durationMs": 1.064
     },
     {
       "id": "check:96544c1dc26051b3885a",
@@ -809,7 +818,7 @@
       "name": "Two consecutive failures trigger one ping, re-armed only by a verified recovery",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.552
+      "durationMs": 0.587
     },
     {
       "id": "check:a3509a59a7f8f6ff58cc",
@@ -818,7 +827,7 @@
       "name": "Missing atlas and oversized response with title outside the probe count as confirmed failures",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.411
+      "durationMs": 0.423
     },
     {
       "id": "check:0d2d63684b474f392323",
@@ -827,7 +836,7 @@
       "name": "Two inconclusive checks at startup report uncertainty without pinging",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.163
+      "durationMs": 0.162
     },
     {
       "id": "check:2d0581eb8f49a98785fa",
@@ -836,7 +845,7 @@
       "name": "GitHub baselines are silent and new titles and authors use trusted commit links",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.616
+      "durationMs": 0.678
     },
     {
       "id": "check:4baac590609622769b01",
@@ -845,7 +854,7 @@
       "name": "Untrusted captions cannot add mentions, markup, API keys or arbitrary URLs",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.257
+      "durationMs": 0.298
     },
     {
       "id": "check:b338aea20f865f7fa446",
@@ -863,7 +872,7 @@
       "name": "Unavailable, malformed, truncated or overlarge GitHub history fails without moving the cursor",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.489
+      "durationMs": 0.542
     },
     {
       "id": "check:c39e710bba9061723f1d",
@@ -872,7 +881,7 @@
       "name": "directory feeds preserve the cursor, decode titles and never forward email or markup",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.062
+      "durationMs": 1.257
     },
     {
       "id": "check:a222c6a73fef3ca87d39",
@@ -881,7 +890,7 @@
       "name": "an optional lookup can attribute a commit only to a matching revision",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.225
+      "durationMs": 0.19
     },
     {
       "id": "check:f4fdd7985ab72d4d7f66",
@@ -890,7 +899,7 @@
       "name": "dormant preflight, activation, idle period, failed wake, retry and no replay",
       "runner": "node",
       "status": "passed",
-      "durationMs": 3.362
+      "durationMs": 3.555
     },
     {
       "id": "check:c0a0ef6957d730616f86",
@@ -899,7 +908,7 @@
       "name": "confirmed outage, recovery, destination failure and code alerts survive new invocations",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.427
+      "durationMs": 1.764
     },
     {
       "id": "check:2dfa4780c89600c988ef",
@@ -908,7 +917,7 @@
       "name": "D1 prevents overlapping runs and does not disclose job metadata without authentication",
       "runner": "node",
       "status": "passed",
-      "durationMs": 4.576
+      "durationMs": 5.5
     },
     {
       "id": "check:e9f4713e4074d383b45b",
@@ -917,7 +926,7 @@
       "name": "Office rejects spoofed wakeups and rejects stale bot health",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.195
+      "durationMs": 0.202
     },
     {
       "id": "check:ebc4b5e7399c6731e896",
@@ -926,7 +935,7 @@
       "name": "cold wake persists Discord messages once and Office never posts when the Worker owns alerts",
       "runner": "node",
       "status": "passed",
-      "durationMs": 4.454
+      "durationMs": 4.255
     },
     {
       "id": "check:acd6b10c9683e42fd829",
@@ -935,7 +944,7 @@
       "name": "home loads the project network using only same-origin modules",
       "runner": "node",
       "status": "passed",
-      "durationMs": 44.775
+      "durationMs": 44.386
     },
     {
       "id": "check:5e61c928014d800802c4",
@@ -944,7 +953,7 @@
       "name": "Office entrance serves the local model, credits, scripts and typeface with safe types",
       "runner": "node",
       "status": "passed",
-      "durationMs": 38.04
+      "durationMs": 36.82
     },
     {
       "id": "check:aa43bb08e986b78fbd2f",
@@ -953,7 +962,7 @@
       "name": "a cold start without GitHub keeps saved commits separate from live alerts",
       "runner": "node",
       "status": "passed",
-      "durationMs": 39.366
+      "durationMs": 17.196
     },
     {
       "id": "check:223563452b0d28171d74",
@@ -962,7 +971,7 @@
       "name": "guest, member, worker and admin access remain separate",
       "runner": "node",
       "status": "passed",
-      "durationMs": 92.412
+      "durationMs": 84.96
     },
     {
       "id": "check:d5d97620f77c327467c1",
@@ -971,7 +980,7 @@
       "name": "one assignment per eligible worker, cancellation and timeout",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.326
+      "durationMs": 0.284
     },
     {
       "id": "check:62f2237d99cde1b4ee3d",
@@ -980,7 +989,7 @@
       "name": "map and search include only bots, their runs and GitHub commits, with stable record IDs",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.207
+      "durationMs": 0.202
     },
     {
       "id": "check:6fc42e83c5a845bed894",
@@ -989,7 +998,7 @@
       "name": "Welcome audio plays as a full MP3 and supports mobile range requests",
       "runner": "node",
       "status": "passed",
-      "durationMs": 16.13
+      "durationMs": 17.188
     },
     {
       "id": "check:8910f73df6e440527160",
@@ -998,7 +1007,7 @@
       "name": "Journal upload grants are write only, scoped to one pairing, deduplicated and revocable",
       "runner": "node",
       "status": "passed",
-      "durationMs": 40.633
+      "durationMs": 39.094
     },
     {
       "id": "check:dfd00e2afa54872541c8",
@@ -1007,7 +1016,7 @@
       "name": "Background browser tabs share presence while worker timeouts stay strict",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.219
+      "durationMs": 0.21
     },
     {
       "id": "check:9d4e4f4e1a30d54c7b16",
@@ -1016,7 +1025,7 @@
       "name": "room access follows the owner, write permission and availability",
       "runner": "node",
       "status": "passed",
-      "durationMs": 1.188
+      "durationMs": 0.957
     },
     {
       "id": "check:2860d9991cbcd3d1b403",
@@ -1025,7 +1034,7 @@
       "name": "member jobs require a live opt-in worker and cannot migrate or wait offline",
       "runner": "node",
       "status": "passed",
-      "durationMs": 0.558
+      "durationMs": 0.461
     },
     {
       "id": "check:8f433e55601680a7fabf",
@@ -1034,7 +1043,7 @@
       "name": "code archive stores bounded redacted main patches once with contributor",
       "runner": "node",
       "status": "passed",
-      "durationMs": 10.115
+      "durationMs": 9.681
     },
     {
       "id": "check:325224f49dba9f24fe53",
@@ -1043,7 +1052,7 @@
       "name": "only members and owners can watch bot starts and stops, including short runs",
       "runner": "node",
       "status": "passed",
-      "durationMs": 72.009
+      "durationMs": 69.736
     },
     {
       "id": "check:3c4dfa9e65ff6e80759d",
@@ -1052,7 +1061,7 @@
       "name": "a subscription still works after a day and closes on revocation",
       "runner": "node",
       "status": "passed",
-      "durationMs": 22.998
+      "durationMs": 21.878
     },
     {
       "id": "check:bef519f589618d6ce570",
@@ -1061,7 +1070,7 @@
       "name": "one invite cannot exhaust the subscription pool",
       "runner": "node",
       "status": "passed",
-      "durationMs": 22.155
+      "durationMs": 22.017
     },
     {
       "id": "check:f1d54d0d641595993f14",
@@ -1070,7 +1079,7 @@
       "name": "DiscordSetupTest.test_confirm_private_reuse_and_export",
       "runner": "python",
       "status": "passed",
-      "durationMs": 1.824
+      "durationMs": 1.572
     },
     {
       "id": "check:3c9de253e68c847d5dfa",
@@ -1079,7 +1088,7 @@
       "name": "DiscordSetupTest.test_conflicting_channels_and_hooks",
       "runner": "python",
       "status": "passed",
-      "durationMs": 0.078
+      "durationMs": 0.079
     },
     {
       "id": "check:fa2a8db5c56f034bd78a",
@@ -1097,7 +1106,7 @@
       "name": "WorkerTests.test_cancellation_stops_process",
       "runner": "python",
       "status": "passed",
-      "durationMs": 0.748
+      "durationMs": 0.792
     },
     {
       "id": "check:aa924be420332119087c",
@@ -1106,7 +1115,7 @@
       "name": "WorkerTests.test_fail_closed_on_unknown_jobs_and_missing_files",
       "runner": "python",
       "status": "passed",
-      "durationMs": 0.171
+      "durationMs": 0.19
     },
     {
       "id": "check:7d7e26d75e93fec24d73",
@@ -1115,7 +1124,7 @@
       "name": "WorkerTests.test_presence_only_rejects_jobs",
       "runner": "python",
       "status": "passed",
-      "durationMs": 0.052
+      "durationMs": 0.067
     },
     {
       "id": "check:448c4ae505e78b04204f",
@@ -1124,7 +1133,7 @@
       "name": "WorkerTests.test_preset_map",
       "runner": "python",
       "status": "passed",
-      "durationMs": 1.017
+      "durationMs": 1.064
     },
     {
       "id": "check:c3b6318e47b9826df66d",
@@ -1133,7 +1142,7 @@
       "name": "WorkerTests.test_reject_insecure_or_malformed_office",
       "runner": "python",
       "status": "passed",
-      "durationMs": 0.06
+      "durationMs": 0.053
     },
     {
       "id": "check:5e46159faa466e6bf18f",
@@ -1142,7 +1151,7 @@
       "name": "WorkerTests.test_remote_fields_ignored_and_office_receives_no_raw_output",
       "runner": "python",
       "status": "passed",
-      "durationMs": 30.382
+      "durationMs": 30.144
     }
   ]
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sequence, timing } from './public/entrance.js';
 import { renderEffects } from './public/intro-sound.js';
-import { unpackSurface } from './public/cortical-surface.js';
+import { atlas, unpackSurface } from './public/cortical-surface.js';
 
 test('Office intro moves from welcome to the GEAR-XR title, lit cortex, orb and map in order', () => {
   assert.equal(sequence(0).lift, 0);
@@ -52,6 +52,17 @@ test('Stereo fractures lead into a single louder impact with headroom and a sile
   // The first crack is on the left of the model and the second on the right.
   assert.ok(peak(left, crackAt, crackAt + 0.32) > peak(right, crackAt, crackAt + 0.32));
   assert.ok(peak(right, crackAt + 0.45, crackAt + 0.7) > peak(left, crackAt + 0.45, crackAt + 0.7));
+});
+
+test('The intro uses the GEAR-XR human atlas surface, selection and light colors', () => {
+  assert.deepEqual(atlas, {
+    cortex: '#a4b6c0',
+    selected: '#85cebd',
+    emission: '#1c5349',
+    sky: '#c6eeff',
+    ground: '#30413a',
+    rim: '#67c6ce',
+  });
 });
 
 test('The intro cortex has valid faces, smooth normals, and a precentral accent on both hemispheres', () => {

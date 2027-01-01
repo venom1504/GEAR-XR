@@ -1,6 +1,24 @@
 // BigBrain surface adapted from the GEAR-XR viewer. See model-credits.txt.
 // Positions, normals, sky visibility and precentral mask are packed by build-intro-model.mjs.
 import { fissures } from './radiance.js';
+
+// GEAR-XR's human atlas material and lighting, shared with the canvas fallback.
+export const atlas = Object.freeze({
+  cortex: '#a4b6c0',
+  selected: '#85cebd',
+  emission: '#1c5349',
+  sky: '#c6eeff',
+  ground: '#30413a',
+  rim: '#67c6ce',
+});
+function rgb(hex) {
+  const channels = hex
+    .slice(1)
+    .match(/../g)
+    .map((v) => parseInt(v, 16));
+  return `(vec3(${channels.join(',')})/255.)`;
+}
+
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
@@ -49,20 +67,22 @@ void main() {
     color = vec4(mix(vec3(1.,.36,.08),vec3(.75,1.,1.),seed) * intensity,intensity);
     return;
   }
-  // Blue light over the atlas cortex, with a brighter precentral parcel.
-  vec3 base = mix(vec3(.15,.43,.82),vec3(.25,.73,.94),smoothstep(.2,.8,info.y));
-  vec3 sky = vec3(198.,238.,255.)/255.;
-  vec3 teal = vec3(.34,.67,1.);
+  // Keep the soft gray-blue surface and mint selection under the intro lights.
+  float selected = smoothstep(.2,.8,info.y);
+  vec3 base = mix(${rgb(atlas.cortex)}, ${rgb(atlas.selected)}, selected);
+  vec3 sky = ${rgb(atlas.sky)};
+  vec3 ground = ${rgb(atlas.ground)};
+  vec3 teal = ${rgb(atlas.rim)};
   vec3 N = normalize(n);
-  float key = max(dot(N,normalize(vec3(.54,.79,.36))),0.);
-  float back = max(dot(N,normalize(vec3(-.85,.38,-.48))),0.);
+  float key = max(dot(N,normalize(vec3(3.,5.,4.))),0.);
+  float back = max(dot(N,normalize(vec3(-3.,2.,-3.))),0.);
   float rim = pow(1.0-clamp(N.z,0.,1.),3.);
   float ao = smoothstep(.0,.95,info.x);
-  vec3 diffuse = base * (.30 + .64*key + .33*sky*(.5+.5*N.y));
-  vec3 lit = diffuse + teal*(back*.53+rim*.18) + .095*pow(key,8.);
-  lit *= .19 + .81 * ao;
-  lit *= .82 + .18 * smoothstep(-.7,.24,p.y);
-  lit += teal*pow(1.-abs(N.z),4.)*.33*ao;
+  vec3 diffuse = base * (.36 + .56*key + .37*mix(ground,sky,.5+.5*N.y));
+  vec3 lit = diffuse + teal*(back*.48+rim*.24) + .06*pow(key,8.);
+  lit += selected * .18 * ${rgb(atlas.emission)};
+  lit *= .32 + .68 * ao;
+  lit *= .89 + .11 * smoothstep(-.7,.24,p.y);
   // Project the fractures through the lobes. Only visible surface fragments
   // emit light, and the wavefront travels inwards from the outer edges.
   if (charge>0.) {
@@ -71,7 +91,7 @@ void main() {
     float wave = smoothstep(.356,.45,edge+.51*charge) * smoothstep(0.,.06,charge);
     vec3 f = texture(fractures,.5+uv+.0023*N.xy).rgb;
     float heat = smoothstep(.52,1.,charge);
-    vec3 lightColor = mix(vec3(.13,.64,1.),vec3(1.,.29,.045),heat);
+    vec3 lightColor = mix(teal,vec3(1.,.29,.045),heat);
     lit *= 1.-.32*charge;
     lit += wave * lightColor * (2.1*f.r + .33*heat*(1.-ao));
     lit += wave * vec3(1.,.95,.80) * (1.3*f.g+.96*f.b);
@@ -196,10 +216,16 @@ function pointSurface(canvas, mesh, cracks) {
         h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = charge > 0.91 ? '#ffad76' : '#579bff';
+      const hot = charge > 0.91;
+      let previous;
       const radius = size / 310;
       for (let i = 0; i < mesh.count; i++) {
         const j = i * 12;
+        const color = hot ? '#ffad76' : data.getUint8(j + 10) ? atlas.selected : atlas.cortex;
+        if (previous !== color) {
+          ctx.fillStyle = color;
+          previous = color;
+        }
         const x = data.getInt16(j, true) / 32767,
           y = data.getInt16(j + 2, true) / 32767,
           z = data.getInt16(j + 4, true) / 32767;
