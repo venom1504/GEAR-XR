@@ -80,7 +80,7 @@ const network = cortex($('#network'), (topic, item) => {
   showHits(item ? [item] : topic.items, topic.title);
   openPanel();
 });
-const entrance = officeEntrance($('#entrance'), $('#network .mapLayer canvas'));
+const entrance = officeEntrance($('#entrance'), network);
 $('#network').addEventListener('scrub', () => {
   if (view === 'brain') closePanel();
   if (inventoryTopic(view)) render();

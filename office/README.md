@@ -1,6 +1,8 @@
 # GEAR-XR Second Brain
 
-Open [the project network](https://gear-xr-office.onrender.com/) to explore the mouse atlas project. Both `/` and `/#brain` open the same full-window network. Drag to rotate and scroll or pinch to zoom. The lower-right controls pause the animation, toggle labels and reset the view.
+Open [Second Brain](https://gear-xr-office.onrender.com/) and choose **How to use** for a walkthrough or **About & credits** for the project's purpose, sharing details and credits. Choose **Let’s go** to see the GEAR-XR brain fracture and the visible project records spiral into the orb. The intro builds its web from existing records and connections. Replaying it creates no events. Sound starts with the cracks and ends after one impact. You can mute, pause or skip the intro.
+
+The [direct map link](https://gear-xr-office.onrender.com/#brain) skips the intro. Drag to rotate and scroll or pinch to zoom. The lower-right controls pause the animation, toggle labels and reset the view. Select the GEAR-XR logo to return home.
 
 Hover a strand for its source and relationship. Click it or tap it to follow the connected records. **Search** also opens records by keyboard. Use the slider to stop at a point in project history and **Latest** to return. The map stays still between events. New activity briefly lights its links. Running Office checks keep moving while active. New AI connections use the visible paths for the welcome effect.
 

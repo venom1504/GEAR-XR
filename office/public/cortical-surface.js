@@ -29,7 +29,7 @@ uniform float burst, pixel;
 uniform bool sparks;
 out vec3 n, p;
 out vec2 info;
-out float seed;
+out float seed, travel;
 vec3 rotate(vec3 q) {
   vec2 xz = mat2(rotation.x,-rotation.y,rotation.y,rotation.x)*q.xz;
   vec2 yz = mat2(rotation.z,rotation.w,-rotation.w,rotation.z)*vec2(q.y,xz.y);
@@ -40,11 +40,13 @@ void main() {
   p = rotate(position);
   info = region;
   seed = fract(sin(float(gl_VertexID)*0.32)*1423.514);
+  travel = 0.;
   vec3 v = p;
   if (sparks) {
     // Each particle starts on a real vertex, then flies away from the ignition.
     float speed = 0.32 + seed * seed * 4.7;
-    v += normalize(p + 0.0001) * burst * speed;
+    travel = burst * speed;
+    v += normalize(p + 0.0001) * travel;
     gl_PointSize = pixel * (1.0 + 3.0 * pow(seed, 6.0));
   }
   float w = max(.18,1.-v.z*.12);
@@ -55,7 +57,7 @@ const fragment = `#version 300 es
 precision highp float;
 in vec3 n, p;
 in vec2 info;
-in float seed;
+in float seed, travel;
 uniform bool sparks;
 uniform float charge, burst;
 uniform sampler2D fractures;
@@ -64,6 +66,8 @@ void main() {
   if (sparks) {
     float light = max(0.,1.0-length(gl_PointCoord-.5)*2.0);
     float intensity = light * (0.25+seed) * (1.0-smoothstep(.05,1.,burst));
+    // Let sparks brighten as they separate, keeping the surface visible at impact.
+    intensity *= smoothstep(.018,.24,travel);
     vec3 embers = mix(vec3(.04,.41,1.), vec3(1.,.36,.08), smoothstep(.05,.45,burst));
     color = vec4(mix(embers,vec3(.75,1.,1.),seed) * intensity,intensity);
     return;
@@ -84,27 +88,22 @@ void main() {
   lit += selected * .18 * ${rgb(atlas.emission)};
   lit *= .32 + .68 * ao;
   lit *= .89 + .11 * smoothstep(-.7,.24,p.y);
-  // Project the fractures through the lobes. Only visible surface fragments
-  // emit light, and the wavefront travels inwards from the outer edges.
+  // The fracture texture adds local light without tinting or dimming the cortex.
+  vec3 fracture = vec3(0.);
   if (charge>0.) {
     vec2 uv = vec2(.45,-.45)*p.xy/(1.-.12*p.z);
     float edge = abs(uv.x) + abs(uv.y)*.24 + .017*N.y;
     float wave = smoothstep(.356,.45,edge+.51*charge) * smoothstep(0.,.06,charge);
     vec3 f = texture(fractures,.5+uv+.0023*N.xy).rgb;
-    // The material stays in atlas colors until the electrical discharge.
-    // Light starts on the silhouette, then reaches the deep folds.
-    float live = smoothstep(0.,.38,charge);
     float collapse = smoothstep(.94,1.,charge);
     vec3 blue = vec3(.045,.44,1.);
-    vec3 cold = lit * vec3(.14,.48,.92) + blue*(.23*rim+.055*ao);
-    lit = mix(lit,cold,live) * (1.-.6*collapse);
     float arc = .5+.5*cos(24.*length(uv)-charge*16.);
-    float glow = (1.85+.8*arc)*f.r + .26*charge*(1.-ao);
-    lit += wave * (1.-.36*collapse) *
+    float glow = (1.85+.8*arc)*f.r * smoothstep(.025,.12,f.r);
+    fracture = wave * (1.-.36*collapse) *
       (blue*glow + vec3(.88,.97,1.)*(1.4*f.g+f.b));
   }
   float fade = 1.-smoothstep(0.,.19,burst);
-  color = vec4(lit,fade);
+  color = vec4(lit + fracture,fade);
 }`;
 
 export function unpackSurface(bytes) {
@@ -121,12 +120,12 @@ export function unpackSurface(bytes) {
 
 export function corticalSurface(canvas, bytes) {
   const mesh = unpackSurface(bytes);
-  const cracks = fissures();
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     premultipliedAlpha: false,
     antialias: true,
   });
+  const cracks = fissures(Boolean(gl));
   if (!gl) return pointSurface(canvas, mesh, cracks);
   const program = gl.createProgram();
   for (const [type, source] of [
@@ -207,9 +206,9 @@ export function corticalSurface(canvas, bytes) {
 }
 
 // Same geometry on browsers without WebGL, shaded as a point cloud.
-function pointSurface(canvas, mesh, cracks) {
+export function pointSurface(canvas, mesh, cracks) {
   const ctx = canvas.getContext('2d');
-  const mask = document.createElement('canvas');
+  const mask = canvas.ownerDocument.createElement('canvas');
   mask.width = mask.height = cracks.width;
   const layer = mask.getContext('2d');
   const data = new DataView(mesh.vertices.buffer, mesh.vertices.byteOffset);
@@ -223,12 +222,11 @@ function pointSurface(canvas, mesh, cracks) {
         h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
-      const charged = charge > 0.16;
       let previous;
       const radius = size / 310;
       for (let i = 0; i < mesh.count; i++) {
         const j = i * 12;
-        const color = charged ? '#357dff' : data.getUint8(j + 10) ? atlas.selected : atlas.cortex;
+        const color = data.getUint8(j + 10) ? atlas.selected : atlas.cortex;
         if (previous !== color) {
           ctx.fillStyle = color;
           previous = color;

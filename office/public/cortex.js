@@ -120,6 +120,27 @@ export function signalFrame(elapsed, viaAI, running) {
   };
 }
 
+// Only projected geometry goes to the intro. It can assemble the current view
+// without replaying any activity, mutating the graph or copying journal text.
+export function formationGeometry(graph) {
+  const nodes = new Map();
+  for (const n of graph.nodes.values()) {
+    if (n.core) continue;
+    nodes.set(n, {
+      x: n.xp, y: n.yp, depth: n.depth ?? 0,
+      record: !!n.item,
+      seed: fraction(n.id),
+      color: groups[n.topic || n.id][3],
+    });
+  }
+  return {
+    dots: [...nodes.values()],
+    links: graph.links.map(e => ({
+      from: nodes.get(e.a), to: nodes.get(e.b), points: e.points, trunk: !!e.trunk,
+    })),
+  };
+}
+
 const coreRadius = 28;
 // Paint once at the map's maximum pixel density. The filaments stay still
 // when the network moves, so only real signal arrivals change the light.
@@ -840,6 +861,9 @@ export function cortex(root, select) {
     };
   new ResizeObserver(layout).observe(layer);
   return {
+    introLayout() {
+      return { canvas, radius: orbRadius, ...formationGeometry(graph) };
+    },
     recordTopic,
     load(data, role, serverTime = Date.now()) {
       if (audience !== role || !data.length) {

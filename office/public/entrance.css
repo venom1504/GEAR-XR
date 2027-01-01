@@ -183,61 +183,30 @@
 
 .homeInfo {
   position: absolute;
-  inset-inline: var(--gap);
+  left: max(var(--gap), env(safe-area-inset-left));
+  right: max(var(--gap), env(safe-area-inset-right));
   bottom: max(8px, calc(var(--gap) - 10px), env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font:
-    500 clamp(12px, 1vw, 15px) / 1.5 Manrope,
-    sans-serif;
-  color: #a8a3a1;
 }
-.homeInfo strong,
-.guideCredit strong {
-  font-weight: 660;
-  white-space: nowrap;
-  color: #f5e6df;
-}
-#entrance #aboutOffice {
+#entrance .homeInfo button {
   position: static;
-  padding: 0 2px 0 10px;
-  gap: 7px;
-  font: inherit;
+  padding: 0;
+  gap: 8px;
+  font:
+    540 clamp(13px, 1vw, 15px) / 1.5 Manrope,
+    sans-serif;
   color: #d5cfcc;
 }
-#aboutOffice svg {
-  color: #ffb08e;
-}
-#entrance #aboutOffice:hover {
+.homeInfo svg,
+#entrance .homeInfo button:hover {
   color: #ffb08e;
 }
 #entrance[data-playing] .homeWelcome,
-#entrance[data-playing] .homeInfo,
-#entrance:not([data-playing]) #introCaption {
+#entrance[data-playing] .homeInfo {
   display: none;
-}
-#introCaption {
-  position: absolute;
-  pointer-events: none;
-  inset-inline: 12px;
-  bottom: max(8%, calc(var(--gap) + 12px), env(safe-area-inset-bottom));
-  color: #f9f8f7;
-  font:
-    580 clamp(16px, 1.45vw, 24px) / 1.4 Manrope,
-    sans-serif;
-  letter-spacing: 0.012em;
-  text-align: center;
-  text-shadow:
-    0 1px 4px #000,
-    0 0 12px #000,
-    0 0 24px #000;
-}
-@media (max-width: 620px) {
-  #introCaption {
-    bottom: calc(max(env(safe-area-inset-bottom), var(--gap)) + 57px);
-  }
 }
 @media (max-height: 330px) {
   #entrance:not([data-playing]) {
@@ -247,18 +216,17 @@
   #entrance #startOffice {
     margin-top: -10px;
   }
-  #introCaption {
-    font-size: 14px;
-    bottom: 14px;
-    left: 118px;
-  }
 }
+
 #officeGuide {
+  --gutter: clamp(19px, 5vw, 34px);
+  --accent: #ffb08e;
   color: #f6f4f3;
   background: #0e0d0d;
   font-family: Manrope, sans-serif;
-  width: min(525px, 94vw);
-  max-height: 93dvh;
+  width: min(584px, 94vw);
+  max-height: min(93dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
   padding: 0;
   border-radius: 12px;
   border: 1px solid #ffffff30;
@@ -271,15 +239,16 @@
 #officeGuide form {
   position: sticky;
   top: 0;
-  height: 0;
   z-index: 1;
+  background: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 10px 0 var(--gutter);
 }
 #closeGuide {
-  position: absolute;
-  top: 10px;
-  right: 10px;
   border: none;
-  background: #0e0d0d;
+  background: transparent;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -290,20 +259,24 @@
 #closeGuide:hover {
   background: #292525;
 }
-#closeGuide:focus-visible {
-  outline: 2px solid #ffb08e;
+#officeGuide :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+#officeGuide [role='tabpanel']:focus-visible {
+  outline-offset: 6px;
 }
 .guideBody {
-  padding: clamp(20px, 5vw, 36px);
+  padding: 0 var(--gutter) var(--gutter);
 }
 .guideBrand {
   font-size: 12px;
   font-weight: 740;
   letter-spacing: 0.18em;
-  color: #ffb08e;
+  color: var(--accent);
 }
 #officeGuide h2 {
-  margin: 10px 0 12px;
+  margin: 0 0 10px;
   font-size: clamp(30px, 6vw, 42px);
   font-weight: 690;
   letter-spacing: -0.045em;
@@ -316,37 +289,88 @@
 }
 #officeGuide #guidePurpose {
   font-size: 15px;
+  color: #d9d4d2;
+}
+#officeGuide [role='tablist'] {
+  display: flex;
+  gap: clamp(16px, 5vw, 28px);
+  border-bottom: 1px solid var(--line);
+  margin: 15px 0 21px;
+}
+#officeGuide [role='tab'] {
+  min-height: 44px;
+  padding: 0 0 2px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 620;
+  color: #b4aeab;
+}
+#officeGuide [role='tab']:hover {
+  color: #fff;
+}
+#officeGuide [role='tab'][aria-selected='true'] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+#officeGuide [role='tab'],
+#officeGuide [role='tabpanel'] {
+  scroll-margin-top: 64px;
 }
 #officeGuide h3 {
-  margin-top: 24px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 670;
+  margin: 0 0 3px;
+}
+#aboutPanel p + h3 {
+  margin-top: 18px;
 }
 #officeGuide ol {
-  padding: 0;
-  margin: 16px 0 24px;
+  padding-left: 1.6em;
+  margin: 0;
+  list-style: decimal-leading-zero;
   display: grid;
   gap: 16px;
 }
 #officeGuide li {
-  display: grid;
-  grid-template-columns: 22px 1fr;
-  gap: 12px;
+  padding-left: 0.65em;
 }
-#officeGuide li svg {
-  color: #ffb08e;
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
+#officeGuide li::marker {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 630;
+  font-variant-numeric: tabular-nums;
 }
-#officeGuide p strong {
-  color: #faf7f5;
-  font-weight: 690;
+#officeGuide strong {
+  color: #f6ebe5;
+  font-weight: 660;
+}
+#officeGuide kbd {
+  padding: 0 5px;
+  border: 1px solid #ffffff38;
+  border-radius: 4px;
+  color: #f6ebe5;
 }
 .guideCredit {
   border-top: 1px solid var(--line);
-  padding-top: 19px;
-  font-size: 13px;
+  margin-top: 22px;
+  padding-top: 18px;
+  font-size: 14px;
   line-height: 1.6;
-  color: #aca8a7;
+  color: #c5c3c2;
+}
+.guideCredit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.guideCredit svg {
+  width: 14px;
+  height: 14px;
 }

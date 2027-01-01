@@ -12,18 +12,21 @@ export function renderEffects({ duration, crackAt, impactAt }) {
   let seed = 903;
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 
-  // Band-limited air, grit and rolling bass. The high and low cutoffs are in Hz.
+  // Two low-pass stages keep the bass tail clear of high-frequency hiss.
+  // The high and low cutoffs are in Hz.
   function noise(at, attack, decay, low, high, gain, pan = 0) {
     const a = 1 - Math.exp((-tau * high) / rate);
     const b = 1 - Math.exp((-tau * low) / rate);
     const level = gain * Math.sqrt((2 - a) / a);
     const offset = Math.round(at * rate);
     const end = Math.min(length - offset, (attack + decay * 6) * rate);
-    let fast = 0,
+    let input = 0,
+      fast = 0,
       slow = 0;
     for (let i = 0; i < end; i++) {
       const time = i / rate;
-      fast += a * (2 * random() - 1 - fast);
+      input += a * (2 * random() - 1 - input);
+      fast += a * (input - fast);
       slow += b * (fast - slow);
       const envelope = time < attack ? ease(time, 0, attack) : Math.exp((attack - time) / decay);
       const sample = (fast - slow) * level * envelope;
@@ -47,65 +50,70 @@ export function renderEffects({ duration, crackAt, impactAt }) {
     }
   }
 
-  // Two soft currents cross with the title trails.
-  noise(0.08, 0.89, 0.29, 180, 1280, 0.082, -0.56);
-  noise(0.35, 0.86, 0.43, 160, 970, 0.083, 0.56);
-  noise(0.22, 0.96, 0.56, 36, 141, 0.117);
-  noise(0.94, 0.19, 0.24, 1200, 3600, 0.028);
-  noise(1.55, 0.77, 0.6, 42, 116, 0.078);
-
+  // Start with the dry snap of a thick sheet under tension. Fine splinters
+  // arrive in uneven clusters, each with a pair of brief glass resonances.
   function split(at, pan, power) {
-    // A hard snap, a short hollow knock and smaller branching fractures.
-    noise(at, 0.0005, 0.007, 920, 9900, 0.33 * power, pan);
-    noise(at, 0.002, 0.039, 210, 2400, 0.13 * power, pan);
-    hit(at, 188 + random() * 112, 840, 0.006, 0.028, 0.19 * power, pan);
-    for (let i = 0; i < 28; i++) {
+    const grain = 0.62 + random() * 0.72;
+    noise(at, 0.0004, 0.009 * grain, 620, 7200, 0.23 * power, pan);
+    noise(at, 0.001, 0.049 * grain, 170, 1560, 0.15 * power, pan);
+    hit(at, 198 + 134 * random(), 405, 0.004, 0.025, 0.075 * power, pan);
+    // The stress travels across the surface after the initial snap.
+    noise(at + 0.009, 0.023, 0.074, 290, 2900, 0.042 * power, pan * 0.65);
+    hit(at + 0.003, 385 * grain, 56, 0.052, 0.07, 0.031 * power, pan);
+    const spread = 0.31 + 0.26 * random();
+    const count = 18 + Math.floor(15 * random());
+    for (let i = 0; i < count; i++) {
       const size = random();
-      const t = at + 0.004 + 0.448 * size * size;
-      const strength = power * (1 - 0.64 * size) * (0.34 + random() * 0.64);
-      const side = pan * 0.75 + 0.35 * (random() - 0.5);
-      noise(t, 0.00035, 0.002 + random() * 0.007, 1100, 10600, 0.27 * strength, side);
-      hit(t, 770 + random() * 2440, 440, 0.002, 0.007 + random() * 0.024, 0.097 * strength, side);
+      const t = at + 0.003 + spread * size * size;
+      const side = pan * (1 - 0.55 * size) + 0.3 * (random() - 0.5);
+      const level = power * (1 - 0.64 * size) * (0.25 + 0.68 * random());
+      const resonance = 840 + 2210 * random();
+      noise(t, 0.00025, 0.001 + 0.005 * random(), 710, 10800, 0.18 * level, side);
+      hit(t, resonance, 220, 0.001, 0.009 + 0.017 * random(), 0.025 * level, side);
+      hit(t, resonance * 1.71, 0, 0.001, 0.006, 0.014 * level, side);
     }
   }
-  split(crackAt + 0.11, -0.54, 0.89);
-  split(crackAt + 0.48, 0.54, 0.61);
+  split(crackAt + 0.08, -0.54, 0.84);
+  split(crackAt + 0.48, 0.54, 0.76);
   for (const [x, , threshold] of vents) {
     // Inverse of the smoothstep used to spread the glowing cracks.
     const u = 0.5 - Math.sin(Math.asin(1 - 2 * threshold) / 3);
     const at = crackAt + u * (impactAt - crackAt);
-    split(at, x * 1.7, 0.37 + random() * 0.61);
-    noise(at, 0.075, 0.16, 72, 420, 0.09, x * 1.7);
+    split(at, x * 1.7, 0.18 + random() * 0.39 + 0.42 * threshold);
   }
-  noise(crackAt, 2.39, 0.28, 32, 103, 0.155);
-  noise(impactAt - 1.1, 0.77, 0.085, 270, 2140, 0.13);
-  noise(impactAt - 0.76, 0.57, 0.045, 48, 185, 0.24);
 
-  // Impact and reflections. The lowest frequencies stay in the center.
-  hit(impactAt, 39, 96, 0.068, 0.44, 0.82);
-  hit(impactAt + 0.008, 73, 132, 0.041, 0.26, 0.38);
-  hit(impactAt + 0.035, 105, 84, 0.073, 0.19, 0.19);
-  noise(impactAt, 0.002, 0.045, 230, 5100, 0.34);
-  noise(impactAt + 0.006, 0.012, 0.27, 65, 650, 0.44);
-  noise(impactAt, 0.07, 0.79, 27, 87, 0.63);
+  // One impact. The pressure wave and its upper partials share the same
+  // downward pitch sweep so the hit carries on small speakers, too.
+  hit(impactAt, 43, 57, 0.055, 0.41, 0.75);
+  hit(impactAt, 86, 114, 0.055, 0.26, 0.3);
+  hit(impactAt, 129, 171, 0.055, 0.17, 0.16);
+  noise(impactAt, 0.002, 0.036, 170, 2400, 0.35);
+  noise(impactAt, 0.008, 0.21, 64, 460, 0.51);
+  noise(impactAt, 0.041, 0.51, 27, 95, 0.52);
   for (const side of [-1, 1]) {
-    noise(impactAt + 0.06 + 0.027 * side, 0.052, 0.46, 65, 430, 0.24, side * 0.65);
-    noise(impactAt + 0.23, 0.21, 0.64, 380, 2800, 0.058, side * 0.8);
-    noise(impactAt + 0.4, 0.36, 0.76, 34, 170, 0.116, side * 0.56);
+    noise(impactAt + 0.033 + 0.014 * side, 0.044, 0.38, 62, 355, 0.29, side * 0.68);
+    noise(impactAt + 0.11, 0.14, 0.44, 230, 1650, 0.054, side * 0.76);
   }
-  // Short cross-channel reflections soften the dry transients. Leave
-  // headroom for playback and fade to silence before the Office opens.
-  const early = Math.round(0.073 * rate),
-    late = Math.round(0.117 * rate);
-  for (let i = late; i < length; i++) {
-    left[i] += 0.22 * right[i - early] + 0.15 * left[i - late];
-    right[i] += 0.19 * left[i - late] + 0.16 * right[i - early];
+
+  // Short cross-channel reflections, a breath of silence before the boom,
+  // then a fixed fade regardless of how long the map takes to form.
+  const early = Math.round(0.023 * rate),
+    late = Math.round(0.041 * rate);
+  const tail = Math.min(duration - 0.25, impactAt + 1.85);
+  for (let i = Math.max(late, Math.round(crackAt * rate)); i < tail * rate; i++) {
+    const time = i / rate;
+    const leftEcho = 0.16 * right[i - early] + 0.12 * left[i - late];
+    const rightEcho = 0.15 * left[i - late] + 0.12 * right[i - early];
+    const fade =
+      time < impactAt
+        ? ease(time, impactAt - 0.38, impactAt - 0.13)
+        : ease(time, tail - 0.74, tail);
+    const gain = 0.64 * (1 - fade);
+    left[i] = gain * Math.tanh(left[i] + leftEcho);
+    right[i] = gain * Math.tanh(right[i] + rightEcho);
   }
-  for (let i = 0; i < length; i++) {
-    const gain = 0.58 * (1 - ease(i / rate, duration - 1.4, duration - 0.25));
-    left[i] = gain * Math.tanh(left[i]);
-    right[i] = gain * Math.tanh(right[i]);
-  }
+  left.fill(0, Math.ceil(tail * rate));
+  right.fill(0, Math.ceil(tail * rate));
   return { left, right, rate };
 }
 
@@ -113,7 +121,6 @@ export function renderEffects({ duration, crackAt, impactAt }) {
 // browser audio or persistent preferences are unavailable.
 export function introSound(button, timing, signal) {
   let ctx, source, gain, buffer, origin;
-  let voice, speech;
   let enabled = true;
   try {
     enabled = localStorage.getItem('gear.intro.sound') !== 'off';
@@ -127,26 +134,6 @@ export function introSound(button, timing, signal) {
     if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
     ctx = null;
     source = null;
-    speech = null;
-  }
-  // The dialogue file includes the silence around the explosion. Both
-  // sources seek to the same time on resume, even if the model loaded late.
-  async function loadVoice(context) {
-    try {
-      const response = await fetch('/intro-voice.mp3', { signal });
-      if (!response.ok) return;
-      const track = await context.decodeAudioData(await response.arrayBuffer());
-      if (context === ctx && !signal.aborted) voice = track;
-    } catch {
-      // Captions and local effects still work offline and without MP3 support.
-    }
-  }
-  function playTrack(track, now, offset) {
-    const node = ctx.createBufferSource();
-    node.buffer = track;
-    node.connect(gain);
-    node.start(now, offset);
-    return node;
   }
   function open() {
     if (ctx) return;
@@ -156,7 +143,6 @@ export function introSound(button, timing, signal) {
       ctx.resume().catch(disable);
       gain = ctx.createGain();
       gain.connect(ctx.destination);
-      loadVoice(ctx);
       const audio = renderEffects(timing);
       buffer = ctx.createBuffer(2, audio.left.length, audio.rate);
       buffer.copyToChannel(audio.left, 0);
@@ -171,8 +157,6 @@ export function introSound(button, timing, signal) {
     gain.gain.cancelScheduledValues(now);
     gain.gain.setTargetAtTime(0, now, 0.003);
     source.stop(now + 0.018);
-    speech?.stop(now + 0.018);
-    speech = null;
     source = null;
   }
   button.hidden = !(window.AudioContext || window.webkitAudioContext);
@@ -208,16 +192,14 @@ export function introSound(button, timing, signal) {
       try {
         if (!source || Math.abs(now - origin - t) >= 0.085) {
           source?.stop();
-          speech?.stop();
-          speech = null;
           gain.gain.cancelScheduledValues(now);
           gain.gain.setValueAtTime(0, now);
           gain.gain.linearRampToValueAtTime(1, now + 0.008);
-          source = playTrack(buffer, now, t);
+          source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(gain);
+          source.start(now, t);
           origin = now - t;
-        }
-        if (voice && !speech && now - origin < voice.duration) {
-          speech = playTrack(voice, now, now - origin);
         }
       } catch {
         disable();

@@ -2,15 +2,11 @@ import { paintOrb } from './cortex.js';
 import { corticalSurface } from './cortical-surface.js';
 import { sky, sweep, ignition, beams, ease } from './radiance.js';
 import { introSound } from './intro-sound.js';
+import { prepareFormation, assemble } from './formation.js';
 
 const mix = (a, b, u) => a + (b - a) * u;
-export const timing = Object.freeze({ duration: 11.8, crackAt: 3.55, impactAt: 6.85 });
-// Cue times match the dialogue track, including its silent gap for the blast.
-const dialogue = [
-  [1.99, 3.95, 'You built me to remember.'],
-  [8.08, 10.59, 'I’ll take it from here.'],
-];
-const { duration, crackAt, impactAt } = timing;
+export const timing = Object.freeze({ duration: 15.8, crackAt: 3.55, impactAt: 6.85, gatherAt: 9.25 });
+const { duration, crackAt, impactAt, gatherAt } = timing;
 const revealAt = 1.25;
 const motion = () => matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -22,21 +18,38 @@ export function sequence(t) {
     lift: ease(t, 0.31, 2.12),
     reveal: ease(t, revealAt, 2.86),
     charge: ease(t, crackAt, impactAt),
-    burst: ease(t, impactAt, 8.57),
-    subtitle: ease(t, 7.38, 8.53),
-    handoff: ease(t, 9.48, 11.52),
-    opacity: 1 - ease(t, 10.75, duration),
+    burst: ease(t, impactAt, 8.28),
+    title: 1 - ease(t, 6.46, 7.32) + ease(t, 12.5, 13.48) - ease(t, 14.45, 15.34),
+    subtitle: ease(t, 12.7, 13.62),
+    handoff: ease(t, 12.15, 14.85),
+    live: ease(t, 14.14, 14.96),
+    opacity: 1 - ease(t, 14.95, duration),
   };
 }
 
-export function officeEntrance(dialog, map) {
+export function officeEntrance(dialog, network) {
   const find = (selector) => dialog.querySelector(selector);
-  const about = find('#aboutOffice');
   const guide = document.getElementById('officeGuide');
-  const caption = find('#introCaption');
-  about.addEventListener('click', () => {
-    guide.showModal();
+  const tabs = [...guide.querySelectorAll('[role="tab"]')];
+  function selectTab(tab) {
+    for (const button of tabs) {
+      button.setAttribute('aria-selected', String(button === tab));
+      button.tabIndex = button === tab ? 0 : -1;
+      document.getElementById(button.getAttribute('aria-controls')).hidden = button !== tab;
+    }
+    if (!guide.open) guide.showModal();
+    tab.focus({ preventScroll: true });
     guide.scrollTop = 0;
+  }
+  find('#howOffice').onclick = () => selectTab(tabs[0]);
+  find('#aboutOffice').onclick = () => selectTab(tabs[1]);
+  for (const tab of tabs) tab.onclick = () => selectTab(tab);
+  guide.querySelector('[role="tablist"]').addEventListener('keydown', (event) => {
+    const i = tabs.indexOf(event.target);
+    const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[(next + tabs.length) % tabs.length]);
   });
   const stage = find('.introStage'),
     title = find('.introTitle'),
@@ -65,7 +78,6 @@ export function officeEntrance(dialog, map) {
       cancelAnimationFrame(frame);
       model?.dispose();
       if (guide.open) guide.close();
-      caption.textContent = '';
       dialog.close();
       stage.replaceChildren();
       if (!location.hash) document.getElementById('browse')?.focus({ preventScroll: true });
@@ -145,15 +157,11 @@ export function officeEntrance(dialog, map) {
     }
 
     function letterform(s) {
-      const cue = dialogue.find(([start, end]) => t >= start && t <= end);
-      const line = cue ? cue[2] : '';
-      if (caption.textContent !== line) caption.textContent = line;
-      caption.style.opacity = cue
-        ? ease(t, cue[0], cue[0] + 0.15) * (1 - ease(t, cue[1] - 0.2, cue[1]))
-        : 0;
       const portrait = width <= height;
-      title.style.opacity = 1 - ease(t, 9.5, 10.65);
-      title.style.top = mix(homeY, height * (portrait ? 0.21 : 0.155), s.lift) + 'px';
+      title.style.opacity = s.title;
+      const finalTitle = t >= gatherAt;
+      const baseline = finalTitle ? (portrait ? 0.14 : 0.11) : (portrait ? 0.21 : 0.155);
+      title.style.top = mix(homeY, height * baseline, s.lift) + 'px';
       const scale = 1 - (portrait ? 0.19 : 0.49) * s.lift;
       title.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
       title.style.letterSpacing = mix(-0.022, 0.057, s.lift) + 'em';
@@ -161,51 +169,50 @@ export function officeEntrance(dialog, map) {
         '0 0 .32em rgba(102,182,255,' + 0.48 * Math.sin(Math.PI * s.sweep) + ')';
       subtitle.style.opacity = s.subtitle;
       subtitle.style.transform = 'translateY(' + (1 - s.subtitle) * 0.65 + 'em)';
+      // Give the final title clear space while the web grows behind it.
+      if (finalTitle && s.title) {
+        const shade = fx.createLinearGradient(0, 0, 0, height * 0.36);
+        shade.addColorStop(0, '#000');
+        shade.addColorStop(0.5, '#000e');
+        shade.addColorStop(1, '#0000');
+        fx.save();
+        fx.globalAlpha = s.title;
+        fx.fillStyle = shade;
+        fx.fillRect(0, 0, width, height * 0.36);
+        fx.restore();
+      }
     }
 
     function emerge(s, x, y) {
-      if (map?.width && !target) target = map.getBoundingClientRect();
-      const r = target;
-      if (r?.width) {
-        x = mix(x, r.left + r.width / 2, s.handoff);
-        y = mix(y, r.top + r.height / 2, s.handoff);
-        const scale = 0.68 + 0.22 * s.burst + 0.1 * s.handoff;
-        // Use the actual map pixels, including the textured orb. The intro
-        // creates no events, records or links. The HTML labels fade in last.
-        fx.save();
-        fx.translate(x, y);
-        fx.scale(scale, scale);
-        fx.drawImage(map, -r.width / 2, -r.height / 2, r.width, r.height);
-        fx.globalCompositeOperation = 'destination-in';
-        const stretch = mix(Math.min(1.65, Math.max(1, width / height)), 1, s.handoff);
-        fx.scale(stretch, 1);
-        const extent = mix(
-          Math.min(width * 0.78, height * 0.42),
-          Math.hypot(r.width, r.height),
-          s.handoff,
-        );
-        const radius = Math.max(1, extent * (0.18 + 0.82 * s.burst));
-        const mask = fx.createRadialGradient(0, 0, 0, 0, 0, radius);
-        mask.addColorStop(0.36, '#fff');
-        mask.addColorStop(1, '#fff0');
-        fx.fillStyle = mask;
-        fx.fillRect(-radius, -radius, radius * 2, radius * 2);
-        fx.restore();
+      const age = t - gatherAt;
+      // Hold on a lone orb for a beat. Snapshot only what is already on the
+      // map and retry an empty view if the first records arrive late.
+      if (age >= 0 && !target?.dots.length) target = prepareFormation(network.introLayout());
+      const rect = target?.bounds;
+      const size = Math.min(width, height);
+      const hero = Math.min(84, size * 0.114);
+      const radius = mix(hero * (1.37 - 0.37 * s.burst), target?.radius ?? 28, s.handoff);
+      y = mix(y, height / 2, s.burst);
+      if (rect?.width) {
+        x = mix(x, rect.left + rect.width / 2, s.handoff);
+        y = mix(y, rect.top + rect.height / 2, s.handoff);
       }
-      if (s.handoff < 1) {
-        fx.save();
-        fx.globalCompositeOperation = 'lighter';
-        // Fade our large foreground orb into the actual live one.
-        paintOrb(
-          fx,
-          x,
-          y,
-          28 + (1 - s.handoff) * (11 + 19 * (1 - s.burst)),
-          1 - s.burst,
-          1 - s.handoff,
-        );
-        fx.restore();
+      fx.save();
+      fx.translate(x, y);
+      fx.globalCompositeOperation = 'lighter';
+      if (target?.dots.length && s.live < 1) {
+        assemble(fx, target, age, size, radius, s.handoff, 1 - s.live);
       }
+      if (s.live && rect?.width) {
+        // Match the canvas at native scale before revealing the interactive labels.
+        fx.globalAlpha = s.live;
+        fx.drawImage(target.canvas, -rect.width / 2, -rect.height / 2, rect.width, rect.height);
+      }
+      if (s.live < 1) {
+        const feeding = target?.dots.length ? ease(age, 1, 2) * (1 - ease(age, 3.7, 4.6)) : 0;
+        paintOrb(fx, 0, 0, radius, 1 - s.burst + 0.42 * feeding, 1 - s.live);
+      }
+      fx.restore();
     }
 
     function draw() {
@@ -241,7 +248,7 @@ export function officeEntrance(dialog, map) {
       );
       if (s.burst > 0) emerge(s, x, y);
       if (model && s.charge && s.burst < 0.55) beams(fx, x, y, diameter, s.charge, s.burst);
-      if (impactAge > -0.68 && impactAge < 2.62) ignition(fx, x, y, diameter, impactAge, s.burst);
+      if (impactAge > -0.68 && impactAge < 1.55) ignition(fx, x, y, diameter, impactAge, s.burst);
       if (t < 2.78) sweep(fx, w, h, s.sweep, t);
       letterform(s);
     }

@@ -79,12 +79,14 @@ export const vents = [
   [0.08, 0.058, 0.84, 1.24],
 ];
 
-export function fissures() {
+export function fissures(packed = true) {
   const sheet = document.createElement('canvas');
   const side = (sheet.width = sheet.height = 1024);
   const c = sheet.getContext('2d');
-  c.fillStyle = 'black';
-  c.fillRect(0, 0, side, side);
+  if (packed) {
+    c.fillStyle = 'black';
+    c.fillRect(0, 0, side, side);
+  }
   const [a, b, d, e, f, g, h, j] = vents;
   const root = [0, 0],
     l = [-0.208, -0.066],
@@ -137,13 +139,13 @@ export function fissures() {
       }
     }
   }
-  // Red stores the local glow. Green and blue preserve thin incandescent edges.
+  // The shader reads glow from red. The 2D fallback needs the actual light color.
   c.globalCompositeOperation = 'lighter';
   for (const [line, weight, color] of [
     [twigs, 1.2, '#353941'],
     [trunks, 3.1, '#646f75'],
   ]) {
-    c.shadowColor = '#ff0000';
+    c.shadowColor = packed ? '#ff0000' : '#1789ff';
     c.shadowBlur = 18;
     c.strokeStyle = color;
     c.lineWidth = weight;
@@ -300,7 +302,7 @@ export function sweep(c, w, h, u, t) {
 export function ignition(c, x, y, size, age, burst) {
   const charge = ease(age, -0.68, 0.06),
     wave = 1 - Math.exp(-Math.max(0, age) * 1.83),
-    decay = 1 - ease(age, 0.22, 2.62);
+    decay = 1 - ease(age, 0.22, 1.48);
   c.save();
   c.globalCompositeOperation = 'lighter';
   c.translate(x, y);

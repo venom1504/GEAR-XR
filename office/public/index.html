@@ -22,16 +22,20 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
       </button>
       <div class="homeInfo">
-        <span>Second Brain by <strong>Ritvik Srivastava</strong></span>
+        <button id="howOffice" aria-haspopup="dialog" aria-controls="officeGuide">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+          </svg>
+          How to use
+        </button>
         <button id="aboutOffice" aria-haspopup="dialog" aria-controls="officeGuide">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9" />
             <path d="M12 11v5m0-9v.5" />
           </svg>
-          About
+          About &amp; credits
         </button>
       </div>
-      <div id="introCaption" role="status" aria-atomic="true"></div>
       <button id="skipIntro">Skip intro</button>
       <button id="introMotion" aria-label="Pause motion" title="Pause motion">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
@@ -46,54 +50,86 @@
     </dialog>
     <dialog id="officeGuide" aria-labelledby="guideTitle" aria-describedby="guidePurpose">
       <form method="dialog">
-        <button id="closeGuide" aria-label="Close guide" autofocus>
+        <div class="guideBrand">GEAR-XR</div>
+        <button id="closeGuide" aria-label="Close guide">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" /></svg>
         </button>
       </form>
       <div class="guideBody">
-        <div class="guideBrand">GEAR-XR</div>
         <h2 id="guideTitle">Second Brain</h2>
         <p id="guidePurpose">
-          Our team uses this map to see what changed in GEAR-XR, who worked on it and which tests
-          ran. A pulse travels to the center when a new update arrives.
+          Our team tracks GEAR-XR changes and test results on this map. The journal records the
+          decisions behind them.
         </p>
-        <h3>How to use it</h3>
-        <ol>
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="6" cy="15" r="3" />
-              <circle cx="12" cy="5" r="2.5" />
-              <circle cx="19" cy="17" r="2.5" />
-              <path d="m7.5 12.4 3.2-5.2m2.6 0 4.4 7.6m-8.7.7 7.5 1.1" />
-            </svg>
-            <p>
-              <strong>Explore the map.</strong> Choose Let’s go, then drag to rotate. Select a dot
-              or label to see the activity behind it.
-            </p>
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10" cy="10" r="6.8" />
-              <path d="m15 15 6 6" />
-            </svg>
-            <p>
-              <strong>Find a change.</strong> Open Search and try “KNN” to see the team’s work on
-              prediction models.
-            </p>
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"
-              />
-            </svg>
-            <p>
-              <strong>Use the journal.</strong> Choose Connect AI to give your app access to shared
-              project notes. You’ll need a team key.
-            </p>
-          </li>
-        </ol>
-        <div class="guideCredit">Second Brain created by <strong>Ritvik Srivastava</strong></div>
+        <div role="tablist" aria-label="Second Brain guide">
+          <button id="howTab" role="tab" aria-selected="true" aria-controls="howPanel">How to use</button>
+          <button id="aboutTab" role="tab" aria-selected="false" aria-controls="aboutPanel" tabindex="-1">
+            About &amp; credits
+          </button>
+        </div>
+        <div id="howPanel" role="tabpanel" aria-labelledby="howTab" tabindex="0">
+          <ol>
+            <li>
+              <h3>Explore the map</h3>
+              <p>
+                Choose <strong>Let’s go</strong>. Drag to rotate, scroll or pinch to zoom.
+                Select a dot, line or label for details. Use the GEAR-XR logo to return home.
+              </p>
+            </li>
+            <li>
+              <h3>Trace a change</h3>
+              <p>
+                Open <strong>Search</strong> or press <kbd>/</kbd>. Try “KNN” and choose
+                <strong>View connections</strong> on a result to follow it on the map.
+              </p>
+            </li>
+            <li>
+              <h3>Look back in time</h3>
+              <p>
+                Drag the timeline left to see earlier work. Choose <strong>Latest</strong> to return.
+              </p>
+            </li>
+            <li>
+              <h3>Find a test</h3>
+              <p>
+                Open <strong>Automated tests</strong> from the menu. Filter by name, area or
+                result. Select a test to see its source.
+              </p>
+            </li>
+            <li>
+              <h3>Connect to the team journal</h3>
+              <p>
+                Choose <strong>Connect AI</strong> to link ChatGPT or Claude with your team key.
+                Open <strong>Journal</strong> to search entries or add a note.
+              </p>
+            </li>
+          </ol>
+        </div>
+        <div id="aboutPanel" role="tabpanel" aria-labelledby="aboutTab" tabindex="0" hidden>
+          <h3>Reading the map</h3>
+          <p>
+            Each spark in the opening spiral represents a record on your map. Lines show how
+            records relate, such as a file and the GitHub commit that changed it.
+          </p>
+          <h3>What a pulse means</h3>
+          <p>
+            A pulse travels toward the center when the Office receives activity, such as a bot run
+            or a journal update. Open the record to check the outcome.
+          </p>
+          <h3>Who can read the journal?</h3>
+          <p>
+            Teammates and authorized AI tools can read shared notes and imported chats.
+            To share messages automatically, choose a chat in the optional Chrome extension.
+            Saved messages stay shared after you disconnect.
+          </p>
+          <div class="guideCredit">
+            <div>Second Brain created by <strong>Ritvik Srivastava</strong></div>
+            <a href="/model-credits.txt" target="_blank" rel="noopener noreferrer">
+              Brain model and typeface credits
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
+            </a>
+          </div>
+        </div>
       </div>
     </dialog>
     <header>
