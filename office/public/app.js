@@ -700,7 +700,8 @@ function openPanel() {
 }
 function closePanel() {
   if (view === 'journal' && isJournalLink())
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState(null, '', location.pathname + location.search +
+      ($('#mapView').value === '5' ? '#cnn' : $('#mapView').value === '4' ? '#tree' : ''));
   $('#journal').setAttribute('aria-expanded', 'false');
   inspector.setAttribute('aria-label', 'Bots and GitHub');
   delete panel.dataset.journalRole;
@@ -1176,7 +1177,7 @@ function welcomeAI(client, replay = false) {
   panel.innerHTML =
     '<div class="burst" aria-hidden="true"><canvas></canvas><canvas class="neurons"></canvas><i></i><i></i><i></i></div><div class="greeting" role="status"><small></small><strong>Haha, the Second Brain<br>has taken over!</strong><span>Prepare for the human apocalypse. <br class="mobileBreak">AI is taking over!</span></div>';
   panel.querySelector('small').textContent = replay ? 'AI welcome · Replay' : client + ' connected · Second Brain activated';
-  const source = $('#network .mapLayer:not([hidden]) canvas');
+  const source = $('#network .cnnChart canvas') || $('#network .mapLayer:not([hidden]) canvas');
   const image = panel.querySelector('canvas');
   if (source && source.width && source.height) {
     image.width = source.width;

@@ -1,5 +1,6 @@
 import { tracker, achievements, notificationTargets, firingSources } from './achievements.js';
 import { growTree, projectTree, paintTree, branchLabels } from './life-tree.js';
+import { cnnLayers } from './cnn-layers.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
@@ -263,6 +264,8 @@ export function cortex(root, select) {
   const labels = new Map(),
     pulses = new Map();
   const mapView = document.getElementById('mapView');
+  const hint = document.getElementById('hint'), orbitHint = hint.textContent;
+  let layers;
   const groupsBar = document.createElement('div');
   groupsBar.className = 'mapGroups';
   layer.append(groupsBar);
@@ -434,6 +437,7 @@ export function cortex(root, select) {
     if (hit.trunk) hit = hit.a;
     selected = hit.item?.id || hit.id;
     selectedEdge = hit.reason ? hit.id : '';
+    if (form === 5 && hit.item) layers.reveal(hit.item.id);
     leave();
     if (hit.item) {
       const item = hit.item;
@@ -638,6 +642,11 @@ export function cortex(root, select) {
     w = layer.clientWidth;
     h = layer.clientHeight;
     if (!w || !h) return;
+    if (form === 5) {
+      layers.update(graph, visible, show);
+      draw();
+      return;
+    }
     const dpr = Math.min(2, devicePixelRatio);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
@@ -718,6 +727,20 @@ export function cortex(root, select) {
   function draw() {
     if (!w || !h) return;
     cancelAnimationFrame(frame);
+    if (form === 5) {
+      const signals = new Map(), now = performance.now();
+      if (!paused && !cut) {
+        for (const id of new Set([...active.keys(), ...pulses.keys()])) {
+          const running = active.has(id);
+          const start = running ? active.get(id) : pulses.get(id) - burstMs;
+          if (!graph.routes.has(id) || (!running && now >= start + burstMs + fadeMs)) continue;
+          signals.set(id, signalFrame(now - start, false, running));
+        }
+      }
+      layers.draw(hover?.item?.id || selected, signals);
+      if (signals.size) frame = requestAnimationFrame(draw);
+      return;
+    }
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'lighter';
@@ -996,6 +1019,14 @@ export function cortex(root, select) {
     form = next;
     mapView.value = String(form);
     root.classList.toggle('lifeTree', form === 4);
+    root.classList.toggle('cnn', form === 5);
+    hint.textContent = form === 5 ? 'Select a layer or category to explore' : orbitHint;
+    if (form === 5) {
+      layers ??= cnnLayers(layer, id => inspect(graph.nodes.get(id)), () => select(null), paintOrb);
+    } else if (layers) {
+      layers.remove();
+      layers = null;
+    }
     directory.classList.toggle('strip', form === 4);
     if (form !== 4) {
       layer.classList.remove('canopy','compactCrown');
@@ -1014,25 +1045,28 @@ export function cortex(root, select) {
   }
   mapView.onchange = () => {
     arrange(Number(mapView.value));
-    if (form === 4 && (!location.hash || location.hash === '#brain'))
-      history.replaceState(null, '', location.pathname + location.search + '#tree');
-    if (location.hash === '#tree' && form !== 4)
-      history.replaceState(null, '', location.pathname + location.search + '#brain');
+    if (['', '#brain', '#tree', '#cnn'].includes(location.hash)) {
+      const hash = form === 5 ? '#cnn' : form === 4 ? '#tree' : '#brain';
+      history.replaceState(null, '', location.pathname + location.search + hash);
+    }
   };
   if (location.hash === '#tree') arrange(4);
+  if (location.hash === '#cnn') arrange(5);
   window.addEventListener('hashchange', () => {
+    if (location.hash === '#cnn') arrange(5);
     if (location.hash === '#tree') arrange(4);
     if (location.hash === '#brain') arrange(3);
   });
   new ResizeObserver(layout).observe(layer);
   return {
-    useNetwork() { if (form === 4) arrange(3); },
+    useNetwork() { if (form === 4 || form === 5) arrange(3); },
     introLayout() {
       return { canvas, radius: orbRadius, ...formationGeometry(graph) };
     },
     recordTopic,
     load(data, role, serverTime = Date.now()) {
       if (audience !== role || !data.length) {
+        layers?.reset();
         alerts.clear();
         pulses.clear();
         audience = role;
@@ -1110,6 +1144,7 @@ export function cortex(root, select) {
       leave();
     },
     reset() {
+      layers?.reset();
       yaw = tilt = 0;
       scale = 1;
       cut = null;
@@ -1130,6 +1165,7 @@ export function cortex(root, select) {
     fire(target) {
       if (!w || !h) layout();
       if (!w || !h) return;
+      if (form === 5) return layers.welcome(target);
       target.width = canvas.width;
       target.height = canvas.height;
       const c = target.getContext('2d'),
