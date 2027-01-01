@@ -5,7 +5,7 @@
   const claude = location.hostname === 'claude.ai';
   const selectors = claude
     ? '[data-testid="user-message"],.font-claude-response,[data-testid="assistant-message"]'
-    : '[data-message-author-role="user"],[data-message-author-role="assistant"]';
+    : 'main [data-message-author-role="user"], main [data-message-author-role="assistant"], main [data-user-message-bubble], main [data-final-response] [data-response-body]';
   function messages() {
     const occurrences = new Map();
     return [...document.querySelectorAll(selectors)]
@@ -16,21 +16,31 @@
           !e.closest('[hidden],[aria-hidden=true],aside,nav,[role=dialog]'),
       )
       .map((e) => {
-        const role = e.matches('[data-testid="user-message"],[data-message-author-role="user"]')
+        const role = e.matches(
+          '[data-testid="user-message"],[data-message-author-role="user"],[data-user-message-bubble]',
+        )
           ? 'User'
           : 'Assistant';
         const parts =
           role === 'Assistant'
             ? [
                 ...e.querySelectorAll(
-                  claude ? '.standard-markdown, .progressive-markdown' : '.markdown',
+                  claude
+                    ? '.standard-markdown, .progressive-markdown'
+                    : '.markdown, [data-markdown-text-style="assistant-message"]',
                 ),
               ].filter(
                 (n) =>
                   n.getClientRects().length &&
-                  !n.parentElement.closest('.markdown,.standard-markdown,.progressive-markdown'),
+                  !n.parentElement.closest(
+                    '.markdown,.standard-markdown,.progressive-markdown,[data-markdown-text-style="assistant-message"]',
+                  ),
               )
-            : [];
+            : !claude && e.matches('[data-user-message-bubble]')
+              ? [...e.querySelectorAll('.whitespace-pre-wrap')].filter(
+                  (n) => n.getClientRects().length && !n.closest('[hidden],[aria-hidden=true]'),
+                )
+              : [];
         const text = (parts.length ? parts : [e]).map((p) => p.innerText.trim()).join('\n');
         const k = role + '\n' + text;
         const occurrence = (occurrences.get(k) || 0) + 1;

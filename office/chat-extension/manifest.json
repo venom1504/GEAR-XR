@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "GEAR-XR · Chat journal",
-  "version": "1.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmUKSw5EjJQuJU3MuAGORHYdPSDI4JkRj7GvRG9eosG5RRBoEuIgELS9RE5tOkXUp3IlqZvoJiDJ12d81VvQBQtOPkvAXS4s5CCf1fKg70N+jaMRTNb5wB8XbwcuxPLMb6L5uN2Tuz1jgGk76P7RwBN4BhoaXfRcDnKvK3dZKklkBpxPjUusEuEopODcBUH4hCWF7pY4igKwNZfsrfKfnSo3s3uiWFGy7SCvdV8w5ax63rFM/zRiQcpd4MEpzkx4tMD9lmmfP0oL3K1BNZ/qNXcjy76mhylI94+jjUVtzN7FT6zIJd8XgkCxvPf5riVxCX4exy++5A7DFwiFlseTXTQIDAQAB",
+  "version": "1.2.0",
   "description": "Share text from a conversation you select with the GEAR-XR team journal.",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["https://gear-xr-office.onrender.com/*"],

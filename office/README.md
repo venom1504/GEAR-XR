@@ -24,7 +24,7 @@ Use [the journal and AI connection guide](JOURNAL.md) to choose a project-only i
 
 ## Getting started
 
-1. Choose **Connect** with your display name and an owner or team key. A tab keeps the key in session storage until you disconnect or close it. Use a trusted device. The assigned name on a key takes priority over the name typed at login. Use distinct labels for people and workers.
+1. Choose **Connect AI**. Authorize ChatGPT or Claude with your individual team key. Return in the same browser to see the team view. To manage invitations, use Menu → Owner tools. The owner key is only stored for that tab. Use **Sign out of this browser** on shared devices.
 2. After connecting, select your name to open **Team & compute**. The owner can copy separate invitations for team members and compute workers. Share each privately. Team members can see results and search the brain. Worker keys only let the worker volunteer for named jobs and report on its assignments. Use **Revoke** on an issued key to disconnect it and its linked AI tools. Access survives restarts when persistent storage is enabled.
 3. On a participating computer, use an existing trusted GEAR-XR checkout containing this folder. For a new checkout, clone the office branch. The full atlas checkout is large. A sparse checkout is sufficient for the synthetic demo.
 

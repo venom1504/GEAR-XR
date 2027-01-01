@@ -105,8 +105,11 @@ export function projectGraph(rows) {
       if (last) connect(last, 'Previous record for ' + service + ' · ' + last.item.title);
       previousEvents.set(key, a);
     }
-    if (item.source === 'AI handoff' && item.agent)
-      connect(nodes.get(agents.get(item.agent)), 'Note from ' + item.author);
+    if (item.provider && item.agent) {
+      const agent = nodes.get(agents.get(item.agent));
+      if (agent?.item.credit === item.credit && agent.item.title === item.provider + ' connected')
+        connect(agent, item.provider + ' · ' + item.credit);
+    }
     const name =
       item.source === 'Connections'
         ? / connected · (worker|compute enabled)$/.test(item.title)
@@ -118,6 +121,14 @@ export function projectGraph(rows) {
     const person = people.get(name);
     if (person) {
       person.items.push(item);
+      if (item.source === 'AI connection' && item.authorized) {
+        // This is the real person-to-provider arm. Its continuation goes
+        // directly to the brain, independently of the person's Git activity.
+        a.owner = person;
+        links.push({a:person, b:a, item, relay:true, id:JSON.stringify([person.id,a.id]),
+          reason:name + ' → ' + item.title.replace(/ connected$/, '') + ' → Second Brain'});
+        continue;
+      }
       if (item.source === 'Codex save') {
         if (!codexOwners.has(person.id)) {
           codexOwners.add(person.id);
@@ -157,7 +168,7 @@ export function projectGraph(rows) {
   // Each item either has a source, is a definition, or points to a definition.
   const routes = new Map();
   for (const a of nodes.values()) {
-    if (!a.person && !a.hub && !a.id.startsWith('preset:')) continue;
+    if (!a.person && !a.hub && !a.owner && !a.id.startsWith('preset:')) continue;
     const route = {
       a,
       b: core,

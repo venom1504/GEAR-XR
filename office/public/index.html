@@ -48,7 +48,7 @@
           /></svg
         ><span>Journal</span>
       </button>
-      <button id="connect">Connect</button>
+      <button id="connect">Connect AI</button>
       <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="tools" title="Menu">
         <svg viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20" /></svg>
       </button>
@@ -114,19 +114,11 @@
     <div id="activity" role="status"></div>
     <dialog id="modal">
       <button class="close" aria-label="Close">×</button>
-      <h2>Connect to GEAR-XR</h2>
+      <h2>Owner tools</h2>
       <form id="login">
-        <label
-          >Display name<input id="name" required maxlength="40" autocomplete="nickname"
-        /></label>
-        <label
-          >Office access key<input id="key" required type="password" autocomplete="off"
-        /></label>
-        <p>
-          Your key’s assigned name takes priority. The team journal records your name when you
-          connect and disconnect. Sharing compute requires a separate worker.
-        </p>
-        <button class="primary">Connect</button>
+        <label>Owner key<input id="key" required type="password" autocomplete="off" /></label>
+        <p>Unlock invitations, worker controls and restricted history in this tab only.</p>
+        <button class="primary">Unlock</button>
         <p id="loginError" role="alert"></p>
       </form>
     </dialog>

@@ -85,7 +85,24 @@ function fromJournal(r) {
   if (r.source === 'Codex save' && /^run:codex:[a-f0-9]{64}$/.test(r.id))
     return { id:r.id, at:r.at, topic:'codex', source:r.source, credit:r.author,
       title:'Codex message saved', text:'Restricted history · message contents hidden', status:'saved' };
-  if (notes.has(r.source)) return noteRecord(r);
+  if (notes.has(r.source)) {
+    const note = noteRecord(r);
+    if (!note || !['Shared chat', 'AI handoff'].includes(r.source)) return note;
+    // The Office stamps the author on save. Never derive routing from message
+    // text, model-generated titles, a GitHub alias or a coincidental name.
+    const match = r.author.match(/^(.+) · (ChatGPT|Claude) · ([\w-]+)$/);
+    if (!match) return { ...note, title: r.source };
+    const [, owner, provider, agent] = match;
+    // Each segment of a long extension upload has its own journal ID. Only
+    // the last completed segment represents a new message on the map.
+    const part = r.source === 'Shared chat' && r.title.match(/ · Part (\d+)\/(\d+)(?: · \d+\/\d+)?$/);
+    if (part && part[1] !== part[2]) return;
+    return {
+      ...note, agent, provider, credit: owner, author: owner,
+      title: provider + (r.source === 'Shared chat' ? ' message saved' : ' note saved'),
+      status: 'saved',
+    };
+  }
   const ai = r.source === 'AI connection' && r.body.match(/^Owner (.+)\nAgent ([\w-]+)$/);
   const topic =
     r.source === 'Discord'
@@ -354,7 +371,7 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
     for (const profile of historical.sort((a, b) => a.at - b.at).concat(profiles))
       if (profile.github) latest.set(profile.github.toLowerCase(), profile);
     const credit = creditIndex(latest.values());
-    const active = new Set(agents.map((g) => g.tag));
+    const active = new Map(agents.map((g) => [g.tag, g]));
     // A restored grant can precede journal sync. Give it the same record ID.
     for (const g of agents) {
       const id = 'run:office:ai:' + g.tag;
@@ -381,6 +398,11 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
           !row.title.match(/ connected · (worker|compute enabled)$/)
         )
           return { ...row, credit: credit.member(row.participant) };
+        if (row.provider) {
+          const grant = active.get(row.agent);
+          if (grant && grant.person === row.credit && grant.client === row.provider)
+            row = { ...row, connectionId: 'run:office:ai:' + row.agent };
+        }
         if (row.credit) row = { ...row, credit: credit.member(row.credit) };
         if (row.source === 'AI connection')
           return {

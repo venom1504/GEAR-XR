@@ -6,6 +6,7 @@
     $('output').textContent = 'Open a saved conversation on chatgpt.com or claude.ai.';
     return;
   }
+  $('#provider').textContent = new URL(url).hostname === 'claude.ai' ? 'Claude' : 'ChatGPT';
   const session = (await chrome.storage.session.get(String(tab)))[tab];
   $('#setup').hidden = session?.url === url;
   $('#stop').hidden = !$('#setup').hidden;
@@ -15,6 +16,11 @@
     window.close();
   };
   $('#start').onclick = async () => {
+    const key = $('#fallback').open ? $('#code').value.trim() : '';
+    if ($('#fallback').open && !/^gx_[a-f0-9]{64}$/.test(key)) {
+      $('output').textContent = 'Paste the one-time upload code, or close this section to use your AI connection.';
+      return;
+    }
     $('#start').disabled = true;
     $('output').textContent = 'Connecting…';
     try {
@@ -22,7 +28,7 @@
         action: 'start',
         tab,
         url,
-        key: $('#code').value.trim(),
+        key,
         history: $('#history').checked,
       });
       if (r.error) throw Error(r.error);

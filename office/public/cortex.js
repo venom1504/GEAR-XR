@@ -143,7 +143,16 @@ export function cortex(root, select) {
       },
       (records) => {
         if (cut || paused) return;
-        for (const key of firingSources(graph, records)) pulses.set(key, performance.now() + 5100);
+        for (const key of firingSources(graph, records)) {
+          const owner = graph.nodes.get(key)?.owner;
+          if (show && owner) {
+            // On narrow displays the selected provider may be offscreen
+            // in the scroll strip. Reveal both ends of the first segment.
+            pins.get(key)?.scrollIntoView({block:'nearest', inline:'nearest'});
+            people.get(owner.id)?.scrollIntoView({block:'nearest', inline:'nearest'});
+          }
+          pulses.set(key, performance.now() + 5100);
+        }
         draw();
       },
     );
@@ -471,10 +480,12 @@ export function cortex(root, select) {
     const cy = h / 2;
     const contributions = contributionLines(graph.nodes.get(focus));
     const routes = new Set([focus]);
+    const speaking = new Set();
     const signalEnd = id => active.has(id) ? Infinity : pulses.get(id);
     const firing = id => !paused && !cut && signalEnd(id) > now;
     for (const e of graph.links) {
       if (e.trunk) continue;
+      if (e.relay && firing(e.b.id)) speaking.add(e.a.id);
       if (edge ? e.id === edge : e.a.id === focus || e.b.id === focus) {
         routes.add(e.a.id);
         routes.add(e.b.id);
@@ -482,7 +493,7 @@ export function cortex(root, select) {
     }
     for (const [id, b] of people) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
-      b.dataset.active = String(firing('codex') && graph.people.get(b.textContent)?.items.some(i => i.source === 'Codex save'));
+      b.dataset.active = String(speaking.has(id));
     }
     const center = Math.min(w, h) * 0.37;
     light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
@@ -538,9 +549,10 @@ export function cortex(root, select) {
               : alpha,
       );
       // Historical links stay visible, but only the source-to-core route fires.
-      if (e.relay || (e.trunk && e.a.id === 'codex')) {
-        if (firing('codex')) {
-          const elapsed = 5100 - (signalEnd('codex') - now);
+      if (e.relay || (e.trunk && (e.a.id === 'codex' || e.a.owner))) {
+        const provider = e.relay ? e.b.id : e.a.id;
+        if (firing(provider)) {
+          const elapsed = 5100 - (signalEnd(provider) - now);
           const progress = (elapsed % 1700) / 850 - (e.relay ? 0 : 1);
           if (progress >= 0) {
             stroke(ctx, e, '#ffa455', 3, 0.92, Math.min(progress, 1));

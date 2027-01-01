@@ -415,6 +415,7 @@ test('Consent retries keep the browser and callback, never echo keys or grant re
           realName: 'Taylor Lee',
           github: 'taylor-lee',
           write: 'yes',
+          research: 'yes',
           chat,
         },
         { origin, cookie: c.cookie },
@@ -431,6 +432,8 @@ test('Consent retries keep the browser and callback, never echo keys or grant re
     const page = await response.text();
     assert.match(page, reason);
     assert.ok(!page.includes(input));
+    assert.match(page, /name="research" value="yes" checked/);
+    assert.match(page, /name="completed" value="yes">/);
     assert.match(page, /name="write" value="yes" checked/);
     if (input === key) assert.match(page, /name="chat" value="yes">/);
     const next = page.match(/name="ticket" value="([^"]+)"/)[1];
@@ -476,6 +479,76 @@ test('stale browser registrations explain recovery without asking for a key', as
   assert.match(html, /automatic registration/);
   assert.doesNotMatch(html, /name="key"/);
   assert.equal((await (await get(url)).json()).error, 'invalid_client');
+});
+
+test('ChatGPT summary consent is independent of general writes, scoped and retained on refresh', async (t) => {
+  const { register, approve, token, call, rpc, entries, connector } = await setup(t);
+  const client = await (await register(chatgpt)).json();
+  const grant = await (
+    await token(await approve(client, false, { progress: 'yes', completed: 'yes', credit: 'yes' }))
+  ).json();
+  const next = await (
+    await token({
+      grant_type: 'refresh_token',
+      client_id: client.client_id,
+      resource,
+      refresh_token: grant.refresh_token,
+    })
+  ).json();
+  const a = next.access_token;
+  const enabled = (await (await rpc(a, 'tools/list')).json()).result.tools;
+  assert.deepEqual(
+    enabled.map((t) => t.name),
+    ['get_context', 'search', 'fetch', 'journal_progress', 'journal_completed'],
+  );
+  assert.ok(enabled.slice(3).every((t) => t.annotations.readOnlyHint === false));
+  const ctx = (await call(a, 'get_context', {})).result.structuredContent;
+  assert.deepEqual(ctx.summaryTools, ['journal_progress', 'journal_completed']);
+  const note = { title: 'Test', body: 'Synthetic test only' };
+  for (const name of ['journal_research', 'add_note', 'reply_room'])
+    assert.equal((await call(a, name, note)).error.code, -32602);
+  assert.equal(
+    (await call(a, 'journal_completed', { ...note, author: 'Fake' })).error.code,
+    -32602,
+  );
+  for (const name of ctx.summaryTools) {
+    assert.equal((await call(a, name, note)).result.structuredContent.id, 'b');
+    assert.match(entries.at(-1).author, /Taylor Lee · ChatGPT/);
+    assert.equal(entries.at(-1).body, note.body + '\n\nGitHub @taylor-lee');
+  }
+  assert.deepEqual(connector.list()[0].summaries, ['progress', 'completed']);
+  const b = (await (await token(await approve(client, false, { research: 'yes' }))).json())
+    .access_token;
+  assert.equal((await call(b, 'journal_research', note)).result.structuredContent.id, 'b');
+  assert.equal(entries.at(-1).body, note.body);
+  assert.equal(entries.at(-1).title, '[research] Test');
+  assert.equal((await call(b, 'journal_progress', note)).error.code, -32602);
+});
+
+test('Selected updates receive category-specific guidance without a pasted prompt', async (t) => {
+  const { register, approve, token, rpc, call, entries } = await setup(t);
+  const client = await (await register(chatgpt)).json();
+  for (const on of [true, false]) {
+    const { access_token: a } = await (
+      await token(await approve(client, false, on ? { completed: 'yes' } : {}))
+    ).json();
+    const init = (await (await rpc(a, 'initialize', { protocolVersion: '2025-06-18' })).json())
+      .result;
+    const ctx = (await call(a, 'get_context', {})).result.structuredContent;
+    const list = (await (await rpc(a, 'tools/list')).json()).result.tools;
+    assert.ok(init.instructions.includes(ctx.summaryPolicy));
+    assert.equal(init.instructions.includes('journal_completed'), on);
+    assert.ok(!init.instructions.includes('journal_research'));
+    assert.equal(list[0].description.includes('summaryPolicy'), on);
+    if (on) {
+      assert.match(list.at(-1).description, /without a separate save request/);
+      assert.match(ctx.summaryPolicy, /opt-outs/);
+    } else assert.match(ctx.summaryPolicy, /off/);
+    assert.equal(
+      entries.some((e) => e.title.startsWith('[completed]')),
+      false,
+    );
+  }
 });
 
 test('reconnecting replaces only the same owner and provider after a valid exchange', async (t) => {

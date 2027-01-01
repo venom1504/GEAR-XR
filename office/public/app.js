@@ -57,7 +57,7 @@ let token = sessionStorage.getItem('office') || '',
   query = '',
   online = false,
   refreshing = false;
-const id = crypto.randomUUID();
+let id = crypto.randomUUID();
 const inspector = $('#inspector');
 let mapVersion = '',
   mapSeq = 0;
@@ -133,21 +133,29 @@ nav.innerHTML = Object.entries(stations)
   .join('');
 nav.insertAdjacentHTML(
   'beforeend',
+  btn('ownerTools', 'Owner tools') +
   btn('replayWelcome', 'Replay AI welcome') +
   link('https://github.com/venom1504/GEAR-XR/tree/gear-office/office', 'Source code'),
 );
+// The opaque HttpOnly proof never enters JS. The tag only detects account
+// changes between tabs and is never accepted as a standalone credential.
+function authHeaders(key) {
+  if (key.startsWith('ai:')) return { 'X-Gear-Browser': key.slice(3) };
+  return key ? { Authorization: 'Bearer ' + key } : {};
+}
 async function api(path, data, key = token) {
-  const headers = {};
+  const headers = authHeaders(key);
+  if (path === 'state') headers['X-Gear-Browser'] ||= 'discover';
   if (path === 'state' && document.hasFocus() && !document.hidden && !document.querySelector('dialog[open]'))
     headers['X-Office-Visible'] = '1';
-  if (key) headers.Authorization = 'Bearer ' + key;
+
   if (data) headers['Content-Type'] = 'application/json';
   const r = await fetch('/api/' + path, {
     headers,
     method: data ? 'POST' : 'GET',
     body: data ? JSON.stringify(data) : undefined,
     signal: AbortSignal.timeout(
-      ['invite', 'revoke', 'journal/revoke'].includes(path) ? 45000 : 12000,
+      ['invite', 'revoke', 'journal/revoke', 'leave'].includes(path) ? 45000 : 12000,
     ),
   });
   const obj = await r.json();
@@ -208,8 +216,8 @@ function jobs(list) {
   );
 }
 const locked = () =>
-  '<div class="card"><h3>Team access</h3><p>Join to see people, computers, and check results.</p>' +
-  btn('login', 'Connect') +
+  '<div class="card"><h3>Team access</h3><p>Connect an AI to see teammates and check results.</p>' +
+  btn('login', 'Connect AI') +
   '</div>';
 function overview() {
   return (
@@ -222,7 +230,7 @@ function overview() {
             .concat(st.jobs.filter((j) => !active(j)))
             .slice(0, 8),
         )
-      : '<p>Connect to see live bot activity and recent results.</p>' + btn('login', 'Connect')) +
+      : '<p>Connect to see live bot activity and recent results.</p>' + btn('login', 'Connect AI')) +
     heading('Latest commits', btn('release', 'View all')) +
     changes(4)
   );
@@ -274,7 +282,7 @@ function checks() {
               .map((d) => btn('shared/' + p.id + '/' + d.id, 'Run on ' + d.name))
               .join('')
           : '<p>No computer is sharing this check with the team.</p>'
-        : btn('login', 'Connect')) +
+        : btn('login', 'Connect AI')) +
     '</div>' +
     heading('Allow on your computer') +
     '<code>' +
@@ -288,7 +296,7 @@ function checks() {
 }
 function team() {
   return (
-    '<h2>Team & compute</h2><p>Joining shows your presence. A worker can accept one approved check at a time. Several workers can run separate checks in parallel.</p>' +
+    '<h2>Team & compute</h2><p>Your AI login shows your presence. A worker can accept one approved check at a time. Several workers can run separate checks in parallel.</p>' +
     (roles()
       ? heading('Connected · ' + st.devices.length) +
         st.devices
@@ -369,14 +377,14 @@ function team() {
     btn('copy', 'Copy command') +
     ' &nbsp; ' +
     link(docs + 'WORKER.md', 'Install guide') +
-    (roles() ? heading('Session') + btn('logout', 'Disconnect ' + name) : '')
+    (roles() ? heading('Session') + btn('logout', 'Sign out of this browser') + '<p>This stops your chat uploads. Your AI remains authorized. Reconnect it to sign back in.</p>' : '')
   );
 }
 function render() {
   if (!st) return;
   for (const b of nav.querySelectorAll('button'))
     b.setAttribute('aria-pressed', String(b.dataset.do === view));
-  $('#connect').textContent = roles() ? name : 'Connect';
+  $('#connect').textContent = roles() ? name : 'Connect AI';
   $('#journal').hidden = !roles();
   $('#journal').setAttribute('aria-expanded', String(view === 'journal'));
   refreshMap();
@@ -652,7 +660,7 @@ function reflectActivity() {
           : 'Public';
   $('#sync').textContent = status;
   $('#sync').className = online && (count || commitSha) ? 'up' : '';
-  $('#counts').textContent = !online ? '' : roles() ? 'Team history' : 'Connect for team history';
+  $('#counts').textContent = !online ? '' : roles() ? 'Team history' : 'Connect AI for team history';
   for (const key of ['status', 'updates', 'journal']) {
     const dot = document.querySelector('.rail [data-do="' + key + 'Bot"] i');
     const info = online && st?.bots?.[key];
@@ -681,7 +689,7 @@ async function watchRuns(key) {
   const controller = (feed = new AbortController());
   try {
     const r = await fetch('/api/running', {
-      headers: { Authorization: 'Bearer ' + key },
+      headers: authHeaders(key),
       signal: controller.signal,
     });
     if (!r.ok) return;
@@ -747,8 +755,24 @@ document.addEventListener('visibilitychange', resumeOffice);
 async function refresh() {
   if (refreshing) return;
   refreshing = true;
-  const key = token;
+  let key = token;
   try {
+    const before = revision;
+    const next = await api('state');
+    if (token !== key) return;
+    const webKey = next.browser && 'ai:' + next.browser.tag;
+    if (webKey !== key && (webKey || key.startsWith('ai:'))) {
+      if (key) {
+        clear();
+        id = crypto.randomUUID();
+      }
+      if (webKey) {
+        token = webKey;
+        name = next.browser.name;
+        if (view === 'journal' && !isJournalEntry()) closePanel();
+      }
+    }
+    key = token;
     if (key && Date.now() - lastBeat > 10000) {
       const joined = await api('join', { id, name });
       if (token !== key) return;
@@ -758,9 +782,6 @@ async function refresh() {
       }
       lastBeat = Date.now();
     }
-    const before = revision;
-    const next = await api('state');
-    if (token !== key) return;
     const firstLoad = !st;
     st = next;
     online = true;
@@ -776,7 +797,7 @@ async function refresh() {
     if (token !== key) return;
     if (e.status === 401 || e.status === 403) {
       clear();
-      message('Reconnect with a valid team key.');
+      message('Reconnect your AI to restore shared access.');
     } else {
       offline();
       message('Connection lost · showing last known state. Retrying…');
@@ -785,37 +806,43 @@ async function refresh() {
     refreshing = false;
   }
 }
-function login() {
+function login() { go('journal'); }
+function ownerTools() {
+  menu(false);
   $('#loginError').textContent = '';
   $('#modal').showModal();
 }
 $('#login').onsubmit = async (e) => {
   e.preventDefault();
-  const k = $('#key').value.trim(),
-    n = $('#name').value.trim();
+  const k = $('#key').value.trim();
   try {
-    if (!n || !k) throw Error('Enter a name and key.');
-    const joined = await api('join', { id, name: n }, k);
+    if (!k) throw Error('Enter the owner key.');
+    const info = await api('state', undefined, k);
+    if (info.role !== 'admin') throw Error('Owner access required. Use Connect AI for team access.');
+    const joined = await api('join', { id, name: 'Owner' }, k);
+    clear();
     token = k;
-    name = joined.name || n;
+    name = joined.name;
     sessionStorage.setItem('office', token);
     sessionStorage.setItem('alias', name);
     lastBeat = Date.now();
     $('#key').value = '';
     $('#modal').close();
     await refresh();
-    message('Connected as ' + name);
-    if (view === 'brain' && !topicId) await search();
+    message('Owner tools unlocked');
+    go('team');
   } catch (err) {
     $('#loginError').textContent = err.message;
   }
 };
+$('#modal').onclose = () => { $('#key').value = ''; };
 $('.close').onclick = () => $('#modal').close();
 $('#connect').onclick = () => (roles() ? go('team') : login());
 $('#menu').onclick = () => menu(nav.hidden);
 $('#closePanel').onclick = closePanel;
 $('#browse').onclick = () => go('brain');
 $('#journal').onclick = () => (view === 'journal' ? closePanel() : go('journal'));
+const isJournalEntry = () => location.hash.startsWith('#journal/');
 const isJournalLink = () => /^#journal(?:\/|$)/.test(location.hash);
 window.addEventListener('hashchange', () => {
   if (!st) return;
@@ -881,14 +908,12 @@ document.addEventListener('click', async (e) => {
     if (act === 'replayWelcome') { menu(false); return welcomeAI('AI', true); }
     if (act === 'trace') return network.inspect(decodeURIComponent(arg));
     if (stations[act]) return go(act);
+    if (act === 'ownerTools') return ownerTools();
     if (act === 'login') return login();
     if (act === 'logout') {
-      try {
-        await api('leave', { id });
-      } finally {
-        clear();
-        message('Disconnected');
-      }
+      await api('leave', { id, signOut: true });
+      clear();
+      message('Signed out of this browser');
       return;
     }
     if (act === 'copy') {

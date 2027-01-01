@@ -164,7 +164,7 @@ header button[aria-expanded='true'] {
   margin-right: -9px;
 }
 #connect {
-  max-width: 24vw;
+  max-width: max(100px, 24vw);
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;

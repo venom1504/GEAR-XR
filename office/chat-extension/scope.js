@@ -1,6 +1,8 @@
 function conversation(href) {
+  // Active-tab permission can disappear between navigation and an upload.
+  if (typeof href !== 'string' || !URL.canParse(href)) return null;
   const url = new URL(href);
-  if (url.protocol !== 'https:' || url.port) return null;
+  if (url.username || url.password || url.protocol !== 'https:' || url.port) return null;
   const match =
     url.hostname === 'chatgpt.com'
       ? url.pathname.match(/^\/(?:g\/[\w-]+\/)?c\/([\w-]+)\/?$/)

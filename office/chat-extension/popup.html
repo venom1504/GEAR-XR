@@ -34,6 +34,7 @@
       cursor: pointer;
       font-weight: bold;
     }
+    summary { cursor: pointer; color: #ffbd91; }
     label {
       display: block;
       margin-top: 8px;
@@ -41,13 +42,15 @@
   </style>
   <h1>GEAR-XR · Chat journal</h1>
   <div id="setup" hidden>
-    <p>
-      In <a target="_blank" href="https://gear-xr-office.onrender.com/#journal">Office</a>, open
-      Journal → Connect AI → Copy upload code.
-    </p>
-    <label
-      >One-time upload code<input type="password" id="code" autocomplete="off" placeholder="gx_…"
-    /></label>
+    <p>Use your <b id="provider"></b> connection in this Chrome profile.</p>
+    <details id="fallback">
+      <summary>Use a one-time upload code instead</summary>
+      <p>
+        In <a target="_blank" rel="noopener" href="https://gear-xr-office.onrender.com/#journal">Second Brain</a>,
+        choose Copy upload code. Never paste your team key here.
+      </p>
+      <label>Upload code<input type="password" id="code" autocomplete="off" placeholder="gx_…" /></label>
+    </details>
     <label><input type="radio" name="mode" checked /> New messages and replies only</label>
     <label
       ><input type="radio" name="mode" id="history" /> Include earlier loaded messages too</label

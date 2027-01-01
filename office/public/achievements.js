@@ -18,11 +18,29 @@ export function tracker() {
     const notices = [],
       changes = [],
       starts = new Set();
-    const jobs = new Map();
+    const jobs = new Map(), saves = new Map();
     for (const row of rows) {
       const { id, status, title, source, at } = row;
       const first = !seen.has(id);
       seen.add(id);
+      if (source === 'Shared chat' || source === 'AI handoff') {
+        // A reconnect or delayed backup must never make old chat history fire.
+        if (before && first && row.connectionId && Number.isFinite(at) &&
+            now - at <= 300000 && at <= now + 60000) {
+          let notice = saves.get(row.connectionId);
+          if (!notice) {
+            notice = { row, records: [], label: source === 'Shared chat' ? 'Message saved' : 'Note saved',
+              detail: row.credit + ' → ' + row.provider + ' → Second Brain' };
+            saves.set(row.connectionId, notice);
+            notices.push(notice);
+          }
+          notice.records.push(row);
+          notice.row = row;
+          if (notice.records.length > 1)
+            notice.label = notice.records.length + ' entries saved';
+        }
+        continue;
+      }
       if (source === 'Codex save') {
         if (before && first && Number.isFinite(at) && now - at <= 300000 && at <= now + 60000)
           notices.push({row,label:'Message saved',detail:row.credit + ' → Codex → Second Brain'});
@@ -127,7 +145,9 @@ export function achievements(open, activate) {
   const deferred = new Map();
   function remember(notices) {
     for (const notice of notices)
-      if (notice.row.source === 'Codex save')
+      if (notice.row.connectionId)
+        deferred.set(notice.row.connectionId, {notice, until:Date.now()+300000});
+      else if (notice.row.source === 'Codex save')
         deferred.set(notice.row.id, {notice, until:Date.now()+300000});
       else if (notice.replay) deferred.set('local-replay', {notice, until:Date.now()+300000});
       else if (notice.row.preset && ['passed', 'failed'].includes(notice.row.status))
@@ -201,6 +221,14 @@ export function notificationTargets(graph, records) {
     const node = graph.nodes.get(row.id);
     if (!node) continue;
     ids.add(node.id);
+    if (row.connectionId) {
+      const agent = graph.nodes.get(row.connectionId);
+      if (agent?.owner) {
+        ids.add(agent.id);
+        ids.add(agent.owner.id);
+      }
+      continue;
+    }
     for (const edge of node.links || []) {
       if (edge.a === node && (edge.b.person || edge.b.hub || edge.b.id.startsWith('preset:')))
         ids.add(edge.b.id);
@@ -215,6 +243,14 @@ export function firingSources(graph, records) {
   const result = new Set();
   for (const row of records) {
     if (!graph.nodes.has(row.id)) continue;
+    if (row.source === 'Shared chat' || row.source === 'AI handoff') {
+      // Queued notifications can outlive a revocation. Check the current
+      // graph instead of sending a stale signal to a replacement AI.
+      const agent = graph.nodes.get(row.connectionId);
+      if (agent?.owner && agent.item.agent === row.agent && agent.owner.title === row.credit)
+        result.add(agent.id);
+      continue;
+    }
     if (row.id.startsWith('process:') || row.id.startsWith('preset:') ||
         row.source === 'Discord' || row.source === 'Discord discussion') continue;
     if (row.preset) {

@@ -1,5 +1,6 @@
 import {scheduler} from './scheduler/office.mjs';
 import {configuration,officeBots} from './office-bots.mjs';
+import { browserSession, extensionOrigin } from './browser-session.mjs';
 import { accessStore } from './access-store.mjs';
 import { displayName, creditIndex } from './credits.mjs';
 import { projectHistory } from './history.mjs';
@@ -64,7 +65,7 @@ function runningFeed() {
   const clients = new Set();
   const line = (running) => JSON.stringify({ running }) + '\n';
   return {
-    subscribe(res, credential, running, send) {
+    subscribe(res, credential, running, send, allowed) {
       if (clients.size >= 80 || [...clients].filter((c) => c.credential === credential).length >= 8)
         return send(429, { error: 'Activity stream limit reached.' });
       let expiry;
@@ -76,7 +77,7 @@ function runningFeed() {
           if (!res.destroyed) res.end();
         },
         write(data) {
-          if (credential.until <= Date.now() || res.destroyed || !res.write(data)) client.close();
+          if (!allowed() || res.destroyed || !res.write(data)) client.close();
         },
       };
       res.writeHead(200, {
@@ -179,10 +180,29 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
   }
   const profiles = () =>
     [...access.values()].filter((c) => c.name && c.role !== 'worker' && !(c.until <= Date.now()));
+  const origin = env.GEAR_OFFICE_URL ||
+    (env.RENDER ? 'https://gear-xr-office.onrender.com' : 'http://127.0.0.1:8787');
+  const browser = browserSession(origin, storage);
+  function uploadCode(owner, author, until, send, ai) {
+    for (const [key, item] of uploads) if (!uploadValid(item)) uploads.delete(key);
+    if (uploads.size >= 256) return send(429, { error: 'Upload session limit reached.' });
+    const code = 'gx_' + randomBytes(32).toString('hex');
+    uploads.set(hash(code), {
+      owner, author, aiId: ai?.id, expectedProvider: ai?.client,
+      until: Math.min(until || Infinity, Date.now() + 86400000),
+    });
+    return send(200, { code });
+  }
+  function uploadValid(item) {
+    const credential = access.get(item?.owner);
+    if (!credential || credential.until <= Date.now() || item.until <= Date.now()) return false;
+    if (!item.aiId) return true;
+    const grant = storage.grants.get(item.aiId);
+    return grant?.owner === item.owner && grant.client === item.expectedProvider &&
+      grant.write && grant.until > Date.now();
+  }
   const connector = createConnector({
-    origin:
-      env.GEAR_OFFICE_URL ||
-      (env.RENDER ? 'https://gear-xr-office.onrender.com' : 'http://127.0.0.1:8787'),
+    origin,
     secret: storage.secret,
     storage,
     authenticate(key) {
@@ -289,10 +309,27 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
       if (relay && path === '/api/discord/report') return await relay(req, send);
       if (reports && path === '/api/reports') return await reports(req, send);
       if (sync && path === '/api/journal/sync') return await sync(req, send);
+      if (path === '/api/ai-upload-code') {
+        if (req.method !== 'POST' || req.headers.origin !== extensionOrigin ||
+            req.headers['x-gear-extension'] !== '1' ||
+            !req.headers['content-type']?.startsWith('application/json'))
+          return send(403, { error: 'Use the latest GEAR-XR chat extension.' });
+        let raw = '';
+        for await (const chunk of req) {
+          raw += chunk;
+          if (raw.length > 256) return send(413, { error: 'Too large' });
+        }
+        const { provider } = JSON.parse(raw);
+        const g = browser.resolve(req, res, true);
+        if (!g || !['ChatGPT', 'Claude'].includes(provider) || g.client !== provider)
+          return send(401, { error: 'Reconnect this AI in this browser or use a fresh upload code.' });
+        if (!g.write) return send(403, { error: 'Reconnect with shared notes enabled.' });
+        return uploadCode(g.owner, g.author, g.until, send, g);
+      }
       if (path === '/api/chat-journal') {
         const code = req.headers.authorization?.match(/^Bearer (gx_[0-9a-f]{64})$/)?.[1];
         const grant = code && uploads.get(hash(code));
-        if (!grant || grant.until <= Date.now() || !access.has(grant.owner))
+        if (!grant || !uploadValid(grant))
           return send(401, { error: 'Expired upload code' });
         if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
           return send(400, { error: 'JSON required' });
@@ -303,11 +340,18 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
           if (raw.length > 110000) return send(413, { error: 'Message too long' });
         }
         const body = JSON.parse(raw);
-        if (uploads.get(hash(code)) !== grant || grant.until <= Date.now())
+        if (uploads.get(hash(code)) !== grant || !uploadValid(grant))
           return send(401, { error: 'Expired upload code' });
         if (!/^[0-9a-f-]{36}$/.test(body.nonce))
           return send(400, { error: 'Invalid chat session' });
         if (!grant.nonce && ['Claude', 'ChatGPT'].includes(body.provider)) {
+          if (grant.expectedProvider && grant.expectedProvider !== body.provider)
+            return send(403, { error: 'Upload code belongs to another AI.' });
+          if (!grant.aiId) {
+            const ai = [...storage.grants.values()].find(g => g.owner === grant.owner &&
+              g.client === body.provider && g.write && g.until > Date.now());
+            if (ai) Object.assign(grant, { aiId: ai.id, expectedProvider: ai.client, author: ai.author });
+          }
           grant.nonce = body.nonce;
           grant.provider = body.provider;
           return send(200, { ok: true });
@@ -344,19 +388,30 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         return send(200, { id: saved.id });
       }
       const token = req.headers.authorization?.match(/^Bearer ([\w-]{32,128})$/)?.[1];
-      const owner = hash(token || '');
+      // Only same-origin UI requests opt into cookie authentication. A public
+      // tag identifies the expected session but cannot authorize on its own.
+      const marker = req.headers['x-gear-browser'];
+      const stateRequest = req.method === 'GET' && path === '/api/state';
+      if (marker && ((req.headers.origin && req.headers.origin !== origin) ||
+          (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')))
+        return send(403, { error: 'Open the Second Brain directly.' });
+      const session = marker && browser.resolve(req, res, stateRequest);
+      if (marker && !stateRequest && (!session || marker !== session.tag))
+        return send(401, { error: 'AI connection changed. Reopen the team view.' });
+      const web = session && (!token || session.owner !== hash(token)) ? session : null;
+      const owner = web?.owner || hash(token || '');
       const credential = access.get(owner);
-      const role =
-        credential && (!credential.until || credential.until > Date.now()) ? credential.role : null;
-      if (token && !role) return send(401, { error: 'Invalid or expired access key.' });
-      const admin = role === 'admin',
-        member = admin || role === 'member';
-      const chat = admin || (member && credential.chat === true);
-      const allowed = () => access.get(owner) === credential && !(credential.until <= Date.now());
+      const role = credential && !(credential.until <= Date.now())
+        ? (web ? 'member' : credential.role) : null;
+      if ((token || web) && !role) return send(401, { error: 'Invalid or expired access key.' });
+      const admin = role === 'admin', member = admin || role === 'member';
+      const chat = !web && (admin || (member && credential.chat === true));
+      const allowed = () => access.get(owner) === credential && !(credential.until <= Date.now()) &&
+        (!web || (storage.grants.get(web.id) === web && web.until > Date.now()));
       if (req.method === 'GET' && path === '/api/running') {
         if (!member) return send(role ? 403 : 401, { error: 'Team access required.' });
         queue.expire();
-        return feed.subscribe(res, credential, queue.snapshot(), send);
+        return feed.subscribe(res, credential, queue.snapshot(), send, allowed);
       }
       const { sites, channels, githubAvailable } = monitor;
       const changes = (
@@ -379,11 +434,12 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
           serverTime: Date.now(),
           commitPulse: monitor.commitPulse,
           role: role || 'visitor',
+          browser: web ? { name: web.person, tag: web.tag, client: web.client } : undefined,
           catalog,
           ...state,
           ...(member
             ? {
-                journalVersion: journal.version(chat),
+                journalVersion: journal.version(chat || Boolean(web && credential.role === 'admin')),
                 accessVersion: storage.revision,
                 durable: storage.durable,
                 invites: admin
@@ -402,7 +458,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         });
       }
       if (req.method === 'GET' && path === '/api/connections') {
-        const entries = member ? await journal.activityRows(admin) : [];
+        const entries = member ? await journal.activityRows(admin || (web && credential.role === 'admin')) : [];
         if (member && !allowed()) return send(401, { error: 'Access expired.' });
         return send(
           200,
@@ -449,19 +505,14 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
       if (!b || typeof b !== 'object') return send(400, { error: 'Missing body' });
       if (!allowed()) return send(401, { error: 'Access expired.' });
       if (member && path === '/api/journal/pair') {
-        const author = queue.browserName(b.deviceId, owner);
-        if (!author) return send(403, { error: 'Reconnect to Office first.' });
+        const author = web?.person || queue.browserName(b.deviceId, owner);
+        if (!author) return send(403, { error: 'Reconnect your AI first.' });
         for (const [id, g] of uploads)
           if (g.until <= Date.now() || (b.stop === true && g.owner === owner)) uploads.delete(id);
         if (b.stop === true) return send(200, { ok: true });
-        if (uploads.size >= 256) return send(429, { error: 'Upload session limit reached.' });
-        const code = 'gx_' + randomBytes(32).toString('hex');
-        uploads.set(hash(code), {
-          owner,
-          author,
-          until: Math.min(credential.until || Infinity, Date.now() + 86400000),
-        });
-        return send(200, { code });
+        if (web && !web.write)
+          return send(403, { error: 'Reconnect with shared notes enabled.' });
+        return uploadCode(owner, web?.author || author, credential.until, send, web);
       }
       if (member && path === '/api/journal/search') {
         const data = await journal.read({
@@ -486,7 +537,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         const importing = path.endsWith('/import');
         if (importing && b.reviewed !== true)
           return send(400, { error: 'Confirm you reviewed the import.' });
-        const author = queue.browserName(b.deviceId, owner);
+        const author = web?.person || queue.browserName(b.deviceId, owner);
         if (!author) return send(403, { error: 'Connect your browser again.' });
         const credit = typeof b.credit === 'string' ? b.credit.trim() : '';
         if ((importing && !credit) || credit.length > 60 || /[\r\n]/.test(credit))
@@ -515,12 +566,24 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         return send(200, { name });
       }
       if (member && path === '/api/leave') {
+        if (b.signOut && req.headers.origin === origin) {
+          const bound = browser.resolve(req, res, true);
+          if (bound && bound.owner === owner) {
+            await storage.change(() => {
+              if (storage.grants.get(bound.id) !== bound) return false;
+              delete bound.browser;
+              delete bound.confirmation;
+            });
+          }
+          browser.forget(res);
+          for (const [id, item] of uploads) if (item.owner === owner) uploads.delete(id);
+        }
         rooms.leave(owner, b.id);
         queue.leave(b.id, owner);
         return send(200, { ok: true });
       }
       if (member && path === '/api/rooms') {
-        const author = queue.browserName(b.deviceId, owner);
+        const author = web?.person || queue.browserName(b.deviceId, owner);
         if (!author) return send(403, { error: 'Connect your browser again.' });
         try {
           return send(200, rooms.handle(b, owner, author, credential.until));
@@ -530,7 +593,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         }
       }
       if (member && path === '/api/shared-check') {
-        const author = queue.browserName(b.deviceId, owner);
+        const author = web?.person || queue.browserName(b.deviceId, owner);
         if (!author) return send(403, { error: 'Connect to the Office first.' });
         return send(200, { id: queue.queue(b.preset, b.target, author).id });
       }
