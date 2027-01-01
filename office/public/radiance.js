@@ -68,7 +68,7 @@ export function sky(c, x, y, size, time, alpha) {
 
 // Normalized by the projected brain's diameter. The same junctions drive
 // the surface emission texture and the beams that escape into space.
-const vents = [
+export const vents = [
   [-0.328, -0.043, 0.2, -2.91],
   [0.316, -0.078, 0.25, -0.38],
   [-0.244, 0.134, 0.39, 2.57],
@@ -163,7 +163,7 @@ export function beams(c, x, y, size, charge, burst) {
   c.globalCompositeOperation = 'lighter';
   const decay = 1 - ease(burst, 0.01, 0.47);
   for (const [u, v, start, angle] of vents) {
-    const open = ease(charge, start, start + 0.21);
+    const open = ease(charge, start, start + 0.16);
     if (!open) continue;
     const hot = ease(charge, 0.48, 0.99),
       strength = decay * open;
@@ -175,7 +175,7 @@ export function beams(c, x, y, size, charge, burst) {
         .join('');
     c.save();
     c.translate(x + u * size, y + v * size);
-    c.rotate(angle);
+    c.rotate(angle + 0.026 * Math.sin((charge - start) * 6) * open);
     const fan = c.createLinearGradient(0, 0, reach, 0);
     fan.addColorStop(0, '#fffef9');
     fan.addColorStop(0.22, color + 'af');
@@ -196,6 +196,20 @@ export function beams(c, x, y, size, charge, burst) {
     }
     bloom(c, 0, 0, size * 0.103, color, strength * 0.72);
     bloom(c, 0, 0, size * 0.028, '#e4faff', strength);
+    // Flecks break away from each junction before the final release.
+    for (let i = 0; i < 22; i++) {
+      const d = dust[i + Math.floor(start * 1000)];
+      const f = (charge - start) * (1 + d.b * 2) - d.a * 0.5;
+      if (f <= 0 || f >= 1) continue;
+      spark(
+        c,
+        size * f * 0.46,
+        size * f * (d.c - 0.5) * 0.15,
+        0.6 + d.e * 1.3,
+        color,
+        strength * Math.sin(Math.PI * f) * 0.85,
+      );
+    }
     c.restore();
   }
   c.restore();
@@ -230,7 +244,7 @@ export function sweep(c, w, h, u, t) {
   c.save();
   c.globalCompositeOperation = 'lighter';
   const height = Math.min(h * 0.42, w * 0.46);
-  const a = ease(t, 0.2, 0.61) * (1 - ease(t, 1.47, 2.22));
+  const a = ease(t, 0.13, 0.8) * (1 - ease(t, 1.78, 2.78));
   // Synchronized ribbons of sky blue, mint and a thin warm highlight.
   for (let i = 0; i < 76; i++) {
     const d = dust[i],
@@ -260,19 +274,33 @@ export function sweep(c, w, h, u, t) {
   c.restore();
 }
 
-export function ignition(c, x, y, size, time, charge, burst) {
-  const wave = ease(time, 3.95, 5.56),
-    decay = 1 - ease(time, 4.23, 5.79);
+export function ignition(c, x, y, size, age, burst) {
+  const charge = ease(age, -0.68, 0.06),
+    wave = 1 - Math.exp(-Math.max(0, age) * 1.83),
+    decay = 1 - ease(age, 0.22, 2.62);
   c.save();
   c.globalCompositeOperation = 'lighter';
   c.translate(x, y);
+  // A thin, fast front leads the slower, heavier fragments.
+  if (age > 0 && age < 1.55) {
+    const radius = size * (0.025 + 0.91 * wave);
+    const front = c.createRadialGradient(0, 0, 0, 0, 0, radius);
+    front.addColorStop(0, '#ffb46500');
+    front.addColorStop(0.74, '#ff932600');
+    front.addColorStop(0.95, '#ffaf6f38');
+    front.addColorStop(0.986, '#ffe4bd94');
+    front.addColorStop(1, '#fffde500');
+    c.globalAlpha = 0.65 * ease(age, 0, 0.12) * (1 - ease(age, 0.15, 1.55));
+    c.fillStyle = front;
+    c.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+  }
   for (let i = 0; i < 470; i++) {
     const d = dust[i];
     const angle = d.a * tau,
       dx = Math.cos(angle),
       dy = Math.sin(angle);
     const stroke = i < 95;
-    const radius = size * (0.18 + 0.95 * d.c) * (0.18 * charge * charge + wave);
+    const radius = size * (0.18 + 0.95 * d.c) * (0.095 * charge * charge + wave);
     const r = radius * (0.54 + 0.46 * d.e);
     const color = d.d > 0.66 ? mint : d.d > 0.3 ? gold : '#fff9de';
     if (stroke) {
@@ -291,7 +319,7 @@ export function ignition(c, x, y, size, time, charge, burst) {
     }
     spark(c, r * dx, r * dy, 0.45 + 2.4 * d.e ** 6, color, decay * charge * d.b);
   }
-  const heat = charge * decay * (1 - burst);
+  const heat = charge * decay * (1 - burst) * (0.48 + 0.73 * ease(age, -0.11, 0.045));
   bloom(c, 0, 0, size * 0.56, '#ff5817', heat);
   bloom(c, 0, 0, size * (0.17 + 0.43 * burst), '#ff9936', heat);
   bloom(c, 0, 0, size * (0.085 + 0.21 * burst), '#fff7cf', heat);

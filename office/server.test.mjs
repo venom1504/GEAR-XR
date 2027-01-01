@@ -41,10 +41,12 @@ test('Office entrance serves the local model, credits, scripts and typeface with
   assert.match(html, /id="officeHome" aria-label="Back to home"/);
   assert.doesNotMatch(html, /Welcome to|Start now|Open workspace|Team workspace/);
   assert.match(html, /id="skipIntro"/);
+  assert.match(html, /id="introSound"/);
   for (const [file, type] of [
     ['brain.mesh?v=1', 'application/octet-stream'],
     ['entrance.css', 'text/css'],
     ['entrance.js', 'text/javascript'],
+    ['intro-sound.js', 'text/javascript'],
     ['radiance.js', 'text/javascript'],
     ['cortical-surface.js', 'text/javascript'],
     ['manrope.woff2', 'font/woff2'],

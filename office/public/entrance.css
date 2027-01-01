@@ -87,7 +87,9 @@
     0 0 18px #ff783f9c;
   opacity: 0;
 }
-#entrance:not([data-playing]) :is(.introStage, small, #skipIntro, #introMotion),
+#entrance:not([data-playing]) :is(.introStage, small, #skipIntro, #introMotion, #introSound),
+#introSound[aria-pressed='true'] .soundOff,
+#introSound[aria-pressed='false'] .soundOn,
 #entrance[data-playing] #startOffice {
   display: none;
 }
@@ -144,7 +146,7 @@
   top: max(env(safe-area-inset-top), var(--gap));
   text-shadow: 0 1px 3px black;
 }
-#entrance #introMotion {
+#entrance :is(#introMotion, #introSound) {
   bottom: max(env(safe-area-inset-bottom), var(--gap));
   left: var(--gap);
   border: 1px solid #ffffff30;
@@ -152,10 +154,13 @@
   width: 44px;
   padding: 0;
 }
+#entrance #introSound {
+  left: calc(var(--gap) + 54px);
+}
 #introMotion svg {
   stroke-width: 2.4;
 }
-#entrance :is(#skipIntro, #introMotion):hover {
+#entrance :is(#skipIntro, #introMotion, #introSound):hover {
   color: #ffb08e;
   background: #ffffff10;
 }

@@ -1,25 +1,26 @@
 import { paintOrb } from './cortex.js';
 import { corticalSurface } from './cortical-surface.js';
 import { sky, sweep, ignition, beams, ease } from './radiance.js';
+import { introSound } from './intro-sound.js';
 
 const mix = (a, b, u) => a + (b - a) * u;
-const duration = 7.4;
-const revealAt = 0.85;
-const crackAt = 2.43;
+export const timing = Object.freeze({ duration: 11.8, crackAt: 3.55, impactAt: 6.85 });
+const { duration, crackAt, impactAt } = timing;
+const revealAt = 1.25;
 const motion = () => matchMedia('(prefers-reduced-motion: reduce)');
 
 // All layers use the same playback clock, including the transition to the
 // current map. A hidden tab or paused scene never skips ahead on resume.
 export function sequence(t) {
   return {
-    sweep: ease(t, 0, 1.38),
-    lift: ease(t, 0.28, 1.58),
-    reveal: ease(t, revealAt, 1.9),
-    charge: ease(t, crackAt, 4.12),
-    burst: ease(t, 4.13, 5.28),
-    subtitle: ease(t, 4.43, 5.23),
-    handoff: ease(t, 5.93, 7.22),
-    opacity: 1 - ease(t, 6.8, duration),
+    sweep: ease(t, 0, 2.05),
+    lift: ease(t, 0.31, 2.12),
+    reveal: ease(t, revealAt, 2.86),
+    charge: ease(t, crackAt, impactAt),
+    burst: ease(t, impactAt, 8.57),
+    subtitle: ease(t, 7.38, 8.53),
+    handoff: ease(t, 9.48, 11.52),
+    opacity: 1 - ease(t, 10.75, duration),
   };
 }
 
@@ -44,7 +45,7 @@ export function officeEntrance(dialog, map) {
       t = 0,
       wait = 0;
     let model, width, height, ratio, target, homeY;
-    let brain, bg, fx;
+    let brain, bg, fx, sound;
 
     function finish() {
       if (signal.aborted) return;
@@ -65,6 +66,7 @@ export function officeEntrance(dialog, map) {
     function schedule() {
       cancelAnimationFrame(frame);
       last = undefined;
+      if (document.hidden || paused) sound?.stop();
       if (!document.hidden) frame = requestAnimationFrame(tick);
     }
 
@@ -79,6 +81,7 @@ export function officeEntrance(dialog, map) {
       brain = layers[1];
       fx = layers[2].getContext('2d');
       if (!bg || !fx) return finish();
+      sound = introSound(find('#introSound'), timing, signal);
       window.addEventListener('resize', resize, { signal });
       document.addEventListener('visibilitychange', schedule, { signal });
       reduced.addEventListener(
@@ -129,7 +132,7 @@ export function officeEntrance(dialog, map) {
 
     function letterform(s) {
       const portrait = width <= height;
-      title.style.opacity = 1 - ease(t, 5.97, 6.69);
+      title.style.opacity = 1 - ease(t, 9.5, 10.65);
       title.style.top = mix(homeY, height * (portrait ? 0.21 : 0.155), s.lift) + 'px';
       const scale = 1 - (portrait ? 0.19 : 0.49) * s.lift;
       title.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
@@ -193,12 +196,13 @@ export function officeEntrance(dialog, map) {
       bg.fillStyle = '#000';
       bg.fillRect(0, 0, w, h);
       dialog.style.opacity = s.opacity;
-      const diameter = Math.min(w * 1.04, h * 0.927) * (0.74 + 0.26 * s.reveal - 0.035 * s.charge);
+      const settle = ease(t, 1.16, crackAt);
+      const diameter = Math.min(w * 1.04, h * 0.927) * (0.72 + 0.28 * settle - 0.042 * s.charge);
       const x = w / 2,
         y = h * (0.574 - 0.031 * s.burst);
       if (s.reveal > 0 && s.burst < 1) sky(bg, x, y, diameter, t, s.reveal * (1 - s.burst));
       // Settle on a three-quarter view before the first side fissures open.
-      const turn = 1 - ease(t, 0.68, 2.38);
+      const turn = 1 - settle;
       camera(
         x,
         y,
@@ -211,8 +215,9 @@ export function officeEntrance(dialog, map) {
       );
       if (s.burst > 0) emerge(s, x, y);
       if (model && s.charge && s.burst < 0.55) beams(fx, x, y, diameter, s.charge, s.burst);
-      if (t > 3.65 && t < 5.9) ignition(fx, x, y, diameter, t, ease(t, 3.65, 4.28), s.burst);
-      if (t < 2.2) sweep(fx, w, h, s.sweep, t);
+      const impactAge = t - impactAt;
+      if (impactAge > -0.68 && impactAge < 2.62) ignition(fx, x, y, diameter, impactAge, s.burst);
+      if (t < 2.78) sweep(fx, w, h, s.sweep, t);
       letterform(s);
     }
 
@@ -229,10 +234,11 @@ export function officeEntrance(dialog, map) {
         // A slow connection may hold the title briefly. Skip still works.
         if (!model && t > revealAt && t < crackAt) {
           wait += dt;
-          t = brain.hidden || wait >= 1.8 ? 3.65 : revealAt;
+          t = brain.hidden || wait >= 1.8 ? impactAt - 0.68 : revealAt;
         }
       }
       if (t >= duration) return finish();
+      sound?.sync(t, !paused && (!!model || t < revealAt || t >= crackAt));
       try {
         draw();
       } catch (err) {

@@ -26,6 +26,7 @@ const files = new Map(
     'style.css',
     'entrance.css',
     'entrance.js',
+    'intro-sound.js',
     'radiance.js',
     'cortical-surface.js',
     'manrope.woff2',
