@@ -193,3 +193,15 @@ test('owner profile survives restart and stays bound to the original owner key',
   await rotated.ready();
   assert.equal(rotated.access.get(replacement).github, undefined);
 });
+
+test('restore collapses legacy duplicates by owner and provider, keeping newest consent', async () => {
+  const { env, backend } = fixture();
+  const store = accessStore(env, backend);
+  await store.change(() => {
+    for (const [id, client, createdAt] of [['new', 'ChatGPT', 3], ['old', 'ChatGPT', 1], ['other', 'Claude', 2]])
+      store.grants.set(id, { id, client, createdAt, owner: env.GEAR_ADMIN_HASH, used: new Set() });
+  });
+  const restored = accessStore(env, backend);
+  await restored.ready();
+  assert.deepEqual([...restored.grants.keys()], ['new', 'other']);
+});

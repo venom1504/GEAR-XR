@@ -60,10 +60,18 @@ export function accessStore(env, backend) {
         throw Error('Invalid invitation');
       access.set(k, v);
     }
+    // Old snapshots can contain multiple registrations for the same provider.
+    // Keep the latest authorization, even if an earlier one was refreshed later.
+    const latest = new Map();
     for (const g of data.grants) {
       const user = access.get(g.owner);
       if (!user || user.role === 'worker' || (g.chat && user.role !== 'admin' && !user.chat))
         continue;
+      const slot = JSON.stringify([g.owner, g.client]);
+      const prior = latest.get(slot);
+      if (prior && prior.createdAt > g.createdAt) continue;
+      if (prior) grants.delete(prior.id);
+      latest.set(slot, g);
       grants.set(g.id, { ...g, used: new Set(g.used) });
     }
   }

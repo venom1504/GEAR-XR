@@ -403,6 +403,11 @@ export function createConnector(options) {
     for (const table of [tickets, codes, grants])
       for (const [k, x] of table) if (x.until <= now) table.delete(k);
   }
+  // Match the authenticated Office key and allowlisted provider, never display
+  // names or dynamic OAuth registration IDs. Refresh does not replace a grant.
+  function previous(owner, provider) {
+    return [...grants.values()].filter(g => owner && g.owner === owner && g.client === provider);
+  }
   function list() {
     prune();
     return [...grants.values()].map(
@@ -556,7 +561,7 @@ export function createConnector(options) {
       const error = profile.error || profileConflict(profile, user.owner, options.storage?.access);
       if (error) return retry(error, true);
       const until = user.until ?? Number.MAX_SAFE_INTEGER;
-      if (codes.size >= 128 || grants.size >= 128) reject('temporarily_unavailable', 429);
+      if (codes.size >= 128 || (grants.size >= 128 && !previous(user.owner, client.label).length)) reject('temporarily_unavailable', 429);
       const code = random();
       codes.set(digest(code), {
         client,
@@ -608,7 +613,8 @@ export function createConnector(options) {
       )
         reject('invalid_grant');
       codes.delete(key);
-      if (grants.size >= 128) reject('temporarily_unavailable', 429);
+      const replaced = previous(code.owner, client.label);
+      if (grants.size >= 128 && !replaced.length) reject('temporarily_unavailable', 429);
       const id = random().slice(0, 18);
       const tag = random().slice(0, 12);
       const person = code.profile.name;
@@ -637,6 +643,8 @@ export function createConnector(options) {
         until: code.grantUntil,
         used: new Set(),
       });
+      // Commit replacement and new permissions together after successful issuance.
+      for (const old of replaced) grants.delete(old.id);
       // Only bind identity after PKCE succeeds, in the same transaction as the grant.
       if (credential && !credential.profileSet) {
         Object.assign(credential, {

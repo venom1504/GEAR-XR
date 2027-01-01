@@ -477,3 +477,22 @@ test('stale browser registrations explain recovery without asking for a key', as
   assert.doesNotMatch(html, /name="key"/);
   assert.equal((await (await get(url)).json()).error, 'invalid_client');
 });
+
+test('reconnecting replaces only the same owner and provider after a valid exchange', async (t) => {
+  const { connector, register, approve, token, rpc } = await setup(t);
+  const first = await (await register(chatgpt)).json();
+  const old = await (await token(await approve(first, true))).json();
+  const other = await (await register()).json();
+  const separate = await (await token(await approve(other))).json();
+  const next = await (await register(chatgpt)).json();
+  const pending = await approve(next);
+  assert.equal((await token({ ...pending, code_verifier: 'x'.repeat(48) })).status, 400);
+  assert.equal((await rpc(old.access_token, 'tools/list')).status, 200);
+  const fresh = await (await token(await approve(next))).json();
+  assert.equal((await rpc(fresh.access_token, 'tools/list')).status, 200);
+  assert.equal((await rpc(separate.access_token, 'tools/list')).status, 200);
+  assert.equal((await rpc(old.access_token, 'tools/list')).status, 401);
+  assert.equal((await token({ grant_type: 'refresh_token', resource,
+    client_id: first.client_id, refresh_token: old.refresh_token })).status, 400);
+  assert.deepEqual(connector.list().map(g => [g.client, g.write]), [['Claude', false], ['ChatGPT', false]]);
+});
