@@ -9,3 +9,7 @@ sync.json
 
 scheduler/wrangler.toml
 scheduler/.wrangler/
+
+# Reviewed on this computer, sealed before release.
+local-project.json
+ml-checks.json

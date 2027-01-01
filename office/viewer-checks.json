@@ -1,0 +1,1455 @@
+{
+  "ranAt": "2027-01-01T10:49:55.152Z",
+  "revision": "ff003e4fc048413da9dd404f6077b2e20e5a4048",
+  "checks": [
+    {
+      "id": "check:2f52cc2762b214bc7bfc",
+      "file": "tests/abc-grid-3d.test.mjs",
+      "line": 12,
+      "name": "3D cube centers use all three CCF axes and the existing brain transform",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.63
+    },
+    {
+      "id": "check:bea4d36bd64593626ce4",
+      "file": "tests/abc-grid-3d.test.mjs",
+      "line": 25,
+      "name": "3D instances retain observed zeros but omit missing, low-count and unavailable Z values",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.653
+    },
+    {
+      "id": "check:c69626c19fe9a1930fa1",
+      "file": "tests/abc-grid-anatomy.test.mjs",
+      "line": 9,
+      "name": "CCF coronal reference uses actual source voxels without a hemisphere flip",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 52.645
+    },
+    {
+      "id": "check:9a20790ddc31cf8b99a4",
+      "file": "tests/abc-grid-anatomy.test.mjs",
+      "line": 40,
+      "name": "square region names use observed-cell source labels and current section/filter",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.62
+    },
+    {
+      "id": "check:eb09857f9e3981a9fac7",
+      "file": "tests/abc-grid-anatomy.test.mjs",
+      "line": 59,
+      "name": "cube region lookup intersects the same physical AP slab across source sections",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.111
+    },
+    {
+      "id": "check:146502e25ceb4fc5f4fe",
+      "file": "tests/abc-grid-anatomy.test.mjs",
+      "line": 76,
+      "name": "small sections zoom while retaining measured bins outside the anatomy",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.215
+    },
+    {
+      "id": "check:162e3eecf222aa34cdb5",
+      "file": "tests/abc-grid-series.test.mjs",
+      "line": 4,
+      "name": "Coronal series follows physical AP order and retains observed zero bins",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.934
+    },
+    {
+      "id": "check:20ec41c6993a20f745e0",
+      "file": "tests/abc-grid-series.test.mjs",
+      "line": 22,
+      "name": "Five previews span eligible levels regardless of expression intensity",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.171
+    },
+    {
+      "id": "check:5ca77b51bc6031b4e14d",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 22,
+      "name": "section-only density uses full projected area; low-count square is missing",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.39
+    },
+    {
+      "id": "check:0a1c3b0e045922d685d9",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 36,
+      "name": "mean includes zeros and fraction uses strict threshold",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.179
+    },
+    {
+      "id": "check:5e217814837ca8ea2192",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 45,
+      "name": "filters define the reference; constant and singleton scores are unavailable",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.159
+    },
+    {
+      "id": "check:a0b5133c92340b9457e6",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 54,
+      "name": "nonfinite RNA is missing, zero is observed, negative coordinates use floor",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.097
+    },
+    {
+      "id": "check:4af364554983f0e5045f",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 63,
+      "name": "Z-scores center on zero with sample variance one",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.116
+    },
+    {
+      "id": "check:238a1ddfef4d020a81e9",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 72,
+      "name": "grid size changes denominator and aggregation, never section pooling",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.083
+    },
+    {
+      "id": "check:f465e366b58a9b044769",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 79,
+      "name": "invalid settings reject instead of fabricating values",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.234
+    },
+    {
+      "id": "check:b26408f06cfa626c6769",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 90,
+      "name": "real ABC Met grid conserves measured cells and threshold counts without filling gaps",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 237.363
+    },
+    {
+      "id": "check:de4a0f98f461273fade9",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 133,
+      "name": "default analysis is mean log RNA, including zero-valued cells",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.257
+    },
+    {
+      "id": "check:c03860a2821ce9d969d0",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 143,
+      "name": "density Z uses log1p reference but retains raw density for display/export",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.203
+    },
+    {
+      "id": "check:360a3abac4073218568d",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 153,
+      "name": "gene reference spans sampled sections without pooling overlapping section squares",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.357
+    },
+    {
+      "id": "check:2ac73a876fef721e4d88",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 179,
+      "name": "3D cube density uses AP, DV and ML, with cubic millimeters as denominator",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.169
+    },
+    {
+      "id": "check:e2b23a00abf7e12b9c8b",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 223,
+      "name": "volume gene reference spans observed cubes without filling unobserved space",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.182
+    },
+    {
+      "id": "check:3ea6108f89beb4e15a00",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 247,
+      "name": "heatmaps separate recorded sections while volume combines their cells by location",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.217
+    },
+    {
+      "id": "check:df4ed1cce558b850d6e8",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 277,
+      "name": "fine grids preserve mixed regions, source sections and one-cell measurements",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.532
+    },
+    {
+      "id": "check:3f1857100c6c3644971f",
+      "file": "tests/abc-grid.test.mjs",
+      "line": 312,
+      "name": "progressive grid builds preserve bins and report ordered progress at both spacings",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 29.728
+    },
+    {
+      "id": "check:9c5de82a2ffae89d733b",
+      "file": "tests/mouse-annotations.test.mjs",
+      "line": 14,
+      "name": "official annotation and anatomical preview have identical voxel coordinates",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.926
+    },
+    {
+      "id": "check:b96de7445bcd32a9d0c8",
+      "file": "tests/mouse-annotations.test.mjs",
+      "line": 20,
+      "name": "compact annotation values use the official name mapping, not MBA structure IDs",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 165.265
+    },
+    {
+      "id": "check:57cf8d5f3df32d181b13",
+      "file": "tests/mouse-annotations.test.mjs",
+      "line": 26,
+      "name": "each selectable region focuses a voxel within that region or its official descendants",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.661
+    },
+    {
+      "id": "check:c1197d21e887e07dbcf3",
+      "file": "tests/mouse-annotations.test.mjs",
+      "line": 35,
+      "name": "slice clicks respect all three plane orientations and ignore letterboxing",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.166
+    },
+    {
+      "id": "check:ba37c68d792cb5044a84",
+      "file": "tests/mouse-annotations.test.mjs",
+      "line": 43,
+      "name": "every displayed label surface has valid triangles and a unique face-to-label range",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 111.447
+    },
+    {
+      "id": "check:d5744b767eaab1263b03",
+      "file": "tests/mouse-cell-expression.test.mjs",
+      "line": 12,
+      "name": "ABC expression uses the recommended mouse and measured, checksum-pinned panel",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 2.761
+    },
+    {
+      "id": "check:b2267ac85a2ad491a2aa",
+      "file": "tests/mouse-cell-expression.test.mjs",
+      "line": 23,
+      "name": "every gene payload has valid original float32 values, exact cell-ID alignment and source fixtures",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 22773.544
+    },
+    {
+      "id": "check:a7f82544fb12a75b72d7",
+      "file": "tests/mouse-cell-expression.test.mjs",
+      "line": 37,
+      "name": "continuous display saturates without altering values and distinguishes missing from zero",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.3
+    },
+    {
+      "id": "check:fbc640fc9e5f6e163a13",
+      "file": "tests/mouse-cell-expression.test.mjs",
+      "line": 45,
+      "name": "every selectable gene displays the Allen name with its original symbol",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 9.907
+    },
+    {
+      "id": "check:fc6c5cb635e0663681aa",
+      "file": "tests/mouse-cells.test.mjs",
+      "line": 16,
+      "name": "official single-mouse provenance, exclusions and full-source counts reconcile",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 20.097
+    },
+    {
+      "id": "check:0ba9d2f5e8b5970b96ad",
+      "file": "tests/mouse-cells.test.mjs",
+      "line": 25,
+      "name": "full binary set exactly reproduces source region/taxonomy counts and valid scores",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 112.716
+    },
+    {
+      "id": "check:5442a3b654101c1dbdb7",
+      "file": "tests/mouse-cells.test.mjs",
+      "line": 37,
+      "name": "binary decoder preserves source identifiers, source coordinates and confidence scores",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.916
+    },
+    {
+      "id": "check:9507489db3b6d41a5dd3",
+      "file": "tests/mouse-cells.test.mjs",
+      "line": 52,
+      "name": "CCF AP/DV/ML points transform into the existing RAS anatomy without mirroring",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.168
+    },
+    {
+      "id": "check:6e015dfcefa1464d1021",
+      "file": "tests/mouse-cells.test.mjs",
+      "line": 58,
+      "name": "categorical counts and point filters intersect on region and type without sampling",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 48.571
+    },
+    {
+      "id": "check:4da7ac65d1b7ffa181e7",
+      "file": "tests/mouse-cells.test.mjs",
+      "line": 66,
+      "name": "decoder rejects truncated or inconsistent binary assets",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 6.788
+    },
+    {
+      "id": "check:6bae0ab6986789970790",
+      "file": "tests/mouse-cells.test.mjs",
+      "line": 71,
+      "name": "recorded-section filters preserve exact cells and intersect taxonomy/region filters",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 22.99
+    },
+    {
+      "id": "check:2caa6560e0a0e815a2b7",
+      "file": "tests/mouse-cells.test.mjs",
+      "line": 86,
+      "name": "every packed 128-bit ID resolves to its original viewer row",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1164.294
+    },
+    {
+      "id": "check:41b4319b6ab9c9031b47",
+      "file": "tests/mouse-cutaway.test.mjs",
+      "line": 17,
+      "name": "cut face matches the existing RAS/world transformation in every plane",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.268
+    },
+    {
+      "id": "check:26116da3f90f11ca6706",
+      "file": "tests/mouse-cutaway.test.mjs",
+      "line": 33,
+      "name": "clipping discards the removed side and side reversal preserves the same cut position",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.223
+    },
+    {
+      "id": "check:ca322e7ac7156cac47a5",
+      "file": "tests/mouse-cutaway.test.mjs",
+      "line": 49,
+      "name": "cut picking preserves exact internal annotation labels instead of nearest outer surface",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 13.566
+    },
+    {
+      "id": "check:c10e81e421dc230d24b5",
+      "file": "tests/mouse-cutaway.test.mjs",
+      "line": 73,
+      "name": "layer choices are actual available siblings and do not invent missing layers",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.664
+    },
+    {
+      "id": "check:4c8dbf7a599667ca0492",
+      "file": "tests/mouse-cutaway.test.mjs",
+      "line": 94,
+      "name": "switching differently sized planes reallocates GPU texture storage and releases old images",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 14.551
+    },
+    {
+      "id": "check:eb8112dde7c98a36c8ba",
+      "file": "tests/mouse-cutaway.test.mjs",
+      "line": 116,
+      "name": "increasing cut depth removes more tissue consistently on either side of all planes",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.185
+    },
+    {
+      "id": "check:4bfa4b41e680c4fc41e3",
+      "file": "tests/mouse-cutaway.test.mjs",
+      "line": 131,
+      "name": "empty end slices have no opaque cut pixels; real pixels retain original colors",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 83.846
+    },
+    {
+      "id": "check:d804a933d04d5bb7c62c",
+      "file": "tests/mouse-expression.test.mjs",
+      "line": 8,
+      "name": "six mouse genes and ten separate adult coronal experiments have auditable source measurements",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 14.927
+    },
+    {
+      "id": "check:9ec80cbde3e377766e7c",
+      "file": "tests/mouse-expression.test.mjs",
+      "line": 19,
+      "name": "exact-ID lookup preserves observed zero and never fills missing data from parent regions",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.219
+    },
+    {
+      "id": "check:c98708e83fb7ebaf1877",
+      "file": "tests/mouse-expression.test.mjs",
+      "line": 25,
+      "name": "downloaded original records and grid archives match recorded checksums",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 14.305
+    },
+    {
+      "id": "check:abff39c2f94adfa46044",
+      "file": "tests/mouse-loading.test.mjs",
+      "line": 5,
+      "name": "download progress follows actual bytes, including short and oversized failures",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 4.135
+    },
+    {
+      "id": "check:9db20f0313e6ef44e5a1",
+      "file": "tests/mouse-loading.test.mjs",
+      "line": 12,
+      "name": "preparation counts only completed cells and yields between bounded batches",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 4.916
+    },
+    {
+      "id": "check:ae7d4164ab72331b43bb",
+      "file": "tests/mouse-selection.test.mjs",
+      "line": 6,
+      "name": "selected parent outline uses only the original triangles of its descendant union",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 3.523
+    },
+    {
+      "id": "check:ec6c5b8442ccb9e49117",
+      "file": "tests/mouse-selection.test.mjs",
+      "line": 14,
+      "name": "slice outlines follow the real selected annotation union and exclude interior subdivision boundaries",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 25.357
+    },
+    {
+      "id": "check:fa7bb2c73e8776088377",
+      "file": "tests/neighbors.test.mjs",
+      "line": 13,
+      "name": "estimate vectors are separate, hash-bound to measured genes, and reproduce spatial neighbors",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 578.112
+    },
+    {
+      "id": "check:a120194dca95c369bd57",
+      "file": "tests/presentation.test.mjs",
+      "line": 5,
+      "name": "page controls have unique IDs and public navigation assets resolve",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.142
+    },
+    {
+      "id": "check:adf2cf1bb127018aff7b",
+      "file": "tests/presentation.test.mjs",
+      "line": 14,
+      "name": "the structural starting example retains substantially more confidence-filtered source residues",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.801
+    },
+    {
+      "id": "check:20432e24f0dbaf486dd3",
+      "file": "tests/ranking.test.mjs",
+      "line": 8,
+      "name": "every ranking is independently reproduced from same-study raw areas and verified genetic scores",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 16.727
+    },
+    {
+      "id": "check:7d4bc46a569a45a013b2",
+      "file": "tests/ranking.test.mjs",
+      "line": 30,
+      "name": "ranking replaces highest-RNA default and never fills absent enrichment",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.188
+    },
+    {
+      "id": "check:cd20587daed377a19cea",
+      "file": "tests/ranking.test.mjs",
+      "line": 37,
+      "name": "pathway filters only narrow ranked results and do not replace genetic filtering",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.367
+    },
+    {
+      "id": "check:b0ab906a7523b4ae07fc",
+      "file": "tests/ranking.test.mjs",
+      "line": 44,
+      "name": "mapped raw measurements agree with enrichment inputs; genetic snapshot rows agree with scores",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.333
+    },
+    {
+      "id": "check:57f6b7e673ee0398b463",
+      "file": "tests/viewer-utils.test.mjs",
+      "line": 5,
+      "name": "camera fits the full box at wide and narrow aspect ratios",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.995
+    },
+    {
+      "id": "check:d5d9ed9f8a535d65bd49",
+      "file": "tests/viewer-utils.test.mjs",
+      "line": 34,
+      "name": "headset control is available only when immersive VR is supported",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.185
+    },
+    {
+      "id": "check:c1f17b1a21fa7b516ac7",
+      "file": "tests/viewer-utils.test.mjs",
+      "line": 42,
+      "name": "ordinary scrolling is reserved for the page; modified scrolling requests zoom",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.087
+    },
+    {
+      "id": "check:cee2426d3edb096fdc70",
+      "file": "protooype/tests/abc-grid-3d.test.mjs",
+      "line": 12,
+      "name": "3D cube centers use all three CCF axes and the existing brain transform",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.579
+    },
+    {
+      "id": "check:4d8625b3401fd2bf5ff9",
+      "file": "protooype/tests/abc-grid-3d.test.mjs",
+      "line": 25,
+      "name": "3D instances retain observed zeros but omit missing, low-count and unavailable Z values",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.471
+    },
+    {
+      "id": "check:0abfdc0c88ee19abc16d",
+      "file": "protooype/tests/abc-grid-anatomy.test.mjs",
+      "line": 9,
+      "name": "CCF coronal reference uses actual source voxels without a hemisphere flip",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 48.172
+    },
+    {
+      "id": "check:0309946420ca17bdff43",
+      "file": "protooype/tests/abc-grid-anatomy.test.mjs",
+      "line": 40,
+      "name": "square region names use observed-cell source labels and current section/filter",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.581
+    },
+    {
+      "id": "check:027ba26da6001b2784cb",
+      "file": "protooype/tests/abc-grid-anatomy.test.mjs",
+      "line": 59,
+      "name": "cube region lookup intersects the same physical AP slab across source sections",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.108
+    },
+    {
+      "id": "check:a4272732ec5a8ccb86b7",
+      "file": "protooype/tests/abc-grid-anatomy.test.mjs",
+      "line": 76,
+      "name": "small sections zoom while retaining measured bins outside the anatomy",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.218
+    },
+    {
+      "id": "check:95662b868c3cc92f5f61",
+      "file": "protooype/tests/abc-grid-packed.test.mjs",
+      "line": 70,
+      "name": "Packed volume matches the original grid, annotations and reference",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 4.39
+    },
+    {
+      "id": "check:e250989ebc58da077137",
+      "file": "protooype/tests/abc-grid-packed.test.mjs",
+      "line": 70,
+      "name": "Packed section matches the original grid, annotations and reference",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.535
+    },
+    {
+      "id": "check:127378d4127e40b01069",
+      "file": "protooype/tests/abc-grid-packed.test.mjs",
+      "line": 81,
+      "name": "The batched fallback keeps a complete reference and honors cancellation",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.714
+    },
+    {
+      "id": "check:0efcfb3c50581b7b6905",
+      "file": "protooype/tests/abc-grid-series.test.mjs",
+      "line": 4,
+      "name": "Coronal series follows physical AP order and retains observed zero bins",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.889
+    },
+    {
+      "id": "check:e70b70e63c680ef0b88a",
+      "file": "protooype/tests/abc-grid-series.test.mjs",
+      "line": 22,
+      "name": "Five previews span eligible levels regardless of expression intensity",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.177
+    },
+    {
+      "id": "check:30cff0a263ecd3c411da",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 22,
+      "name": "section-only density uses full projected area; low-count square is missing",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.354
+    },
+    {
+      "id": "check:472856f5910835676bf9",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 36,
+      "name": "mean includes zeros and fraction uses strict threshold",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.177
+    },
+    {
+      "id": "check:5507056030feb7d6515f",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 45,
+      "name": "filters define the reference; constant and singleton scores are unavailable",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.156
+    },
+    {
+      "id": "check:37988279c39d1d1c9339",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 54,
+      "name": "nonfinite RNA is missing, zero is observed, negative coordinates use floor",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.096
+    },
+    {
+      "id": "check:350112c397cd75a17185",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 63,
+      "name": "Z-scores center on zero with sample variance one",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.117
+    },
+    {
+      "id": "check:e35f4e1044fe933e6288",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 72,
+      "name": "grid size changes denominator and aggregation, never section pooling",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.082
+    },
+    {
+      "id": "check:e344acae509a5a3ea9d8",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 79,
+      "name": "invalid settings reject instead of fabricating values",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.232
+    },
+    {
+      "id": "check:9a1d58a859805a8d7179",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 90,
+      "name": "real ABC Met grid conserves measured cells and threshold counts without filling gaps",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 224.903
+    },
+    {
+      "id": "check:313185856f31e4af81a6",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 133,
+      "name": "default analysis is mean log RNA, including zero-valued cells",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.247
+    },
+    {
+      "id": "check:61f2f0e47a841427edda",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 143,
+      "name": "density Z uses log1p reference but retains raw density for display/export",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.212
+    },
+    {
+      "id": "check:59b526eae710bf1a945f",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 153,
+      "name": "gene reference spans sampled sections without pooling overlapping section squares",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.356
+    },
+    {
+      "id": "check:1358348a8d4a1944590a",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 179,
+      "name": "3D cube density uses AP, DV and ML, with cubic millimeters as denominator",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.17
+    },
+    {
+      "id": "check:9515b1dce8d0bad395d6",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 223,
+      "name": "volume gene reference spans observed cubes without filling unobserved space",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.18
+    },
+    {
+      "id": "check:a5bb04cdf68d5f8ea9fc",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 247,
+      "name": "heatmaps separate recorded sections while volume combines their cells by location",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.217
+    },
+    {
+      "id": "check:d2f643634630cad74619",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 277,
+      "name": "fine grids preserve mixed regions, source sections and one-cell measurements",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.518
+    },
+    {
+      "id": "check:5c5dca497b3a235ad82d",
+      "file": "protooype/tests/abc-grid.test.mjs",
+      "line": 312,
+      "name": "progressive grid builds preserve bins and report ordered progress at both spacings",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 28.776
+    },
+    {
+      "id": "check:82e4d738dc1f43f17ad2",
+      "file": "protooype/tests/abc1.test.mjs",
+      "line": 20,
+      "name": "ABCA-1 blocks cover the registered labeled cohort once, even when loaded in reverse",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1181.436
+    },
+    {
+      "id": "check:cbdcc08a8837d8c8d80f",
+      "file": "protooype/tests/abc1.test.mjs",
+      "line": 80,
+      "name": "Bad block bytes and gaps in the manifest are rejected",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 2.516
+    },
+    {
+      "id": "check:0820d807b5794efc2baf",
+      "file": "protooype/tests/abc2-stream.test.mjs",
+      "line": 8,
+      "name": "ABCA-2 spatial blocks restore the exact original rows in any arrival order",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 677.988
+    },
+    {
+      "id": "check:e17a2e173aed7a83924a",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 21,
+      "name": "human RNA uses all 20 existing genes and preserves original probe and sample identity",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 78.907
+    },
+    {
+      "id": "check:54f96d449231835465df",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 47,
+      "name": "regional RNA weights donor means equally, keeps zero and excludes missing values",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.466
+    },
+    {
+      "id": "check:9dddc3c40767ae32f86a",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 64,
+      "name": "human crosswalk never borrows other hemisphere or interpolates unmapped parcels",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 9.74
+    },
+    {
+      "id": "check:a950243c7cdf9c530762",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 77,
+      "name": "continuous legend and surface colors share exact endpoints, with explicit missing color",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.241
+    },
+    {
+      "id": "check:5d5ad287f4e8f58feace",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 84,
+      "name": "cell-type package keeps all actual nuclei, source annotations and t-SNE rather than anatomy",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 9.251
+    },
+    {
+      "id": "check:1ded1e26071d2efe51ce",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 123,
+      "name": "cell class and donor filters retain exact source records",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 4.937
+    },
+    {
+      "id": "check:32dbeb07bf5cdcecbd92",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 135,
+      "name": "childhood ISH catalog contains only real source experiments and sections",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 4.042
+    },
+    {
+      "id": "check:e8cc09e3ef1db282229e",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 177,
+      "name": "cached ISH images match source URL and recorded hash",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 17.515
+    },
+    {
+      "id": "check:3e243a228e980900ebcc",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 189,
+      "name": "CSV exports preserve source identifiers, quotes and missing ages",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.181
+    },
+    {
+      "id": "check:dfd6eba1a4c4000aa89f",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 199,
+      "name": "tissue viewer preserves exact source identity and original stain view at higher detail",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.332
+    },
+    {
+      "id": "check:f8776be64c65ddfa662a",
+      "file": "protooype/tests/human-data.test.mjs",
+      "line": 216,
+      "name": "fit and 1:1 tissue zoom keep the whole section and correct aspect ratio",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.177
+    },
+    {
+      "id": "check:ad44709ad80247d89eb9",
+      "file": "protooype/tests/mouse-annotations.test.mjs",
+      "line": 14,
+      "name": "official annotation and anatomical preview have identical voxel coordinates",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.93
+    },
+    {
+      "id": "check:fee6b9b22344cfd35d00",
+      "file": "protooype/tests/mouse-annotations.test.mjs",
+      "line": 20,
+      "name": "compact annotation values use the official name mapping, not MBA structure IDs",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 169.931
+    },
+    {
+      "id": "check:3386a8899df98960c7b4",
+      "file": "protooype/tests/mouse-annotations.test.mjs",
+      "line": 26,
+      "name": "each selectable region focuses a voxel within that region or its official descendants",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.512
+    },
+    {
+      "id": "check:8f2552db56af667aea5c",
+      "file": "protooype/tests/mouse-annotations.test.mjs",
+      "line": 35,
+      "name": "slice clicks respect all three plane orientations and ignore letterboxing",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.155
+    },
+    {
+      "id": "check:31e09b12d0bb5dabd5e7",
+      "file": "protooype/tests/mouse-annotations.test.mjs",
+      "line": 43,
+      "name": "every displayed label surface has valid triangles and a unique face-to-label range",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 112.22
+    },
+    {
+      "id": "check:12cfe04775e7ee4bab4d",
+      "file": "protooype/tests/mouse-cell-expression.test.mjs",
+      "line": 12,
+      "name": "ABC expression uses the recommended mouse and measured, checksum-pinned panel",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.724
+    },
+    {
+      "id": "check:a65ed6f8590afcc4a30d",
+      "file": "protooype/tests/mouse-cell-expression.test.mjs",
+      "line": 20,
+      "name": "every gene payload has valid original float32 values, exact cell-ID alignment and source fixtures",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 560.166
+    },
+    {
+      "id": "check:9a6807bf9c67c2e26bb7",
+      "file": "protooype/tests/mouse-cell-expression.test.mjs",
+      "line": 34,
+      "name": "continuous display saturates without altering values and distinguishes missing from zero",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.32
+    },
+    {
+      "id": "check:59164d99373727199919",
+      "file": "protooype/tests/mouse-cells.test.mjs",
+      "line": 16,
+      "name": "official single-mouse provenance, exclusions and full-source counts reconcile",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 17.387
+    },
+    {
+      "id": "check:1def56d8f36e2cbb2eb5",
+      "file": "protooype/tests/mouse-cells.test.mjs",
+      "line": 25,
+      "name": "full binary set exactly reproduces source region/taxonomy counts and valid scores",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 110.93
+    },
+    {
+      "id": "check:125a6721bd03b2ba8336",
+      "file": "protooype/tests/mouse-cells.test.mjs",
+      "line": 37,
+      "name": "binary decoder preserves source identifiers, source coordinates and confidence scores",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.897
+    },
+    {
+      "id": "check:7b1aef79a179e3601e9b",
+      "file": "protooype/tests/mouse-cells.test.mjs",
+      "line": 52,
+      "name": "CCF AP/DV/ML points transform into the existing RAS anatomy without mirroring",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.188
+    },
+    {
+      "id": "check:4e1f9ce4f8659e5e111a",
+      "file": "protooype/tests/mouse-cells.test.mjs",
+      "line": 58,
+      "name": "categorical counts and point filters intersect on region and type without sampling",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 46.266
+    },
+    {
+      "id": "check:5e6e6280c2f7aedf6efc",
+      "file": "protooype/tests/mouse-cells.test.mjs",
+      "line": 66,
+      "name": "decoder rejects truncated or inconsistent binary assets",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 5.473
+    },
+    {
+      "id": "check:a897f20e7138bc77280a",
+      "file": "protooype/tests/mouse-cells.test.mjs",
+      "line": 71,
+      "name": "recorded-section filters preserve exact cells and intersect taxonomy/region filters",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 21.607
+    },
+    {
+      "id": "check:25e49d9f73c60864f892",
+      "file": "protooype/tests/mouse-cells.test.mjs",
+      "line": 86,
+      "name": "every packed 128-bit ID resolves to its original viewer row",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1123.271
+    },
+    {
+      "id": "check:8264a6a088f8a6a476df",
+      "file": "protooype/tests/mouse-cutaway.test.mjs",
+      "line": 17,
+      "name": "cut face matches the existing RAS/world transformation in every plane",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.243
+    },
+    {
+      "id": "check:055f894285686026d8dd",
+      "file": "protooype/tests/mouse-cutaway.test.mjs",
+      "line": 33,
+      "name": "clipping discards the removed side and side reversal preserves the same cut position",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.221
+    },
+    {
+      "id": "check:4f3d94971a3c4f907996",
+      "file": "protooype/tests/mouse-cutaway.test.mjs",
+      "line": 49,
+      "name": "cut picking preserves exact internal annotation labels instead of nearest outer surface",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 13.082
+    },
+    {
+      "id": "check:95201c683908146a31ea",
+      "file": "protooype/tests/mouse-cutaway.test.mjs",
+      "line": 73,
+      "name": "layer choices are actual available siblings and do not invent missing layers",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.668
+    },
+    {
+      "id": "check:2fb7361bda583c0fd56c",
+      "file": "protooype/tests/mouse-cutaway.test.mjs",
+      "line": 94,
+      "name": "switching differently sized planes reallocates GPU texture storage and releases old images",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 13.408
+    },
+    {
+      "id": "check:0d6e0e8039403c711328",
+      "file": "protooype/tests/mouse-cutaway.test.mjs",
+      "line": 116,
+      "name": "increasing cut depth removes more tissue consistently on either side of all planes",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.191
+    },
+    {
+      "id": "check:cf0cf7eb3ddf8b85e280",
+      "file": "protooype/tests/mouse-cutaway.test.mjs",
+      "line": 131,
+      "name": "empty end slices have no opaque cut pixels; real pixels retain original colors",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 86.824
+    },
+    {
+      "id": "check:bf22627a1911b948c621",
+      "file": "protooype/tests/mouse-expression.test.mjs",
+      "line": 8,
+      "name": "six mouse genes and ten separate adult coronal experiments have auditable source measurements",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 14.467
+    },
+    {
+      "id": "check:70170f66869beff148f7",
+      "file": "protooype/tests/mouse-expression.test.mjs",
+      "line": 19,
+      "name": "exact-ID lookup preserves observed zero and never fills missing data from parent regions",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.214
+    },
+    {
+      "id": "check:c8113c3d195bf109da44",
+      "file": "protooype/tests/mouse-expression.test.mjs",
+      "line": 25,
+      "name": "downloaded original records and grid archives match recorded checksums",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 13.844
+    },
+    {
+      "id": "check:49093fc95cd8f6375397",
+      "file": "protooype/tests/mouse-loading.test.mjs",
+      "line": 5,
+      "name": "download progress follows actual bytes, including short and oversized failures",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 3.712
+    },
+    {
+      "id": "check:1abca975808e016dfd3b",
+      "file": "protooype/tests/mouse-loading.test.mjs",
+      "line": 12,
+      "name": "preparation counts only completed cells and yields between bounded batches",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 4.925
+    },
+    {
+      "id": "check:0c8615e696b3603aa862",
+      "file": "protooype/tests/mouse-projection-input.test.mjs",
+      "line": 16,
+      "name": "Unweighted lists resolve ordered symbols and versioned Ensembl IDs within each release",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 2.464
+    },
+    {
+      "id": "check:fb73a344abf82951807b",
+      "file": "protooype/tests/mouse-projection-input.test.mjs",
+      "line": 29,
+      "name": "Weighted CSV, whitespace and gEAR tables preserve signed coefficients and names",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.398
+    },
+    {
+      "id": "check:cc45d000055604dd69d7",
+      "file": "protooype/tests/mouse-projection-input.test.mjs",
+      "line": 57,
+      "name": "Invalid projections fail before loading and never silently drop genes or replace weights",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.601
+    },
+    {
+      "id": "check:e907a5ad33b6d6d44d7f",
+      "file": "protooype/tests/mouse-projection-input.test.mjs",
+      "line": 81,
+      "name": "Projection weight limits apply to every column and gene",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.685
+    },
+    {
+      "id": "check:1530fa330a4f90669587",
+      "file": "protooype/tests/mouse-projection-math.test.mjs",
+      "line": 20,
+      "name": "PCA projects signed loadings without centering or changing cell order or input data",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.749
+    },
+    {
+      "id": "check:313ad718e4675f261698",
+      "file": "protooype/tests/mouse-projection-math.test.mjs",
+      "line": 32,
+      "name": "Binary Gene Count counts each detected gene once, including tiny positive values",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.303
+    },
+    {
+      "id": "check:4f4eda0dc6e31daf0790",
+      "file": "protooype/tests/mouse-projection-math.test.mjs",
+      "line": 39,
+      "name": "least squares solves jointly and keeps negative coefficients and original pattern scales",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.323
+    },
+    {
+      "id": "check:726bab6f52dd7a9078f7",
+      "file": "protooype/tests/mouse-projection-math.test.mjs",
+      "line": 43,
+      "name": "fixed-gene NMF refits overlapping patterns under nonnegativity instead of clipping",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.226
+    },
+    {
+      "id": "check:4a62396c1252b7b689ab",
+      "file": "protooype/tests/mouse-projection-math.test.mjs",
+      "line": 50,
+      "name": "eight-pattern nonnegative refits satisfy the least-squares optimality conditions",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 2.675
+    },
+    {
+      "id": "check:8e60edd41755ee40af22",
+      "file": "protooype/tests/mouse-projection-math.test.mjs",
+      "line": 71,
+      "name": "ill-defined signatures and invalid expression inputs fail explicitly",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.414
+    },
+    {
+      "id": "check:f2f7d5b13f39fd689e86",
+      "file": "protooype/tests/mouse-projection-math.test.mjs",
+      "line": 111,
+      "name": "progress is bounded, monotone and reaches completion",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 3.851
+    },
+    {
+      "id": "check:88e5f9be3ab025621262",
+      "file": "protooype/tests/mouse-projection-math.test.mjs",
+      "line": 123,
+      "name": "signed display separates negative scores, zero and missing values without changing the RNA scale",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.303
+    },
+    {
+      "id": "check:eac72fc4e9fe13f706c6",
+      "file": "protooype/tests/mouse-projection-panel.test.mjs",
+      "line": 9,
+      "name": "ABCA-1 full projection panel matches all source gene IDs and verified cell order",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1307.408
+    },
+    {
+      "id": "check:d0846d262e11268a3765",
+      "file": "protooype/tests/mouse-projection-panel.test.mjs",
+      "line": 9,
+      "name": "ABCA-2 full projection panel matches all source gene IDs and verified cell order",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 599.468
+    },
+    {
+      "id": "check:950ded85a287336c048d",
+      "file": "protooype/tests/mouse-projection-panel.test.mjs",
+      "line": 48,
+      "name": "streaming projection consumes a single reusable buffer and rejects incomplete input",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.391
+    },
+    {
+      "id": "check:80be3bd56135722ab908",
+      "file": "protooype/tests/mouse-selection.test.mjs",
+      "line": 6,
+      "name": "selected parent outline uses only the original triangles of its descendant union",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 3.292
+    },
+    {
+      "id": "check:6d420c9cdc896f05077a",
+      "file": "protooype/tests/mouse-selection.test.mjs",
+      "line": 14,
+      "name": "slice outlines follow the real selected annotation union and exclude interior subdivision boundaries",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 24.77
+    },
+    {
+      "id": "check:68600f3e8a301bcf3de4",
+      "file": "protooype/tests/neighbors.test.mjs",
+      "line": 7,
+      "name": "estimate vectors are separate, hash-bound to measured genes, and reproduce spatial neighbors",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 549.753
+    },
+    {
+      "id": "check:a32a88c2040c7410554c",
+      "file": "protooype/tests/presentation.test.mjs",
+      "line": 5,
+      "name": "page controls have unique IDs and public navigation assets resolve",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.132
+    },
+    {
+      "id": "check:a3719b293f279bb1fe9a",
+      "file": "protooype/tests/presentation.test.mjs",
+      "line": 14,
+      "name": "the structural starting example retains substantially more confidence-filtered source residues",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.799
+    },
+    {
+      "id": "check:bfaabd6810b620ae9f82",
+      "file": "protooype/tests/ranking.test.mjs",
+      "line": 8,
+      "name": "every ranking is independently reproduced from same-study raw areas and verified genetic scores",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 16.927
+    },
+    {
+      "id": "check:cfb5cbdbf7859da77a78",
+      "file": "protooype/tests/ranking.test.mjs",
+      "line": 30,
+      "name": "ranking replaces highest-RNA default and never fills absent enrichment",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.18
+    },
+    {
+      "id": "check:2c772e067c054e7d92f1",
+      "file": "protooype/tests/ranking.test.mjs",
+      "line": 37,
+      "name": "pathway filters only narrow ranked results and do not replace genetic filtering",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.358
+    },
+    {
+      "id": "check:bd3d036aa5c675ad60f0",
+      "file": "protooype/tests/ranking.test.mjs",
+      "line": 44,
+      "name": "mapped raw measurements agree with enrichment inputs; genetic snapshot rows agree with scores",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.328
+    },
+    {
+      "id": "check:c5e99d6c574f3da98570",
+      "file": "protooype/tests/viewer-utils.test.mjs",
+      "line": 5,
+      "name": "camera fits the full box at wide and narrow aspect ratios",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 1.358
+    },
+    {
+      "id": "check:f08ee15e1e57004b2a01",
+      "file": "protooype/tests/viewer-utils.test.mjs",
+      "line": 34,
+      "name": "headset control is available only when immersive VR is supported",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.185
+    },
+    {
+      "id": "check:8e7541432bee363ce0cc",
+      "file": "protooype/tests/viewer-utils.test.mjs",
+      "line": 42,
+      "name": "ordinary scrolling is reserved for the page; modified scrolling requests zoom",
+      "runner": "node",
+      "status": "passed",
+      "durationMs": 0.086
+    }
+  ]
+}

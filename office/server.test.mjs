@@ -96,7 +96,7 @@ test('guest, member, worker and admin access remain separate', async (t) => {
     const network = await req('network', visitor);
     assert.deepEqual(
       network.map((g) => g.id),
-      ['ids', 'ml', 'release'],
+      ['ids', 'ml', 'release', 'tests', 'files'],
     );
     assert.ok(network.every((group) => group.items.length > 0));
     assert.doesNotMatch(
@@ -107,7 +107,10 @@ test('guest, member, worker and admin access remain separate', async (t) => {
     const visible = network.flatMap((g) => g.items);
     assert.ok(
       visible.every((item) =>
-        ['Validation catalog', 'GitHub · saved history'].includes(item.source),
+        ['Validation catalog', 'GitHub · saved history'].includes(item.source) ||
+        (['files', 'tests'].includes(item.topic) &&
+         item.url?.startsWith('https://github.com/venom1504/GEAR-XR/') &&
+         !item.id.startsWith('local:')),
       ),
     );
     assert.deepEqual(await req('search', visitor), visible);

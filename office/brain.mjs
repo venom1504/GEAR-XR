@@ -1,7 +1,8 @@
-const topics = { ids: 'Cell ID bots', ml: 'ML bots', release: 'GitHub' };
 const isBot = ({ station }) => station === 'ids' || station === 'ml';
 
-export function brainIndex(catalog) {
+export function brainIndex(catalog, development = []) {
+  const topics = { ids: 'Cell ID bots', ml: 'ML bots', release: 'GitHub' };
+  if (development.length) Object.assign(topics, {tests:'Automated tests', files:'Project files'});
   const checks = catalog.filter(isBot).map((p) => ({
     topic: p.station,
     item: {
@@ -40,6 +41,7 @@ export function brainIndex(catalog) {
           cached: Boolean(c.cached),
         },
       })),
+      ...development.map(item => ({topic:item.topic, item})),
     ];
   }
   return {
@@ -64,7 +66,7 @@ export function brainIndex(catalog) {
       return records(changes, jobs)
         .map(({ topic, item }) => {
           const title = item.title.toLowerCase();
-          const body = [item.text, item.source, topics[topic], item.preset, item.sha]
+          const body = [item.text, item.source, topics[topic], item.preset, item.sha, item.assets?.join(' ')]
             .join(' ')
             .toLowerCase();
           return {

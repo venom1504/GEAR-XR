@@ -3,6 +3,8 @@ import { cortex } from './cortex.js';
 import { mountJournal, copySecret } from './journal.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
+  files: ['Project files', '#ff7654', 'M2 5h7l2 3h11v12H2z M2 11h20'],
+  tests: ['Automated tests', '#ffac68', 'M3 6l2 2 3-4 M3 13l2 2 3-4 M3 20l2 2 3-4 M12 6h9 M12 13h9 M12 20h9'],
   journalBot: ['Discord Journal','#ff7358','M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5'],
   statusBot: ['Site status', '#ff9678', 'M2 12h5l3-7 4 14 3-7h5'],
   updatesBot: ['Code updates', '#ff9678', 'M8 6l-6 6 6 6m8-12 6 6-6 6'],
@@ -61,8 +63,11 @@ let id = crypto.randomUUID();
 const inspector = $('#inspector');
 let mapVersion = '',
   mapSeq = 0;
+let development = [], developmentVersion = '', lastFilter = {tests:{}, files:{}};
+const inventoryTopic = id => id === 'tests' || id === 'files';
 const network = cortex($('#network'), (topic, item) => {
   if (!topic) return go('journal');
+  if (topic && !item && inventoryTopic(topic.id)) return go(topic.id);
 
   if (view === 'journal') closePanel();
   inspector.hidden = true;
@@ -76,10 +81,12 @@ const network = cortex($('#network'), (topic, item) => {
 });
 $('#network').addEventListener('scrub', () => {
   if (view === 'brain') closePanel();
+  if (inventoryTopic(view)) render();
 });
 async function refreshMap() {
   const version = [
     st.role,
+    st.developmentVersion,
     st.changes[0]?.sha,
     st.historyRevision,
     st.journalVersion,
@@ -96,9 +103,19 @@ async function refreshMap() {
   mapVersion = version;
   const seq = ++mapSeq;
   try {
-    const data = await api('connections');
+    const indexVersion = st.role + '/' + st.developmentVersion;
+    const [activity, index] = await Promise.all([
+      api('connections?activity=only'),
+      indexVersion === developmentVersion ? development : api('development'),
+    ]);
     if (seq !== mapSeq || version !== mapVersion) return;
+    developmentVersion = indexVersion;
+    development = index;
+    const data = activity.concat(index).sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id));
     const topics = network.load(data, st.role, st.serverTime);
+    $('#testsCount').textContent = topics.get('tests')?.items.length ?? 0;
+    $('#filesCount').textContent = topics.get('files')?.items.reduce((n,r)=>n+(r.assets?.length||1),0).toLocaleString() ?? 0;
+    if (inventoryTopic(view)) render();
     $('#gitCount').textContent = data.filter((r) => r.id.startsWith('commit:')).length;
     if (view === 'brain' && recordId) {
       const hit = network.node(recordId)?.item;
@@ -450,6 +467,7 @@ function render() {
         : heading('Recent GitHub commits') + changes());
   }
   if (view === 'home') html = overview();
+  if (inventoryTopic(view)) html = inventoryPanel(view);
   if (view === 'release')
     html =
       '<h2>GitHub changes</h2><p>GitHub commits on main. Author and scope come from the repository. Deployment is unconfirmed.</p>' +
@@ -458,6 +476,8 @@ function render() {
   if (view === 'team') html = team();
   if (view === 'brain') {
     const tools = {
+      tests: ['tests', 'All automated tests'],
+      files: ['files', 'All project files'],
       ml: ['ml', 'Open ML lab'],
       ids: ['ids', 'Open cell ID checks'],
       release: ['release', 'View recent main commits'],
@@ -508,6 +528,99 @@ function message(t) {
 async function search() {
   showHits(network.search(query), query ? 'Search results' : 'All project records');
 }
+// Cases and code each keep their own vertices. The list is a keyboard-accessible
+// way to select even a tiny point in a dense area of the map.
+function inventoryPanel(kind) {
+  const tests = kind === 'tests';
+  const rows = network.node(kind)?.items || [];
+  const options = [...new Set(rows.map(r=>r.area))].sort();
+  const f = lastFilter[kind];
+  const opt = (value, label, current) =>
+    '<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(label)+'</option>';
+  const passed = rows.filter(r=>r.status==='passed').length;
+  const files = rows.reduce((sum,r)=>sum+(r.assets?.length || 1),0);
+  const count = tests ? passed + ' of ' + rows.length + ' passed' :
+    files.toLocaleString() + ' files and versions';
+  return '<h2>'+stations[kind][0]+'</h2>' +
+    (rows.length ? '<strong class="indexTotal">'+esc(count)+'</strong>'+
+    '<p>'+(tests ? 'Each point is a recorded test. Select a result to trace it to its source.' :
+      'Code, documentation and research each have a point. Open a data folder to browse individual files.')+'</p>' :
+    '<p>'+(development.length ? 'No records at this point in time. Return to Now to see the latest map.' :
+      'Loading the project index…')+'</p>')+
+    '<div class="indexFilters"><input type="search" id="filterRecords" aria-label="Filter records" value="'+
+    esc(f.text)+'" placeholder="'+(tests?'Find a test or file…':'Find a file or gene…')+'">'+
+    '<select id="filterArea" aria-label="Project area">'+opt('','All areas',f.area)+
+    options.map(area=>opt(area,area+' · '+rows.filter(r=>r.area===area).length,f.area)).join('')+
+    '</select><select id="filterType" aria-label="'+(tests?'Result':'File type')+'">'+
+    opt('',tests?'All results':'All files',f.type)+
+    (tests ? [['passed','Passed'],['failed','Failed'],['skipped','Skipped'],['todo','To do']] :
+      [['source','Published'],['data','Data folders'],['local','Local work']])
+      .map(([id,label])=>opt(id,label,f.type)).join('')+
+    '</select></div><div id="indexRows">'+indexRows(kind, rows)+'</div>';
+}
+function indexRows(kind, rows) {
+  const {text='', area, type} = lastFilter[kind];
+  const terms = text.toLowerCase().trim().split(/\s+/);
+  const filtered = rows.filter(r=>{
+    if (area && area!==r.area) return false;
+    const category = r.status || (r.assets?'data':r.id.startsWith('local:')?'local':'source');
+    if (type && type!==category) return false;
+    if (!terms[0]) return true;
+    const label = [r.title,r.path,r.source,r.area,r.status,r.assets?.join(' ')].join(' ').toLowerCase();
+    return terms.every(term=>label.includes(term));
+  });
+  const group = new Map();
+  for (const r of filtered) {
+    const key = kind==='tests'?r.area+' · '+r.path.split('/').at(-1):r.area;
+    if (!group.has(key)) group.set(key,[]);
+    group.get(key).push(r);
+  }
+  const totals = filtered.length + (filtered.length === 1 ? ' match' : ' matches');
+  return '<small class="indexSummary" aria-live="polite">'+totals+'</small>'+
+    [...group].sort(([a],[b])=>a.localeCompare(b)).map(([key, entries])=>{
+      const failed = entries.filter(r=>r.status==='failed').length;
+      const label = failed ? failed+' failed' : entries.length;
+      return '<details class="indexGroup"'+(filtered.length<=25||group.size===1||failed?' open':'')+'>'+
+        '<summary>'+esc(key)+'<small>'+esc(label)+'</small></summary>'+
+        entries.sort((a,b)=>a.title.localeCompare(b.title)).map(r=>
+          '<button class="indexItem" data-do="trace/'+encodeURIComponent(r.id)+'">'+
+          '<span>'+esc(r.title)+'</span><small>'+
+          (r.status ? pill(r.status)+' · '+esc(r.durationMs)+' ms · '+time(r.at) :
+          esc(r.assets?r.assets.length+' files · ':r.id.startsWith('local:')?'Local · ':'')+esc(r.path))+
+          '</small></button>').join('')+'</details>';
+    }).join('');
+}
+for (const event of ['pointerover','focusin','pointerout','focusout']) {
+  panel.addEventListener(event,e=>{
+    const button = e.target.closest('.indexItem');
+    if (!button || button.contains(e.relatedTarget)) return;
+    network.preview(event.endsWith('out') ? '' : decodeURIComponent(button.dataset.do.slice(6)));
+  });
+}
+panel.addEventListener('input', e=>{
+  if (!inventoryTopic(view) || !e.target.closest('.indexFilters')) return;
+  lastFilter[view] = {text:$('#filterRecords').value, area:$('#filterArea').value, type:$('#filterType').value};
+  $('#indexRows').innerHTML = indexRows(view, network.node(view)?.items || []);
+  // Persist this selection and leave the input mounted across status polls.
+  panel.dataset.html = inventoryPanel(view);
+});
+function assetRows(r, q) {
+  const matches = r.assets.filter(x=>x.toLowerCase().includes(q.toLowerCase().trim()));
+  return '<small>'+matches.length+(matches.length===1?' file':' files')+'</small>'+
+    matches.map(file=>'<div class="assetItem">'+link(r.url.replace('/tree/','/blob/')+'/'+encodeURIComponent(file),file)+'</div>').join('');
+}
+function assetList(r) {
+  if (!r.assets || !recordId) return '';
+  const term = lastFilter.files.text || '';
+  const match = term && r.assets.some(x=>x.toLowerCase().includes(term.toLowerCase())) ? term : '';
+  return '<div class="assetList"><input aria-label="Find a data file" type="search" id="assetQuery" placeholder="Find a data file…" value="'+esc(match)+'">'+
+    '<div id="assetRows">'+assetRows(r, match)+'</div></div>';
+}
+panel.addEventListener('input', e=>{
+  if (e.target.id==='assetQuery') $('#assetRows').innerHTML = assetRows(network.node(recordId).item,e.target.value);
+});
+
+
 function connections(item) {
   const edges = network.node(item.id)?.links || [];
   return (
@@ -539,6 +652,7 @@ function showHits(hits, title) {
           '<div class="card"><h3>' +
           esc(h.title) +
           '</h3>' +
+          (h.status && h.topic==='tests' ? pill(h.status) : '') +
           (h.connection ? '<p><b>' + esc(h.connection) + '</b></p>' : '') +
           '<small>' +
           esc(
@@ -563,6 +677,7 @@ function showHits(hits, title) {
           (recordId
             ? connections(h)
             : btn('trace/' + encodeURIComponent(h.id), 'View connections', 'trace')) +
+          assetList(h) +
           '</div>',
       )
       .join('');
@@ -614,6 +729,10 @@ function clear() {
   stopFeed();
   mapSeq++;
   mapVersion = '';
+  developmentVersion = '';
+  development = [];
+  lastFilter = {tests:{}, files:{}};
+  $('#testsCount').textContent = $('#filesCount').textContent = '';
   $('#counts').textContent = '';
   network.load([]);
   token = '';
@@ -792,6 +911,7 @@ async function refresh() {
     watchRuns(key);
     render();
     if (firstLoad && isJournalLink()) go('journal');
+    if (firstLoad && inventoryTopic(location.hash.slice(1))) go(location.hash.slice(1));
     if (next.connection) welcomeAI(next.connection);
   } catch (e) {
     if (token !== key) return;
@@ -847,6 +967,7 @@ const isJournalLink = () => /^#journal(?:\/|$)/.test(location.hash);
 window.addEventListener('hashchange', () => {
   if (!st) return;
   if (isJournalLink()) go('journal');
+  else if (inventoryTopic(location.hash.slice(1))) go(location.hash.slice(1));
   else if (view === 'journal') closePanel();
 });
 document.addEventListener('pointerdown', (e) => {

@@ -921,8 +921,8 @@ header {
     width: 100%;
     border: 0;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 4px 12px;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    padding: 4px 8px;
     gap: 3px;
   }
   .railTitle,
@@ -930,6 +930,7 @@ header {
   .density {
     display: none;
   }
+  .rail > button[data-do$='Bot'] { padding:4px 2px; font-size:clamp(10px,2.9vw,12px); }
   #forms {
     grid-template-columns: repeat(4, 1fr);
     grid-column: 1/-1;
@@ -1524,3 +1525,26 @@ dialog.brainWelcome {
   border-radius: 0;
 }
 .brainWelcome .voiceControls { z-index: 2; }
+
+/* Test and source directories use the same inspector as the map. */
+.indexTotal { display:block; font-size:16px; color:#ffb488 }
+.indexFilters { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:7px }
+.indexFilters input { grid-column:1/-1 }
+.indexFilters :is(input,select), .assetList input { width:100%; min-width:0; margin:0; font-size:13px; line-height:1.4; padding:9px }
+.indexSummary { display:block; margin:14px 0 7px; font-variant-numeric:tabular-nums }
+#panel .indexGroup { margin:0; border-top:1px solid var(--line) }
+#panel .indexGroup summary { color:#f3e7df; padding:13px 0; font-size:13px; font-weight:500; cursor:pointer }
+.indexGroup summary small { float:right; font-variant-numeric:tabular-nums }
+#panel button.indexItem { display:block; width:100%; text-align:left; color:inherit; background:none; border:0; padding:10px 8px; line-height:1.4; border-top:1px solid #252122; border-radius:0; overflow-wrap:anywhere }
+#panel .indexItem:hover,#panel .indexItem:focus-visible { background:#251914; color:#ffbe99 }
+.indexItem small { display:block; font-size:11px; margin-top:4px }
+#panel .pill.passed { color:#9fdfc1 }
+#panel .pill.failed { color:#ff806c }
+.assetList { margin-top:14px }
+#assetRows { max-height:36vh; overflow:auto; padding:12px 0 }
+.assetItem { padding:6px 0; font-size:12px; overflow-wrap:anywhere }
+.mapLayer .constellation[aria-pressed='true'] { color:#180c06; background:#ffdcad; opacity:1 }
+.mapLayer .constellation[aria-pressed='true'] span { color:#472212 }
+.mapLayer .selectedName { z-index:3; pointer-events:none; font-size:11px; max-width:min(85%,300px);
+  border-left:2px solid #ffc37a; color:#efb48a; background:#150b09f7 }
+.mapLayer .selectedName::first-line { font-size:13px }

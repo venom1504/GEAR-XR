@@ -105,6 +105,10 @@ export function cortex(root, select) {
     output = root.querySelector('output'),
     latest = root.querySelector('.historyBar button');
   core.onclick = () => select(null);
+  const selectedName = document.createElement('div');
+  selectedName.className = 'pointTip selectedName';
+  selectedName.hidden = true;
+  layer.append(selectedName);
   const labels = new Map(),
     pulses = new Map();
   let rows = [],
@@ -309,6 +313,7 @@ export function cortex(root, select) {
         labels.set(id, b);
       }
       const b = labels.get(id);
+      b.dataset.topic = id;
       b.textContent = g.title;
       const small = document.createElement('span');
       small.textContent = g.names?.size ?? g.items.length;
@@ -477,6 +482,18 @@ export function cortex(root, select) {
     const now = performance.now(),
       focus = hover?.trunk ? hover.a.id : hover?.item?.id || hover?.id || selected;
     const edge = hover?.reason ? hover.id : !hover && selectedEdge;
+    const pointLabel = graph.nodes.get(focus);
+    const item = pointLabel?.item;
+    selectedName.hidden = !show || !item || !['files','tests'].includes(item.topic) ||
+      (hover && !hover.fromList);
+    if (!selectedName.hidden) {
+      const text = item.title + '\n' + [item.area, item.status, item.path].filter(Boolean).join(' · ');
+      if (text !== selectedName.textContent) selectedName.textContent = text;
+      const left = pointLabel.xp - selectedName.offsetWidth / 2;
+      const top = pointLabel.yp - selectedName.offsetHeight - 19;
+      selectedName.style.left = Math.max(5,Math.min(w-selectedName.offsetWidth-5,left))+'px';
+      selectedName.style.top = Math.max(5,Math.min(h-selectedName.offsetHeight-5,top<5 ? pointLabel.yp+19 : top))+'px';
+    }
     const cy = h / 2;
     const contributions = contributionLines(graph.nodes.get(focus));
     const routes = new Set([focus]);
@@ -522,6 +539,8 @@ export function cortex(root, select) {
           : e.a.hub
             ? 0.6
             : 0.23
+        : ['tests','files'].includes(e.a.topic)
+          ? (e.b.hub ? 0.065 : 0.075)
         : e.b.hub
           ? 0.12
           : e.b.person
@@ -600,10 +619,11 @@ export function cortex(root, select) {
       }
       const color = point || groups[n.topic || n.id][3],
         r = match ? 5 : point ? 3.25 : n.hub || n.person ? 3.8 : 1.65 + n.depth;
-      light(ctx, n.xp, n.yp, r * 6, color, match ? 1 : 0.46);
+      const indexed = n.item && (n.topic === 'files' || n.topic === 'tests');
+      light(ctx, n.xp, n.yp, r * (indexed && !match ? 4 : 6), color, match ? 1 : indexed ? 0.27 : 0.46);
       ctx.fillStyle = match
         ? '#ffffff'
-        : n.item?.status === 'failure'
+        : ['failure','failed'].includes(n.item?.status)
           ? '#ff1948'
           : n.person
             ? '#ffffc7'
@@ -769,6 +789,11 @@ export function cortex(root, select) {
     inspect(id) {
       inspect(graph.nodes.get(id));
     },
+    preview(id) {
+      const node = graph.nodes.get(id);
+      if (node?.item) { hover = {item:node.item,fromList:true}; draw(); }
+      else if (hover?.fromList) leave();
+    },
     search(q) {
       return visible
         .filter((r) =>
@@ -781,6 +806,8 @@ export function cortex(root, select) {
             r.source,
             r.worker,
             r.text,
+            r.area,
+            r.assets?.join(' '),
             groups[r.topic][0],
           ]
             .join(' ')

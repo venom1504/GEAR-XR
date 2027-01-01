@@ -21,6 +21,8 @@ export function tracker() {
     const jobs = new Map(), saves = new Map();
     for (const row of rows) {
       const { id, status, title, source, at } = row;
+      // A published inventory is evidence, not a stream of new jobs.
+      if (row.topic === 'files' || row.topic === 'tests') continue;
       const first = !seen.has(id);
       seen.add(id);
       if (source === 'Shared chat' || source === 'AI handoff') {

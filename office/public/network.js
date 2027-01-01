@@ -2,6 +2,8 @@
 export const groups = {
   release: ['GitHub', -0.62, -0.67, '#ff6748'],
   checks: ['Research viewer checks', 0.6, 0.67, '#fd965c'],
+  tests: ['Automated tests', 0.74, -0.36, '#ffac68'],
+  files: ['Project files', -0.75, -0.36, '#ff7654'],
   ml: ['Benchmark reports', 0.62, -0.67, '#ff4337'],
   ids: ['Viewer test logs', -0.6, 0.67, '#ffb36b'],
   journalBot: ['Discord Journal', -0.36, 0.84, '#ff7358'],
@@ -51,7 +53,16 @@ export function projectGraph(rows) {
     }
     return topics.get(id);
   }
-  for (const item of rows) nodes.set(item.id, { id: item.id, item, topic: item.topic, links: [] });
+  const touched = new Map();
+  for (const item of rows) {
+    nodes.set(item.id, { id: item.id, item, topic: item.topic, links: [] });
+    if (item.id.startsWith('commit:')) {
+      for (const path of item.paths || []) {
+        if (item.branch === (path.startsWith('office/') ? 'gear-office' : 'main'))
+          touched.set(path,item.id);
+      }
+    }
+  }
   for (const item of rows) {
     const a = nodes.get(item.id);
     function connect(b, reason) {
@@ -66,6 +77,17 @@ export function projectGraph(rows) {
     const definition = nodes.get('preset:' + (item.preset || item.related));
     if (!definition || !['ml', 'ids'].includes(item.topic))
       connect(topic(item.topic), groups[item.topic][0] + ' · ' + item.source);
+    if (item.fileId) connect(nodes.get(item.fileId),
+      (item.topic === 'tests' ? 'Defined in ' : 'Published file · ') + item.path);
+    if (item.id.startsWith('file:')) {
+      const change = nodes.get(touched.get(item.path));
+      if (change) connect(change, 'Changed this file · ' + change.item.title);
+    }
+    if (item.topic === 'files' && item.bots)
+      for (const id of item.bots) {
+        const bot = nodes.get('preset:' + id);
+        if (bot) connect(bot, 'Used by ' + bot.item.title);
+      }
     if (item.source === 'Discord archive' && item.topic !== 'journalBot')
       connect(topic('journalBot'), 'Saved to the Second Brain');
     if (item.parent) {

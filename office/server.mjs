@@ -4,6 +4,8 @@ import { browserSession, extensionOrigin } from './browser-session.mjs';
 import { accessStore } from './access-store.mjs';
 import { displayName, creditIndex } from './credits.mjs';
 import { projectHistory } from './history.mjs';
+import { development } from './development.mjs';
+import { openIndex } from './team-index.mjs';
 import { createRooms } from './rooms.mjs';
 import { createSync } from './sync.mjs';
 import { createServer } from 'node:http';
@@ -50,7 +52,6 @@ function sendVoice(req, res) {
   res.end(req.method === 'HEAD' ? undefined : takeover.subarray(start, end + 1));
 }
 const catalog = JSON.parse(readFileSync(new URL('catalog.json', import.meta.url), 'utf8'));
-const brain = brainIndex(catalog);
 // Saved public main commits are display-only. Keep the monitor's baseline
 // empty until the first successful fetch so it cannot alert on a backlog.
 const historySnapshot = JSON.parse(
@@ -105,6 +106,10 @@ function runningFeed() {
 export function office(env = process.env, fetchImpl = fetch, backend) {
   env = configuration(env);
   const timeline = projectHistory(fetchImpl, catalog, env.RENDER_GIT_COMMIT);
+  let inventory = development(env.RENDER_GIT_COMMIT, fetchImpl);
+  const indexReady = env.GEAR_JOURNAL_KEY && openIndex(env.GEAR_JOURNAL_KEY)
+    .then(index => { inventory = development(env.RENDER_GIT_COMMIT,fetchImpl,index); })
+    .catch(()=>console.error('Could not open the team file inventory. Public index retained.'));
   const rooms = createRooms();
   const journal = createJournal(journalStore(env));
   const reports = createSync(env.GEAR_JOURNAL_PUBLIC_KEY, { merge: journal.reports }, 'reports');
@@ -241,6 +246,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
           }
           void timeline.refresh(monitor.changes);
           if (monitor.githubAvailable) {
+            void inventory.refresh(monitor.changes[0]);
             journal.changes(monitor.changes);
             void mirror(monitor.changes);
           } else void journal.flush();
@@ -423,6 +429,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
             }))
       ).map(creditIndex(member ? profiles() : []));
       if (req.method === 'GET' && path === '/api/state') {
+        if (member) await indexReady;
         const state = member ? queue.view() : { jobs: [], devices: [] };
         return send(200, {
           sites,
@@ -431,6 +438,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
           connection:
             req.headers['x-office-visible'] === '1' ? connector.takeConnection(req) : undefined,
           historyRevision: timeline.revision,
+          developmentVersion: inventory.get(member).version,
           serverTime: Date.now(),
           commitPulse: monitor.commitPulse,
           role: role || 'visitor',
@@ -457,12 +465,20 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
             : {}),
         });
       }
+      if (req.method === 'GET' && path === '/api/development') {
+        if (member) await indexReady;
+        // Reuse across heartbeats. Reports contain only allowlisted metadata.
+        const index = inventory.get(member);
+        const gzip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+        res.writeHead(200, {'Content-Type':'application/json', 'Vary':'Accept-Encoding',
+          ...(gzip ? {'Content-Encoding':'gzip'} : {})});
+        return res.end(gzip ? index.gzip : index.json);
+      }
       if (req.method === 'GET' && path === '/api/connections') {
+        if (member) await indexReady;
         const entries = member ? await journal.activityRows(admin || (web && credential.role === 'admin')) : [];
         if (member && !allowed()) return send(401, { error: 'Access expired.' });
-        return send(
-          200,
-          timeline.records({
+        const activity = timeline.records({
             receipts: member ? receipts : {},
             sites,
             bots: bots && Date.now() - bots.at < (hosted ? 145000 : 100000) ? bots : null,
@@ -470,10 +486,14 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
             profiles: member ? profiles() : [],
             agents: member ? connector.list() : [],
             jobs: member ? queue.view().jobs : [],
-          }),
-        );
+        });
+        // The browser caches the larger development index separately.
+        return send(200, url.searchParams.get('activity') === 'only' ? activity :
+          activity.concat(inventory.get(member).rows).sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id)));
       }
       if (req.method === 'GET' && (path === '/api/network' || path === '/api/search')) {
+        if (member) await indexReady;
+        const brain = brainIndex(catalog, inventory.get(member).rows);
         const jobs = member ? queue.view().jobs : [];
         if (path === '/api/network') return send(200, brain.network(changes, jobs));
         return send(

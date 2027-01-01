@@ -5,7 +5,11 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test *.test.mjs"
+    "test": "node --test *.test.mjs",
+    "checks:record": "node collect-checks.mjs",
+    "checks:viewers": "node viewer-checks.mjs",
+    "map:refresh": "node index-project.mjs && npm run checks:viewers && npm run checks:record",
+    "checks:ml": "node collect-checks.mjs --ml"
   },
   "engines": {
     "node": ">=22"
