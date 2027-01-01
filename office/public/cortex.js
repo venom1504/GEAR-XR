@@ -721,6 +721,18 @@ export function cortex(root, select) {
       }
       rows = data;
       rebuild();
+      // Local visual replay only. Never create a run or expose private history.
+      if (!cut && location.hash === '#replay-ml-smoke' && graph.routes.has('preset:ml-smoke')) {
+        history.replaceState(null, '', location.pathname + location.search);
+        const id = 'preset:ml-smoke';
+        const row = graph.nodes.get(id).item;
+        alerts.add([{row, label:'Local replay', detail:'KNN quick check', replay() {
+          if (cut || paused) return;
+          pulses.set(id, performance.now() + 5100);
+          pins.get(id)?.scrollIntoView({block:'nearest',inline:'nearest'});
+          draw();
+        }}]);
+      }
       if (!cut) alerts.add(notices);
       return graph.topics;
     },

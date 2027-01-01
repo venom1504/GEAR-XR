@@ -18,6 +18,7 @@ export function tracker() {
     const notices = [],
       changes = [],
       starts = new Set();
+    const jobs = new Map();
     for (const row of rows) {
       const { id, status, title, source, at } = row;
       const first = !seen.has(id);
@@ -40,6 +41,14 @@ export function tracker() {
       if (!before || !Number.isFinite(at) || at > now + 60000) continue;
       const changed = before.has(id) && before.get(id) !== status;
       if (!first && !changed) continue;
+      if (id.startsWith('run:') && row.preset) {
+        // A quick check can queue, start and finish between polls.
+        if (now - at <= 300000 && ['running', 'passed', 'failed'].includes(status)) {
+          const key = id.replace(/:(running|passed|failed)$/, '');
+          if (!jobs.has(key) || status !== 'running') jobs.set(key, row);
+        }
+        continue;
+      }
       if (id.startsWith('process:')) {
         if (status === 'running') starts.add(id.slice(8));
         continue;
@@ -62,12 +71,12 @@ export function tracker() {
         starts.add(row.topic === 'statusBot' ? 'status' : 'updates');
       } else if (id.startsWith('preset:')) {
         notices.push({ row, label: 'New bot added', detail: title });
-      } else if (id.startsWith('run:') && row.preset && status === 'running') {
-        notices.push({ row, label: 'Bot activated', detail: title });
       } else if (first || id.startsWith('site:') || id.startsWith('ci:')) {
         changes.push(row);
       }
     }
+    for (const row of jobs.values())
+      notices.push({ row, label: row.status === 'running' ? 'Bot activated' : 'Check ' + row.status, detail: row.title });
     for (const key of starts) {
       const name = {status:'Site status',updates:'Code updates',journal:'Discord Journal'}[key];
       const row =
@@ -113,7 +122,10 @@ export function achievements(open, activate) {
   const deferred = new Map();
   function remember(notices) {
     for (const notice of notices)
-      if (notice.row.source === 'Discord archive')
+      if (notice.replay) deferred.set('local-replay', {notice, until:Date.now()+300000});
+      else if (notice.row.preset && ['passed', 'failed'].includes(notice.row.status))
+        deferred.set('preset:' + notice.row.preset, {notice, until:Date.now()+300000});
+      else if (notice.row.source === 'Discord archive')
         deferred.set(notice.row.topic, {notice, until:Date.now()+300000});
   }
   document.addEventListener('visibilitychange', () => {
@@ -134,15 +146,16 @@ export function achievements(open, activate) {
       timer = setTimeout(next, 500);
       return;
     }
-    const { row, label, detail, records } = pending.shift();
-    activate(records || [row]);
+    const { row, label, detail, records, replay } = pending.shift();
+    if (replay) replay();
+    else activate(records || [row]);
     const box = document.createElement('div');
     box.className = 'unlock';
     box.innerHTML =
       '<button class="inspectUnlock"><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 2 43 13v22L24 46 5 35V13Z"/><path d="M12 30 23 16 35 28 12 30 26 36 35 28"/><g><circle cx="12" cy="30" r="3"/><circle cx="23" cy="16" r="4"/><circle cx="35" cy="28" r="3"/><circle cx="26" cy="36" r="2"/></g></svg><span><strong></strong><span></span><small></small></span></button><button class="dismissUnlock" aria-label="Dismiss achievement">×</button>';
     box.querySelector('strong').textContent = label;
     box.querySelector('span span').textContent = detail;
-    box.querySelector('small').textContent = [recordLabel(row) || row.worker, row.source]
+    box.querySelector('small').textContent = replay ? 'Local visualization only' : [recordLabel(row) || row.worker, row.source]
       .filter(Boolean)
       .join('  ·  ');
     box.querySelector('.inspectUnlock').onclick = () => {

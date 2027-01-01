@@ -131,3 +131,17 @@ test('only the actual source fires, never a related bot, parent commit or other 
   assert.equal(firingSources(graph,[{...run,status:'queued'}]).size,0);
   assert.equal(firingSources(graph,[{...save,source:'Discord discussion'}]).size,0);
 });
+
+test('fast ML check gets one independent completion even alongside other changes', () => {
+  const tick = tracker();
+  tick([probe], 'member', now);
+  const rows = ['queued','running','passed'].map(status => ({
+    id:'run:quick:' + status, preset:'ml-smoke', source:'ML bot', topic:'ml',
+    title:'ML self-test', at:now - 60000, status,
+  }));
+  const data = [probe, ...rows, change];
+  const notices = tick(data, 'member', now);
+  assert.deepEqual(notices.map(n => n.label), ['Check passed', 'New neural connection']);
+  assert.equal(notices[0].row, rows[2]);
+  assert.deepEqual(tick(data, 'member', now), []);
+});
