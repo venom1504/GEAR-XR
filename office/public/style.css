@@ -1507,3 +1507,20 @@ header {
 .mapLayer:has(.strip:not([hidden])) .memberPins {
   bottom: 38px;
 }
+
+.memberPin[data-active='true'], .constellation[data-active='true'] {
+  color: #fff2cc;
+  box-shadow: 0 0 22px #ff6328ab;
+  border-color: #ffbf80;
+}
+dialog.brainWelcome {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+.brainWelcome .voiceControls { z-index: 2; }

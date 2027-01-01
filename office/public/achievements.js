@@ -23,6 +23,11 @@ export function tracker() {
       const { id, status, title, source, at } = row;
       const first = !seen.has(id);
       seen.add(id);
+      if (source === 'Codex save') {
+        if (before && first && Number.isFinite(at) && now - at <= 300000 && at <= now + 60000)
+          notices.push({row,label:'Message saved',detail:row.credit + ' → Codex → Second Brain'});
+        continue;
+      }
       const person = source === 'Connections' && title.match(/^(.+) connected · browser$/);
       if (person) {
         const name = (row.credit || person[1]).trim().toLowerCase();
@@ -122,7 +127,9 @@ export function achievements(open, activate) {
   const deferred = new Map();
   function remember(notices) {
     for (const notice of notices)
-      if (notice.replay) deferred.set('local-replay', {notice, until:Date.now()+300000});
+      if (notice.row.source === 'Codex save')
+        deferred.set(notice.row.id, {notice, until:Date.now()+300000});
+      else if (notice.replay) deferred.set('local-replay', {notice, until:Date.now()+300000});
       else if (notice.row.preset && ['passed', 'failed'].includes(notice.row.status))
         deferred.set('preset:' + notice.row.preset, {notice, until:Date.now()+300000});
       else if (notice.row.source === 'Discord archive')

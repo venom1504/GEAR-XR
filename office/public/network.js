@@ -7,6 +7,7 @@ export const groups = {
   journalBot: ['Discord Journal', -0.36, 0.84, '#ff7358'],
   statusBot: ['Site status', -0.75, 0, '#ff8042'],
   updatesBot: ['Code updates', 0.75, 0, '#ff5232'],
+  codex: ['Codex', -0.32, 0.52, '#ff975b'],
   team: ['Office', 0, -0.88, '#ffad77'],
   people: ['People', 0, 0.88, '#ffcf87'],
 };
@@ -21,13 +22,13 @@ export function projectGraph(rows) {
   const core = { id: 'brain', title: 'Second Brain', core: true };
   nodes.set(core.id, core);
   // Author labels can predate a join. Only a team event creates a person.
-  const agents = new Map();
+  const agents = new Map(), codexOwners = new Set();
   for (const row of rows) {
     const ai = row.source === 'AI connection' && row.agent;
     if (ai) agents.set(row.agent, row.id);
     const browser =
       row.source === 'Connections' && row.title === row.participant + ' connected · browser';
-    const name = ai ? row.credit : browser ? row.credit || row.participant : undefined;
+    const name = row.source === 'Codex save' ? row.credit : ai ? row.credit : browser ? row.credit || row.participant : undefined;
     if (!name || people.has(name)) continue;
     const person = {
       id: 'person:' + name,
@@ -117,6 +118,15 @@ export function projectGraph(rows) {
     const person = people.get(name);
     if (person) {
       person.items.push(item);
+      if (item.source === 'Codex save') {
+        if (!codexOwners.has(person.id)) {
+          codexOwners.add(person.id);
+          const b = topic('codex');
+          links.push({a:person, b, item, relay:true, id:JSON.stringify([person.id,b.id]),
+            reason:name + ' → Codex → Second Brain'});
+        }
+        continue;
+      }
       if (item.id.startsWith('commit:')) person.commits++;
       if (item.id.startsWith('push:')) person.pushes++;
       connect(

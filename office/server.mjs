@@ -402,7 +402,7 @@ export function office(env = process.env, fetchImpl = fetch, backend) {
         });
       }
       if (req.method === 'GET' && path === '/api/connections') {
-        const entries = member ? await journal.activityRows() : [];
+        const entries = member ? await journal.activityRows(admin) : [];
         if (member && !allowed()) return send(401, { error: 'Access expired.' });
         return send(
           200,

@@ -82,6 +82,9 @@ const categories = {
 };
 function fromJournal(r) {
   if (r.restricted) return;
+  if (r.source === 'Codex save' && /^run:codex:[a-f0-9]{64}$/.test(r.id))
+    return { id:r.id, at:r.at, topic:'codex', source:r.source, credit:r.author,
+      title:'Codex message saved', text:'Restricted history · message contents hidden', status:'saved' };
   if (notes.has(r.source)) return noteRecord(r);
   const ai = r.source === 'AI connection' && r.body.match(/^Owner (.+)\nAgent ([\w-]+)$/);
   const topic =

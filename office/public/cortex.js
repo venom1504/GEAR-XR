@@ -480,7 +480,10 @@ export function cortex(root, select) {
         routes.add(e.b.id);
       }
     }
-    for (const [id, b] of people) b.setAttribute('aria-pressed', String(routes.has(id)));
+    for (const [id, b] of people) {
+      b.setAttribute('aria-pressed', String(routes.has(id)));
+      b.dataset.active = String(firing('codex') && graph.people.get(b.textContent)?.items.some(i => i.source === 'Codex save'));
+    }
     const center = Math.min(w, h) * 0.37;
     light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
     for (const [id, b] of pins) {
@@ -535,6 +538,18 @@ export function cortex(root, select) {
               : alpha,
       );
       // Historical links stay visible, but only the source-to-core route fires.
+      if (e.relay || (e.trunk && e.a.id === 'codex')) {
+        if (firing('codex')) {
+          const elapsed = 5100 - (signalEnd('codex') - now);
+          const progress = (elapsed % 1700) / 850 - (e.relay ? 0 : 1);
+          if (progress >= 0) {
+            stroke(ctx, e, '#ffa455', 3, 0.92, Math.min(progress, 1));
+            signal(ctx, e, Math.min(progress, 1));
+          }
+          moving = true;
+        }
+        continue;
+      }
       const until = e.trunk ? signalEnd(e.a.id) : 0;
       if (!paused && !cut && until > now) {
         const remaining = Number.isFinite(until) ? until - now : 0;
@@ -794,7 +809,8 @@ export function cortex(root, select) {
       draw();
     },
     fire(target) {
-      if (paused || !w || !h) return;
+      if (!w || !h) layout();
+      if (!w || !h) return;
       target.width = canvas.width;
       target.height = canvas.height;
       const c = target.getContext('2d'),
@@ -805,10 +821,15 @@ export function cortex(root, select) {
         (_, i) => i % Math.max(1, Math.ceil(graph.links.length / 150)) === 0,
       );
       function tick(now) {
-        if (!target.isConnected || paused) return;
+        if (!target.isConnected || target.closest('.leaving')) return;
         c.clearRect(0, 0, w, h);
         const t = (now - start) / 2400;
-        for (const e of paths) signal(c, e, (t + e.bend + 1) % 1);
+        for (const e of paths) {
+          const phase = (t + fraction(e.id) * 0.65) % 1;
+          stroke(c, e, '#ff642a', 1.4, 0.65 * (1-phase), phase);
+          signal(c, e, phase);
+        }
+        light(c, w/2, h/2, 65 + 24 * Math.sin(t * Math.PI * 4), '#ff7a32', 0.85);
         if (t < 3) requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);

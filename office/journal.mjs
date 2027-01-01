@@ -354,12 +354,21 @@ export function createJournal(storage) {
       entries: all ? selected : selected.slice(start, start + bounds(limit, 1, 50, 20)),
     };
   }
-  async function activityRows() {
+  async function activityRows(owner = false) {
     if (!initialized) await locked(load);
-    return [...records.values()].filter(
+    // Only the signed Mac thread sync issues these receipts. Never pass
+    // transcript fields or the original chat ID into the map.
+    const signals = [];
+    if (owner === true) {
+      for (const r of records.values()) {
+        if (r.restricted && r.source === 'Codex · Ritvik' && /^chat:[a-f0-9]{64}:0$/.test(r.id))
+          signals.push({id:'run:codex:' + fingerprint(r.id), at:r.at, source:'Codex save', author:'Ritvik'});
+      }
+    }
+    return signals.concat([...records.values()].filter(
       (r) =>
         !r.restricted && (notes.has(r.source) || /^(run:|project:|git:[a-f0-9]{40}$)/.test(r.id)),
-    );
+    ));
   }
   // Signed local test summaries enter the same encrypted backup as Office jobs.
   async function reports(batch) {

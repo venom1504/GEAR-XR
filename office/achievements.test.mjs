@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tracker } from './public/achievements.js';
+import { tracker, firingSources } from './public/achievements.js';
 import { projectHistory } from './history.mjs';
 import { projectGraph } from './public/network.js';
 const now = Date.now();
@@ -144,4 +144,27 @@ test('fast ML check gets one independent completion even alongside other changes
   assert.deepEqual(notices.map(n => n.label), ['Check passed', 'New neural connection']);
   assert.equal(notices[0].row, rows[2]);
   assert.deepEqual(tick(data, 'member', now), []);
+});
+
+test('restricted Codex save has one owner-only signal per message without text or transcript IDs', async () => {
+  const {createJournal} = await import('./journal.mjs');
+  const db=createJournal({load:async()=>[],save:async()=>{}});
+  const parts=[0,1].map(i=>({id:'chat:'+'a'.repeat(64)+':'+i,at:now,
+    title:'private title',author:'Assistant',body:'private body',source:'Codex · Ritvik'}));
+  await db.merge(parts);
+  assert.deepEqual(await db.activityRows(),[]);
+  const receipts=await db.activityRows(true);
+  assert.equal(receipts.length,1);
+  assert.doesNotMatch(JSON.stringify(receipts),/private|chat:/);
+  const timeline=projectHistory(), tick=tracker();
+  tick(timeline.records(),'admin',now);
+  const rows=timeline.records({entries:receipts});
+  const alerts=tick(rows,'admin',now);
+  assert.equal(alerts.length,1);
+  const graph=projectGraph(rows);
+  assert.deepEqual([...firingSources(graph,[alerts[0].row])],['codex']);
+  assert.ok(graph.links.some(e=>e.relay && e.a.id==='person:Ritvik' && e.b.id==='codex'));
+  assert.equal(graph.routes.get('codex').b.id,'brain');
+  await db.merge(parts);
+  assert.deepEqual(tick(timeline.records({entries:await db.activityRows(true)}),'admin',now),[]);
 });

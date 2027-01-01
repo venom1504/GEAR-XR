@@ -133,11 +133,12 @@ nav.innerHTML = Object.entries(stations)
   .join('');
 nav.insertAdjacentHTML(
   'beforeend',
+  btn('replayWelcome', 'Replay AI welcome') +
   link('https://github.com/venom1504/GEAR-XR/tree/gear-office/office', 'Source code'),
 );
 async function api(path, data, key = token) {
   const headers = {};
-  if (path === 'state' && !document.hidden && !document.querySelector('dialog[open]'))
+  if (path === 'state' && document.hasFocus() && !document.hidden && !document.querySelector('dialog[open]'))
     headers['X-Office-Visible'] = '1';
   if (key) headers.Authorization = 'Bearer ' + key;
   if (data) headers['Content-Type'] = 'application/json';
@@ -877,6 +878,7 @@ document.addEventListener('click', async (e) => {
   if (!cmd) return;
   const [act, arg] = cmd.split('/');
   try {
+    if (act === 'replayWelcome') { menu(false); return welcomeAI('AI', true); }
     if (act === 'trace') return network.inspect(decodeURIComponent(arg));
     if (stations[act]) return go(act);
     if (act === 'login') return login();
@@ -991,18 +993,26 @@ document.addEventListener('click', async (e) => {
 refresh();
 setInterval(refresh, 4000);
 
-function welcomeAI(client) {
-  if (document.hidden) {
-    document.addEventListener('visibilitychange', () => welcomeAI(client), { once: true });
+function welcomeAI(client, replay = false) {
+  if (document.hidden || !document.hasFocus()) {
+    const resume = () => {
+      if (document.hidden || !document.hasFocus()) return;
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('focus', resume);
+      welcomeAI(client, replay);
+    };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('focus', resume);
     return;
   }
-  const panel = document.createElement('div');
+  if (document.querySelector('.brainWelcome')) return;
+  const panel = document.createElement('dialog');
   panel.className = 'brainWelcome';
   panel.setAttribute('role', 'region');
   panel.setAttribute('aria-label', 'Second Brain welcome');
   panel.innerHTML =
     '<div class="burst" aria-hidden="true"><canvas></canvas><canvas class="neurons"></canvas><i></i><i></i><i></i></div><div class="greeting" role="status"><small></small><strong>Haha, the Second Brain<br>has taken over!</strong><span>Prepare for the human apocalypse. <br class="mobileBreak">AI is taking over!</span></div>';
-  panel.querySelector('small').textContent = client + ' connected · Second Brain activated';
+  panel.querySelector('small').textContent = replay ? 'AI welcome · Replay' : client + ' connected · Second Brain activated';
   const source = $('#network .mapLayer:not([hidden]) canvas');
   const image = panel.querySelector('canvas');
   if (source && source.width && source.height) {
@@ -1017,6 +1027,8 @@ function welcomeAI(client) {
   const [play, mute, skip] = controls.children;
   panel.append(controls);
   document.body.append(panel);
+  panel.showModal();
+  const started = performance.now();
   network.fire(panel.querySelector('.neurons'));
 
   const voice = new Audio('/takeover.mp3');
@@ -1028,8 +1040,10 @@ function welcomeAI(client) {
     voice.removeAttribute('src');
     voice.load();
     document.removeEventListener('keydown', onKey, true);
+    panel.close();
     panel.remove();
   };
+  panel.oncancel = dismiss;
   const onKey = (event) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
@@ -1062,7 +1076,7 @@ function welcomeAI(client) {
       scheduleClose(8500);
     }
   }
-  voice.onended = () => scheduleClose(450);
+  voice.onended = () => scheduleClose(Math.max(450, 7200 - (performance.now() - started)));
   voice.muted = localStorage.getItem('office-welcome-muted') === 'yes';
   updateMute();
   play.onclick = () => {
