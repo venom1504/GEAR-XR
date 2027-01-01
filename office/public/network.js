@@ -65,10 +65,6 @@ export function projectGraph(rows) {
     const definition = nodes.get('preset:' + (item.preset || item.related));
     if (!definition || !['ml', 'ids'].includes(item.topic))
       connect(topic(item.topic), groups[item.topic][0] + ' · ' + item.source);
-    if (item.source === 'Discord discussion') for (const id of item.targets) {
-      const dest = groups[id] ? topic(id) : nodes.get(id);
-      if (dest) connect(dest, 'Discussed · ' + (dest.item?.title || dest.title));
-    }
     if (item.source === 'Discord archive' && item.topic !== 'journalBot')
       connect(topic('journalBot'), 'Saved to the Second Brain');
     if (item.parent) {

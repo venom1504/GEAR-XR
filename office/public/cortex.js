@@ -1,4 +1,4 @@
-import { tracker, achievements, notificationTargets } from './achievements.js';
+import { tracker, achievements, notificationTargets, firingSources } from './achievements.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
@@ -133,7 +133,7 @@ export function cortex(root, select) {
         if (!hit) return;
         scale = 1;
         layout();
-        for (const key of targets) pulses.set(key, performance.now() + 5100);
+        for (const key of firingSources(graph, records)) pulses.set(key, performance.now() + 5100);
         inspect(hit);
         for (const key of targets) {
           const pin = pins.get(key) || people.get(key);
@@ -143,7 +143,7 @@ export function cortex(root, select) {
       },
       (records) => {
         if (cut || paused) return;
-        for (const key of notificationTargets(graph, records)) pulses.set(key, performance.now() + 5100);
+        for (const key of firingSources(graph, records)) pulses.set(key, performance.now() + 5100);
         draw();
       },
     );
@@ -471,35 +471,26 @@ export function cortex(root, select) {
     const cy = h / 2;
     const contributions = contributionLines(graph.nodes.get(focus));
     const routes = new Set([focus]);
-    const signals = new Map();
-    const showRoute = (id, end) => {
-      if (!graph.routes.has(id)) return;
-      signals.set(id, Math.max(signals.get(id) || 0, end));
-    };
+    const signalEnd = id => active.has(id) ? Infinity : pulses.get(id);
+    const firing = id => !paused && !cut && signalEnd(id) > now;
     for (const e of graph.links) {
       if (e.trunk) continue;
       if (edge ? e.id === edge : e.a.id === focus || e.b.id === focus) {
         routes.add(e.a.id);
         routes.add(e.b.id);
       }
-      const end = active.has(e.item.id) ? Infinity : pulses.get(e.item.id);
-      if (end > now) {
-        showRoute(e.a.id, end);
-        showRoute(e.b.id, end);
-      }
     }
     for (const [id, b] of people) b.setAttribute('aria-pressed', String(routes.has(id)));
     const center = Math.min(w, h) * 0.37;
     light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
     for (const [id, b] of pins) {
-      const n = graph.nodes.get(id);
       b.setAttribute('aria-pressed', String(routes.has(id)));
-      b.dataset.active = String(!cut && ((!paused && pulses.get(id) > now) || n.links.some((e) => active.has(e.item.id))));
+      b.dataset.active = String(firing(id));
     }
     let moving = false;
     for (const [id, b] of labels) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
-      b.dataset.active = String(!cut && (!paused && pulses.get(id) > now || graph.topics.get(id).items.some((r) => active.has(r.id))));
+      b.dataset.active = String(firing(id));
     }
     for (const e of graph.links) {
       const contribution = e.b.id === focus && contributions.get(e.a.id);
@@ -543,11 +534,8 @@ export function cortex(root, select) {
               ? alpha * 0.27
               : alpha,
       );
-      const until = e.trunk
-        ? signals.get(e.a.id)
-        : active.has(e.item.id)
-          ? Infinity
-          : pulses.get(e.item.id);
+      // Historical links stay visible, but only the source-to-core route fires.
+      const until = e.trunk ? signalEnd(e.a.id) : 0;
       if (!paused && !cut && until > now) {
         const remaining = Number.isFinite(until) ? until - now : 0;
         if (remaining > 0) {
@@ -763,9 +751,9 @@ export function cortex(root, select) {
         .reverse();
     },
     activity(runs, sha) {
-      const next = new Set(runs.map((j) => 'run:' + j.id + ':running'));
+      const next = new Set();
       for (const j of runs) next.add('preset:' + j.preset);
-      if (sha) next.add('commit:' + sha);
+      if (sha) next.add('release');
       if (next.size !== active.size || [...next].some((id) => !active.has(id))) {
         active = next;
         draw();

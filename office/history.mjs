@@ -270,10 +270,6 @@ export function projectHistory(fetchImpl, currentCatalog = catalog, deployedSha)
   function records({ receipts = {}, sites = [], bots, entries = [], jobs = [], profiles = [], agents = [] } = {}) {
     const map = new Map(events);
     for (const r of entries) {
-      if (r.source === 'Discord discussion' && r.id.startsWith('discussion:note:') && !r.restricted) {
-        map.set(r.id,r);
-        continue;
-      }
       const item = fromJournal(r);
       if (item) map.set(item.id, item);
       if (!r.restricted && /^git:[a-f0-9]{40}$/.test(r.id)) {

@@ -117,3 +117,17 @@ test('a delayed Discord save lights the journal for visitors without leaking tot
   assert.deepEqual(update(rows,'visitor',now),[]);
   assert.deepEqual(update(sample(now-80000),'visitor',now),[]);
 });
+
+test('only the actual source fires, never a related bot, parent commit or other archive route', async () => {
+  const { firingSources } = await import('./public/achievements.js');
+  const run = {id:'run:example:running', topic:'ml', preset:'ml-sage', status:'running', title:'GraphSAGE'};
+  const save = {id:'receipt:journal:1', topic:'journalBot', source:'Discord archive', title:'GraphSAGE and ABCA-2 coords'};
+  const status = {...save,id:'receipt:status:1',topic:'statusBot'};
+  const graph = projectGraph([...projectHistory().records(),run,save,status]);
+  for (const [row,source] of [[run,'preset:ml-sage'],[save,'journalBot'],[status,'statusBot']]) {
+    assert.deepEqual([...firingSources(graph,[row])],[source]);
+    assert.equal(graph.routes.get(source).b.id,'brain');
+  }
+  assert.equal(firingSources(graph,[{...run,status:'queued'}]).size,0);
+  assert.equal(firingSources(graph,[{...save,source:'Discord discussion'}]).size,0);
+});

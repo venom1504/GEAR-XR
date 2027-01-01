@@ -1,4 +1,3 @@
-import { discussion } from './discord-topics.mjs';
 import { notes } from './credits.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -355,17 +354,12 @@ export function createJournal(storage) {
       entries: all ? selected : selected.slice(start, start + bounds(limit, 1, 50, 20)),
     };
   }
-  async function activityRows(withTopics=false) {
+  async function activityRows() {
     if (!initialized) await locked(load);
-    const rows=[...records.values()].filter(
+    return [...records.values()].filter(
       (r) =>
         !r.restricted && (notes.has(r.source) || /^(run:|project:|git:[a-f0-9]{40}$)/.test(r.id)),
     );
-    if(withTopics) for(const row of records.values()){
-      const match=discussion(row);
-      if(match)rows.push(match);
-    }
-    return rows;
   }
   // Signed local test summaries enter the same encrypted backup as Office jobs.
   async function reports(batch) {

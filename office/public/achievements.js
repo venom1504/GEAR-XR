@@ -16,7 +16,7 @@ export function tracker() {
     scope = audience;
     previous = rows.length ? new Map(rows.map((r) => [r.id, r.status])) : null;
     const notices = [],
-      changes = [], discussions = [],
+      changes = [],
       starts = new Set();
     for (const row of rows) {
       const { id, status, title, source, at } = row;
@@ -27,10 +27,6 @@ export function tracker() {
         const name = (row.credit || person[1]).trim().toLowerCase();
         if (teammates.has(name)) continue;
         teammates.add(name);
-      }
-      if (source === 'Discord discussion') {
-        if (before && first && at <= now + 60000 && now - at <= 300000) discussions.push(row);
-        continue;
       }
       if (source === 'Discord archive') {
         const last = archiveTimes.get(row.topic) || 0;
@@ -71,13 +67,6 @@ export function tracker() {
       } else if (first || id.startsWith('site:') || id.startsWith('ci:')) {
         changes.push(row);
       }
-    }
-    if (discussions.length) {
-      const index=notices.findIndex(n=>n.row.topic==='journalBot' && n.row.source==='Discord archive');
-      const row=discussions.at(-1);
-      const notice={row,records:discussions,label:'Second Brain updated',detail:row.title};
-      if(index<0) notices.push(notice);
-      else notices[index]=notice;
     }
     for (const key of starts) {
       const name = {status:'Site status',updates:'Code updates',journal:'Discord Journal'}[key];
@@ -124,7 +113,7 @@ export function achievements(open, activate) {
   const deferred = new Map();
   function remember(notices) {
     for (const notice of notices)
-      if (['Discord archive','Discord discussion'].includes(notice.row.source))
+      if (notice.row.source === 'Discord archive')
         deferred.set(notice.row.topic, {notice, until:Date.now()+300000});
   }
   document.addEventListener('visibilitychange', () => {
@@ -198,4 +187,25 @@ export function notificationTargets(graph, records) {
     }
   }
   return ids;
+}
+
+// Inspection can show every connection. A pulse belongs only to the source
+// of the event. Never infer work from a message, file link or related check.
+export function firingSources(graph, records) {
+  const result = new Set();
+  for (const row of records) {
+    if (!graph.nodes.has(row.id)) continue;
+    if (row.id.startsWith('process:') || row.id.startsWith('preset:') ||
+        row.source === 'Discord' || row.source === 'Discord discussion') continue;
+    if (row.preset) {
+      if (['running','passed','failed'].includes(row.status))
+        result.add('preset:' + row.preset);
+      continue;
+    }
+    if (row.related) continue;
+    if (graph.routes.has(row.topic)) result.add(row.topic);
+    for (const edge of graph.nodes.get(row.id).links || [])
+      if (edge.a.id === row.id && edge.b.person) result.add(edge.b.id);
+  }
+  return result;
 }
