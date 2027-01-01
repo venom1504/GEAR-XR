@@ -4,6 +4,8 @@ Open [Second Brain](https://gear-xr-office.onrender.com/) and choose **How to us
 
 The [direct map link](https://gear-xr-office.onrender.com/#brain) skips the intro. Drag to rotate and scroll or pinch to zoom. The lower-right controls pause the animation, toggle labels and reset the view. Select the GEAR-XR logo to return home.
 
+Use **View** to switch between Network, [Life Tree](https://gear-xr-office.onrender.com/#tree), Clusters, Grid and Brain without losing your place in the timeline. Life Tree groups records along luminous branches that meet at the Second Brain. Hover or select a record to reveal its other relationships. Scroll the names along the bottom to find individual bots.
+
 Hover a strand for its source and relationship. Click it or tap it to follow the connected records. **Search** also opens records by keyboard. Use the slider to stop at a point in project history and **Latest** to return. The map stays still between events. New activity briefly lights its links. Running Office checks keep moving while active. New AI connections use the visible paths for the welcome effect.
 
 Each bot has a clickable name directly on the network. On very small screens, scroll along the network’s bottom edge to see every name. Hover over a point or line to see its source. Select a name to see its linked history and choose **Inspect bot** for run controls. The **Site status** and **Code updates** monitors have separate controls. AI labels identify recorded authorization events and do not guarantee a currently active session.

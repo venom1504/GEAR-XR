@@ -850,20 +850,6 @@ header {
 .rail i.stopped {
   background: #ee8762;
 }
-#forms {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-}
-#forms button {
-  border: 1px solid #332f2d;
-  justify-content: center;
-  font-size: 12px;
-}
-#forms button[aria-pressed='true'] {
-  background: #eee8e4;
-  color: #0a0808;
-}
 .density {
   font-size: 12px;
   margin-top: 12px;
@@ -917,7 +903,7 @@ header {
 @container (max-width:600px) {
   .rail {
     top: var(--top);
-    height: 82px;
+    height: 42px;
     width: 100%;
     border: 0;
     display: grid;
@@ -931,13 +917,9 @@ header {
     display: none;
   }
   .rail > button[data-do$='Bot'] { padding:4px 2px; font-size:clamp(10px,2.9vw,12px); }
-  #forms {
-    grid-template-columns: repeat(4, 1fr);
-    grid-column: 1/-1;
-  }
   #network {
     left: 0;
-    top: calc(var(--top) + 84px);
+    top: calc(var(--top) + 42px);
   }
   .pin {
     font-size: 10px;
@@ -1547,3 +1529,185 @@ dialog.brainWelcome {
 .mapLayer .selectedName { z-index:3; pointer-events:none; font-size:11px; max-width:min(85%,300px);
   border-left:2px solid #ffc37a; color:#efb48a; background:#150b09f7 }
 .mapLayer .selectedName::first-line { font-size:13px }
+
+/* A single layout switch stays available even when the rail collapses. */
+.mapMode {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 18px;
+  color: #adb4bf;
+  font-size: 12px;
+}
+.mapMode select {
+  appearance: none;
+  cursor: pointer;
+  padding: 8px 32px 8px 12px;
+  width: 120px;
+  min-height: 35px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #f1f5fb;
+  background: #ffffff09;
+  border: 1px solid #ffffff36;
+  border-radius: 5px;
+}
+.mapMode select:is(:hover,:focus-visible) { border-color: #a9b3c3 }
+.mapMode svg { position: absolute; right: 9px; pointer-events: none }
+.mapGroups { display: contents }
+@media (max-width:900px) {
+  header { gap: 4px }
+  .mapMode { margin-left: 6px }
+  .mapMode span, h1 span, #browse span, #journal span { display: none }
+}
+@media (max-width:540px) {
+  header { padding-inline: 10px; gap: 2px }
+  header button { padding-inline: 6px }
+  header h1 { font-size: 14px; gap: 4px }
+  .mapMode select { width: 98px; padding-inline: 9px 23px }
+  .mapMode svg { right: 5px }
+}
+@media (max-width:415px) {
+  header:has(#journal:not([hidden])) #officeHome { font-size: 0; gap: 0 }
+}
+@media (max-width:369px) {
+  header #officeHome { font-size: 0; gap: 0 }
+  header button { padding-inline: 4px }
+}
+
+/* The landscape is only fetched in Life Tree. Its horizon meets the root. */
+body:has(.lifeTree) :is(header, .bottom, .rail), #network.lifeTree {
+  background: #030917;
+  border-color: #1d2b42;
+}
+body:has(.lifeTree) .mark, body:has(.lifeTree) #officeHome:hover { color: #8edaff }
+body:has(.lifeTree) .railTitle { color: #96abc4; border-color: #1d2b42 }
+body:has(.lifeTree) .rail button:hover { background: #17253b }
+.lifeTree .mapLayer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 71.5%;
+  transform: translateY(var(--tree-offset, 0)) scale(var(--tree-zoom, 1));
+  background: #040d24 url('/life-tree-sky.jpg') center 71.5% / cover no-repeat;
+}
+.lifeTree .mapLayer .memoryCore { top: calc(71.5% + var(--tree-offset, 0px)) }
+/* A distant silhouette for scale, part of the landscape. */
+.lifeTree .memoryCore::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 43%;
+  width: 9px;
+  height: clamp(15px,2.9vh,30px);
+  transform: translateX(-50%);
+  background: #011026;
+  clip-path: polygon(40% 0,60% 0,68% 5%,66% 13%,89% 20%,99% 53%,86% 52%,78% 36%,76% 57%,84% 100%,62% 100%,49% 64%,35% 100%,15% 100%,23% 56%,21% 35%,13% 52%,0 53%,10% 20%,35% 13%,32% 5%);
+}
+.lifeTree .memoryCore::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 57%;
+  width: 14px;
+  height: 28px;
+  transform: translateX(-50%);
+  clip-path: polygon(30% 0,70% 0,100% 100%,0 100%);
+  background: linear-gradient(#02152cdc,transparent);
+}
+.lifeTree .memoryCore span {
+  font-size: 11px;
+  letter-spacing: .23em;
+  color: #efffff;
+  text-shadow: 0 2px 4px #021127, 0 0 10px #b2edff;
+  background: transparent;
+  border-color: transparent;
+}
+.lifeTree .memoryCore:is(:hover,:focus-visible) span {
+  background: #06152eb5;
+  box-shadow: 0 0 22px #54bdff51;
+  border-color: #b0ebff85;
+}
+.lifeTree .mapGroups {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  max-height: 60%;
+  max-width: 32%;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #a3d1ff52 transparent;
+}
+.lifeTree .mapGroups .constellation {
+  position: relative;
+  transform: none !important;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #eff7ff;
+  text-shadow: 0 1px 3px #02071c;
+  background: #06163140;
+  border: none;
+  box-shadow: none;
+}
+.lifeTree .mapGroups .constellation span { padding: 0; color: #afd5ed }
+.lifeTree .mapGroups .constellation::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: #adebff;
+  box-shadow: 0 0 8px #5bb3ff;
+}
+.lifeTree .botPins.strip {
+  padding: 5px 10px;
+  gap: 10px;
+  background: linear-gradient(transparent,#020819c7);
+  scrollbar-color: #a3d1ff52 transparent;
+}
+.lifeTree .botPin, .lifeTree .memberPin { color: #cae6ff; background: #05102b99; border-color: #b6ecff }
+.lifeTree .botPin::before { background: #abedff; box-shadow: 0 0 6px #54c2ff }
+.lifeTree .botPin.east::before { right: 3px; left: auto }
+.lifeTree .botPin.east { padding: 3px 12px 3px 5px }
+.lifeTree .mapLayer .pointTip:not(.selectedName) { z-index: 4; pointer-events: none }
+.lifeTree .mapLayer:has(.memberPin) .memberPins { bottom: 44px }
+@media (max-height:640px) {
+  .lifeTree .mapLayer:has(.memberPin) .memoryCore span { top: 49%; background: #06152ea8 }
+}
+.lifeTree .mapLayer :is(.botPin,.memberPin,.constellation):is(:hover,:focus-visible,[aria-pressed='true'],[data-active='true']) {
+  background: #123c65eb;
+  color: white;
+  box-shadow: inset 0 0 0 1px #9bd9ff80;
+}
+.lifeTree .mapLayer .pointTip { color: #cff3ff; background: #030c20f2; border-color: #90e1ff }
+.lifeTree .historyBar, .lifeTree .historyBar button { color: #bddfff }
+.lifeTree .historyBar button:enabled { border-color: #416984 }
+.lifeTree .historyBar input { accent-color: #84dafe }
+@container (max-width:1020px) {
+  .lifeTree .mapGroups {
+    inset: 0 0 auto;
+    max-width: 100%;
+    padding: 7px;
+    flex-direction: row;
+    background: linear-gradient(#01081db3,transparent);
+  }
+  .lifeTree .mapGroups .constellation { font-size: 11px }
+}
+@container (max-width:600px) {
+  .lifeTree .mapLayer::before { background-size: 100% 100% }
+}
+@media (max-height:480px) {
+  .lifeTree .memoryCore::before, .lifeTree .memoryCore::after { display: none }
+  .lifeTree .memoryCore span { top: 54%; font-size: 9px; background: #06152ea8 }
+  .lifeTree .botPins.strip { padding-block: 1px }
+  .lifeTree .mapGroups { padding: 2px }
+  .lifeTree .mapGroups .constellation { padding-block: 4px }
+}

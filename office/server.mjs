@@ -37,6 +37,8 @@ const files = new Map(
     'app.js',
     'network.js',
     'cortex.js',
+    'life-tree.js',
+    'life-tree-sky.jpg',
     'achievements.js',
     'journal.js',
   ].map((f) => ['/' + f, 'public/' + f]),
@@ -45,6 +47,7 @@ files.set('/', 'public/index.html');
 const staticTypes = {
   css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
+  jpg: 'image/jpeg',
   html: 'text/html; charset=utf-8',
   txt: 'text/plain; charset=utf-8',
   mesh: 'application/octet-stream',

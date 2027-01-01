@@ -72,7 +72,9 @@
             <li>
               <h3>Explore the map</h3>
               <p>
-                Choose <strong>Let’s go</strong>. Drag to rotate, scroll or pinch to zoom.
+                Choose <strong>Let’s go</strong>. Use the view menu to switch from
+                <strong>Network</strong> to <strong>Life Tree</strong> or another layout.
+                Drag to rotate, scroll or pinch to zoom.
                 Select a dot, line or label for details. Use the GEAR-XR logo to return home.
               </p>
             </li>
@@ -146,6 +148,17 @@
           >GEAR-XR</button
         ><span>Second Brain</span>
       </h1>
+      <label class="mapMode">
+        <span>View</span>
+        <select id="mapView" aria-label="Map view" aria-controls="network">
+          <option value="3">Network</option>
+          <option value="4">Life Tree</option>
+          <option value="1">Clusters</option>
+          <option value="2">Grid</option>
+          <option value="0">Brain</option>
+        </select>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+      </label>
       <div class="grow"></div>
       <button
         id="browse"
@@ -182,17 +195,10 @@
       <div id="stage">
         <div id="network"></div>
         <section class="rail" aria-label="Office views">
-          <div class="railTitle">Arrangement</div>
-          <div id="forms">
-            <button data-form="3" aria-pressed="true">Network</button>
-            <button data-form="1">Clusters</button>
-            <button data-form="2">Grid</button>
-            <button data-form="0">Brain</button>
-          </div>
+          <div class="railTitle">Project</div>
           <label class="density" hidden
             >Density <input type="range" id="density" min="20" max="100" value="90"
           /></label>
-          <div class="railTitle">Project</div>
           <button data-do="files">Project files <small id="filesCount"></small></button>
           <button data-do="tests">Automated tests <small id="testsCount"></small></button>
           <button data-do="ml">ML validation <small id="mlCount"></small></button>

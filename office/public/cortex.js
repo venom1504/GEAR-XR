@@ -1,4 +1,5 @@
 import { tracker, achievements, notificationTargets, firingSources } from './achievements.js';
+import { growTree, projectTree, paintTree } from './life-tree.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
@@ -39,6 +40,7 @@ function position(n, form, index, count) {
   return [x, y, z];
 }
 function curve(e, radius = 0) {
+  if (e.points.length !== 26) e.points = new Float32Array(26);
   const { xp: x, yp: y } = e.a;
   // Activity branches meet the person's line at its rendered midpoint.
   let { xp: u, yp: v } = e.b.fork || e.b;
@@ -68,7 +70,7 @@ function stroke(ctx, e, color, width, opacity, progress = 1) {
   const p = e.points;
   ctx.beginPath();
   ctx.moveTo(p[0], p[1]);
-  const end = progress * 12;
+  const end = progress * (p.length / 2 - 1);
   for (let i = 1; i <= Math.floor(end); i++) ctx.lineTo(p[2 * i], p[2 * i + 1]);
   if (progress < 1) {
     const i = Math.floor(end) * 2,
@@ -89,13 +91,28 @@ export function light(ctx, x, y, r, color, alpha = 1) {
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
-function signal(ctx, e, t) {
-  const f = t * 12,
-    i = Math.min(11, Math.floor(f)),
+function signal(ctx, e, t, life = false) {
+  const segments = e.points.length / 2 - 1,
+    f = t * segments,
+    i = Math.min(segments - 1, Math.floor(f)),
     q = f - i,
     p = e.points;
   const x = p[2 * i] * (1 - q) + p[2 * i + 2] * q,
     y = p[2 * i + 1] * (1 - q) + p[2 * i + 3] * q;
+  if (life) {
+    // A dark rim keeps the travelling spark legible across white branches.
+    ctx.globalCompositeOperation = 'source-over';
+    light(ctx, x, y, 15, '#0359be');
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.strokeStyle = '#034795';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#ecffff';
+    ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    return;
+  }
   light(ctx, x, y, 13, '#ff6033');
   light(ctx, x, y, 4, '#ffffdd');
 }
@@ -245,6 +262,12 @@ export function cortex(root, select) {
   layer.append(selectedName);
   const labels = new Map(),
     pulses = new Map();
+  const mapView = document.getElementById('mapView');
+  const groupsBar = document.createElement('div');
+  groupsBar.className = 'mapGroups';
+  layer.append(groupsBar);
+  const treeCanvas = document.createElement('canvas');
+  let tree, view, picking = [];
   let rows = [],
     visible = [],
     graph = projectGraph([]),
@@ -284,11 +307,11 @@ export function cortex(root, select) {
         if (cut || paused) return;
         for (const key of firingSources(graph, records)) {
           const owner = graph.nodes.get(key)?.owner;
-          if (show && owner) {
+          if (show && (owner || form === 4)) {
             // On narrow displays the selected provider may be offscreen
             // in the scroll strip. Reveal both ends of the first segment.
             pins.get(key)?.scrollIntoView({block:'nearest', inline:'nearest'});
-            people.get(owner.id)?.scrollIntoView({block:'nearest', inline:'nearest'});
+            if (owner) people.get(owner.id)?.scrollIntoView({block:'nearest', inline:'nearest'});
           }
           pulses.set(key, performance.now() + burstMs);
         }
@@ -300,13 +323,20 @@ export function cortex(root, select) {
   directory.className = 'botPins';
   directory.setAttribute('role', 'group');
   directory.setAttribute('aria-label', 'Individual bots');
-  directory.onscroll = layout;
+  directory.onscroll = () => { if (form !== 4) layout(); };
   layer.append(directory);
   const names = document.createElement('div'),
     people = new Map();
   names.className = 'memberPins';
   layer.append(names);
-  names.onscroll = layout;
+  names.onscroll = directory.onscroll;
+  for (const row of [directory, names, groupsBar]) {
+    row.onwheel = (e) => {
+      if (form !== 4 || e.deltaX || e.ctrlKey || row.scrollWidth <= row.clientWidth) return;
+      e.preventDefault();
+      row.scrollLeft += e.deltaY;
+    };
+  }
   new ResizeObserver(() => {
     names.style.pointerEvents = names.scrollWidth > names.clientWidth ? 'auto' : 'none';
   }).observe(names);
@@ -414,6 +444,7 @@ export function cortex(root, select) {
           ) + 1;
     visible = rows.slice(0, end);
     graph = projectGraph(visible);
+    tree = null;
     syncPins();
     syncPeople();
     slider.max = Math.max(1, rows.length);
@@ -444,7 +475,7 @@ export function cortex(root, select) {
         b.className = 'constellation';
         b.style.setProperty('--hue', g.color);
         b.onclick = () => inspect(graph.topics.get(id));
-        layer.append(b);
+        groupsBar.append(b);
         labels.set(id, b);
       }
       const b = labels.get(id);
@@ -549,6 +580,15 @@ export function cortex(root, select) {
       canvas.height = Math.round(h * dpr);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (form === 4) {
+      tree ??= growTree(graph);
+      view = projectTree(tree, graph, w, h, yaw, tilt, scale);
+      layer.style.setProperty('--tree-offset', view.base - view.horizon + 'px');
+      layer.style.setProperty('--tree-zoom', Math.max(1,scale));
+      paintTree(treeCanvas, tree, view, w, h, dpr);
+      draw();
+      return;
+    }
     graph.core.xp = w / 2;
     graph.core.yp = h / 2;
     orbRadius = core.offsetWidth / 2 || coreRadius;
@@ -611,6 +651,7 @@ export function cortex(root, select) {
     draw();
   }
   function draw() {
+    if (!w || !h) return;
     cancelAnimationFrame(frame);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
@@ -630,7 +671,12 @@ export function cortex(root, select) {
       selectedName.style.left = Math.max(5,Math.min(w-selectedName.offsetWidth-5,left))+'px';
       selectedName.style.top = Math.max(5,Math.min(h-selectedName.offsetHeight-5,top<5 ? pointLabel.yp+19 : top))+'px';
     }
-    const cy = h / 2;
+    const life = form === 4;
+    const cy = graph.core.yp;
+    if (life) {
+      ctx.drawImage(treeCanvas,0,0,w,h);
+      picking = view.visible.slice();
+    }
     const contributions = contributionLines(graph.nodes.get(focus));
     const routes = new Set([focus]);
     const speaking = new Set();
@@ -649,7 +695,7 @@ export function cortex(root, select) {
       b.dataset.active = String(speaking.has(id));
     }
     const center = Math.min(w, h) * 0.37;
-    light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
+    if (!life) light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
     for (const [id, b] of pins) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(firing(id));
@@ -670,7 +716,15 @@ export function cortex(root, select) {
             : e.a.id === focus || e.b.id === focus || e.a.topic === focus;
       const color = groups[e.a.topic || e.a.id][3];
       const alpha = lineOpacity(e);
-      stroke(
+      if (life) {
+        if (match || contribution) {
+          if (!tree.paths.has(e)) picking.push(e);
+          ctx.globalCompositeOperation = 'source-over';
+          stroke(ctx,e,'#037cb5',2.9,0.77);
+          stroke(ctx,e,'#ceffff',1.15,0.94);
+          ctx.globalCompositeOperation = 'lighter';
+        }
+      } else stroke(
         ctx,
         e,
         contribution || (match ? '#ffcf8e' : color),
@@ -700,8 +754,13 @@ export function cortex(root, select) {
       const state = signalFrame(elapsed, source.id === 'codex' || !!source.owner, running);
       const t = e.relay ? state.relay : state.incoming;
       if (t !== null) {
-        stroke(ctx, e, '#ffae56', 2.4, 0.92, t);
-        signal(ctx, e, t);
+        if (life) {
+          ctx.globalCompositeOperation = 'source-over';
+          stroke(ctx,e,'#0981cf',6,0.85,t);
+        }
+        stroke(ctx, e, life ? '#dbffff' : '#ffae56', 2.4, 0.92, t);
+        ctx.globalCompositeOperation = 'lighter';
+        signal(ctx, e, t, life);
       }
       // Concurrent arrivals share one bounded flash. The person-to-AI
       // handoff can never light the brain on its own.
@@ -710,10 +769,26 @@ export function cortex(root, select) {
     }
     for (const n of graph.nodes.values()) {
       if (n.core) continue;
-      if (n.fork) light(ctx, n.fork.xp, n.fork.yp, 8, '#ffca78');
-      const lit = !paused && !cut && pulses.get(n.id) > now;
+      if (!life && n.fork) light(ctx, n.fork.xp, n.fork.yp, 8, '#ffca78');
+      const lit = life ? firing(n.id) : !paused && !cut && pulses.get(n.id) > now;
       const point = contributions.get(n.id);
       const match = lit || n.id === focus || n.id === hover?.b?.id;
+      if (life) {
+        if (match || point || (selected && routes.has(n.id) && !hover)) {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          ctx.arc(n.xp,n.yp,match ? 6 : 3,0,Math.PI*2);
+          ctx.strokeStyle = '#062852';
+          ctx.lineWidth = 2;
+          ctx.fillStyle = lit ? '#ffbe72' : '#b1fcff';
+          ctx.fill();
+          ctx.stroke();
+          ctx.globalCompositeOperation = 'lighter';
+          light(ctx,n.xp,n.yp,22,lit ? '#ffd081' : '#54ecff',0.42);
+        }
+        continue;
+      }
       if (selected && routes.has(n.id) && !hover) {
         ctx.globalAlpha = 1;
         ctx.beginPath();
@@ -748,7 +823,9 @@ export function cortex(root, select) {
       ctx.arc(n.xp, n.yp, r, 0, Math.PI * 2);
       ctx.fill();
     }
-    paintOrb(ctx, w / 2, cy, orbRadius, glow);
+    if (life) {
+      if (glow) light(ctx, w/2, cy, 0.28*view.height, '#74eaff', glow);
+    } else paintOrb(ctx, w / 2, cy, orbRadius, glow);
     if (moving) frame = requestAnimationFrame(draw);
   }
   function leave() {
@@ -763,7 +840,7 @@ export function cortex(root, select) {
     return {
       x,
       y,
-      hit: hitTest(graph.nodes.values(), graph.links, x, y, e.pointerType === 'touch' ? 10 : 5),
+      hit: hitTest(graph.nodes.values(), form === 4 ? picking : graph.links, x, y, e.pointerType === 'touch' ? 10 : 5),
     };
   }
   const pointers = new Map();
@@ -849,17 +926,37 @@ export function cortex(root, select) {
     rebuild();
     root.dispatchEvent(new Event('scrub'));
   };
-  for (const b of document.querySelectorAll('[data-form]'))
-    b.onclick = () => {
-      form = Number(b.dataset.form);
-      for (const button of document.querySelectorAll('[data-form]'))
-        button.setAttribute('aria-pressed', String(button === b));
-      yaw = tilt = 0;
-      scale = 1;
-      layout();
-    };
+  function arrange(next) {
+    form = next;
+    mapView.value = String(form);
+    root.classList.toggle('lifeTree', form === 4);
+    directory.classList.toggle('strip', form === 4);
+    if (form !== 4) {
+      treeCanvas.width = treeCanvas.height = 0;
+      tree = view = null;
+      picking = [];
+    }
+    hover = null;
+    tip.hidden = true;
+    yaw = tilt = 0;
+    scale = 1;
+    layout();
+  }
+  mapView.onchange = () => {
+    arrange(Number(mapView.value));
+    if (form === 4 && (!location.hash || location.hash === '#brain'))
+      history.replaceState(null, '', location.pathname + location.search + '#tree');
+    if (location.hash === '#tree' && form !== 4)
+      history.replaceState(null, '', location.pathname + location.search + '#brain');
+  };
+  if (location.hash === '#tree') arrange(4);
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#tree') arrange(4);
+    if (location.hash === '#brain') arrange(3);
+  });
   new ResizeObserver(layout).observe(layer);
   return {
+    useNetwork() { if (form === 4) arrange(3); },
     introLayout() {
       return { canvas, radius: orbRadius, ...formationGeometry(graph) };
     },

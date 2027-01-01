@@ -966,6 +966,7 @@ $('#menu').onclick = () => menu(nav.hidden);
 function backToHome() {
   menu(false);
   closePanel();
+  network.useNetwork();
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   entrance();
 }
