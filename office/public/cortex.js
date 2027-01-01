@@ -120,34 +120,77 @@ export function signalFrame(elapsed, viaAI, running) {
   };
 }
 
+const coreRadius = 28;
+// Paint once at the map's maximum pixel density. The filaments stay still
+// when the network moves, so only real signal arrivals change the light.
+function orbTexture(doc) {
+  const sprite = doc.createElement('canvas');
+  sprite.width = sprite.height = 4 * coreRadius * 2;
+  const context = sprite.getContext('2d');
+  const image = context.createImageData(sprite.width, sprite.height);
+  fillOrbTexture(image);
+  context.putImageData(image, 0, 0);
+  return sprite;
+}
+
+export function fillOrbTexture({ width, data: rgba }) {
+  const radius = width / 4;
+  const noise = Array.from({ length: 256 }, (_, i) => fraction('orb-' + i) - 0.5);
+  const mix = (a, b, t) => a + (b - a) * t;
+  // A circular noise field has no seam where the angle wraps around.
+  function band(turn, count) {
+    const t = (turn + 1) * count, i = Math.floor(t);
+    return mix(noise[i % count], noise[(i + 1) % count], t - i);
+  }
+  // Add small irregular patches of light between filaments.
+  function mottling(x, y) {
+    const i = Math.floor(x), j = Math.floor(y);
+    const u = x - i, v = y - j;
+    const k = i + j * 37;
+    const top = mix(noise[k & 255], noise[(k + 1) & 255], u);
+    const bottom = mix(noise[(k + 37) & 255], noise[(k + 38) & 255], u);
+    return mix(top, bottom, v);
+  }
+  for (let p = 0; p < rgba.length; p += 4) {
+    const col = (p / 4) % width, row = Math.floor(p / 4 / width);
+    const x = (col + 0.5) / radius - 2, y = (row + 0.5) / radius - 2;
+    const d = Math.hypot(x, y);
+    if (d >= 2) continue;
+    const a = Math.atan2(y, x) / (2 * Math.PI);
+    const flecks = mottling(x * 14, y * 14);
+    const warp = mottling(x * 6, y * 6) * 0.018;
+    const rays = band(a + warp, 39) * 0.27 + band(a - warp, 143) * 0.31;
+    const grain = noise[(col + row * 73) & 255];
+    const heat = 1 - d + (band(a, 9) * 0.18 + rays) * Math.min(1, d * 1.8)
+      + flecks * 0.33 + grain * 0.14;
+    // From a nearly white heart through yellow and copper into a feathered edge.
+    rgba[p] = 255 - Math.max(0, heat - 0.66) * 227;
+    rgba[p + 1] = 83 + heat * 303;
+    rgba[p + 2] = 19 + Math.max(0, heat - 0.32) * 645;
+    // Guarantee full coverage inside 85% of the radius, even in darker patches.
+    rgba[p + 3] = 255 * Math.max((1.27 - d) / 0.42, 0.64 + heat * 1.7);
+  }
+}
+
+let orbSprite;
 export function paintOrb(ctx, x, y, r, glow) {
-  // The network uses additive blending. Composite the opaque face last so
-  // even a selected link cannot shine through it or cross the center.
+  orbSprite ??= orbTexture(ctx.canvas.ownerDocument);
   ctx.save();
   light(ctx, x, y, r * 3.2, '#ff360b', 0.8);
   light(ctx, x, y, r * 1.9, '#ff7624', 0.95);
+  // Draw over the links so even a selected path stays behind the core.
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
-  const face = ctx.createRadialGradient(x-r*0.15, y-r*0.19, 0, x, y, r);
-  face.addColorStop(0, '#fffff7');
-  face.addColorStop(0.28, '#fff6be');
-  face.addColorStop(0.56, '#ffbd53');
-  face.addColorStop(0.81, '#f66c20');
-  face.addColorStop(0.95, '#c3380e');
-  face.addColorStop(1, '#ffac55');
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, 2 * Math.PI);
-  ctx.fillStyle = face;
-  ctx.fill();
+  ctx.drawImage(orbSprite, x - 2 * r, y - 2 * r, 4 * r, 4 * r);
   if (glow > 0) {
     ctx.globalCompositeOperation = 'lighter';
-    const halo = ctx.createRadialGradient(x,y,0,x,y,r+32);
-    halo.addColorStop(0, '#ffbb55');
-    halo.addColorStop(r/(r+32), '#ffad56');
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, r + 32);
+    halo.addColorStop(0, '#ffbb5500');
+    halo.addColorStop(r / (r + 32), '#ffad56');
     halo.addColorStop(1, '#ff680000');
-    ctx.globalAlpha = glow * 0.78;
+    ctx.globalAlpha = glow * 0.7;
     ctx.fillStyle = halo;
-    ctx.fillRect(x-r-32,y-r-32,2*r+64,2*r+64);
+    ctx.fillRect(x - r - 32, y - r - 32, 2 * r + 64, 2 * r + 64);
   }
   ctx.restore();
 }
@@ -187,7 +230,7 @@ export function cortex(root, select) {
     selectedEdge = '',
     frame,
     active = new Map(),
-    orbRadius = 28;
+    orbRadius = coreRadius;
   const changes = tracker(),
     alerts = achievements(
       (id, records) => {
@@ -476,7 +519,7 @@ export function cortex(root, select) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     graph.core.xp = w / 2;
     graph.core.yp = h / 2;
-    orbRadius = core.offsetWidth / 2 || 28;
+    orbRadius = core.offsetWidth / 2 || coreRadius;
     const bounds = layer.getBoundingClientRect();
     const count = graph.nodes.size - graph.topics.size - people.size - 1;
     let i = 0,

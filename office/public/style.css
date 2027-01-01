@@ -953,7 +953,7 @@ header {
   height: 56px;
   z-index: 2;
   border-radius: 50%;
-  border: 1px solid #ffd4b46b;
+  border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
 }
@@ -972,7 +972,6 @@ header {
   border-radius: 4px;
   background: #130705ed;
 }
-.mapLayer .memoryCore:is(:hover, :focus-visible),
 .memoryCore:is(:hover, :focus-visible) span {
   border-color: #ffd6bb;
   box-shadow: 0 0 22px #ff57226b;

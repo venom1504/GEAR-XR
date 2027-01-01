@@ -1,32 +1,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { paintOrb, signalFrame } from './public/cortex.js';
+import { fillOrbTexture, paintOrb, signalFrame } from './public/cortex.js';
 
-test('The orb covers every link with a solid face and keeps the arrival glow separate', () => {
-  const draws = [],
-    stops = [];
+test('The Second Brain has a stable white-hot core, opaque interior and irregular fringe', () => {
+  const width = 224, radius = width / 4;
+  const data = new Uint8ClampedArray(width * width * 4);
+  fillOrbTexture({ width, data });
+  const edge = [];
+  for (let y = 0; y < width; y++) {
+    for (let x = 0; x < width; x++) {
+      const d = Math.hypot(x + 0.5 - width / 2, y + 0.5 - width / 2) / radius;
+      const i = (y * width + x) * 4;
+      if (d < 0.1) assert.ok(data[i + 1] > 240 && data[i + 2] > 240);
+      if (d <= 0.85) assert.equal(data[i + 3], 255);
+      if (Math.abs(d - 1.1) < 0.01) edge.push(data[i + 3]);
+      if (d >= 2) assert.equal(data[i + 3], 0);
+    }
+  }
+  assert.ok(Math.max(...edge) - Math.min(...edge) > 80);
+  const again = new Uint8ClampedArray(data.length);
+  fillOrbTexture({ width, data: again });
+  assert.deepEqual(again, data);
+});
+
+test('The orb covers links with the same texture before and during the arrival glow', () => {
+  const draws = [];
+  const texture = {
+    createImageData: (width, height) => ({ width, data: new Uint8ClampedArray(width * height * 4) }),
+    putImageData() { draws.push('build'); },
+  };
+  const sprite = { getContext: () => texture };
   const ctx = {
+    canvas: { ownerDocument: { createElement: () => sprite } },
     globalCompositeOperation: 'lighter',
     save() {},
     restore() {},
-    beginPath() {},
-    arc() {},
-    createRadialGradient() {
-      const colors = [];
-      stops.push(colors);
-      return {
-        addColorStop(_, color) {
-          colors.push(color);
-        },
-      };
-    },
-    fillRect() {
-      draws.push('halo');
-    },
-    fill() {
+    createRadialGradient: () => ({ addColorStop() {} }),
+    fillRect() { draws.push('halo'); },
+    drawImage(image, x, y, width, height) {
       assert.equal(this.globalCompositeOperation, 'source-over');
       assert.equal(this.globalAlpha, 1);
-      assert.ok(stops.at(-1).every((color) => /^#[0-9a-f]{6}$/i.test(color)));
+      assert.equal(image, sprite);
+      assert.deepEqual([x + width / 2, y + height / 2], [100, 100]);
       draws.push('face');
     },
   };
@@ -34,6 +49,7 @@ test('The orb covers every link with a solid face and keeps the arrival glow sep
   assert.equal(draws.at(-1), 'face');
   paintOrb(ctx, 100, 100, 28, 1);
   assert.deepEqual(draws.slice(-2), ['face', 'halo']);
+  assert.equal(draws.filter((draw) => draw === 'build').length, 1);
 });
 
 test('A direct signal lights the rim on arrival and fades before the next flight', () => {
