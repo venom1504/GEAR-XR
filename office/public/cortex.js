@@ -38,10 +38,17 @@ function position(n, form, index, count) {
   }
   return [x, y, z];
 }
-function curve(e) {
+function curve(e, radius = 0) {
   const { xp: x, yp: y } = e.a;
   // Activity branches meet the person's line at its rendered midpoint.
-  const { xp: u, yp: v } = e.b.fork || e.b;
+  let { xp: u, yp: v } = e.b.fork || e.b;
+  // End the visible path at the near rim so the arrival matches the head.
+  if (radius) {
+    const length = Math.hypot(u - x, v - y);
+    const fraction = Math.min(1, (radius - 0.5) / (length || 1));
+    u += (x - u) * fraction;
+    v += (y - v) * fraction;
+  }
   const k = e.bend,
     dx = u - x,
     dy = v - y,
@@ -92,6 +99,58 @@ function signal(ctx, e, t) {
   light(ctx, x, y, 13, '#ff6033');
   light(ctx, x, y, 4, '#ffffdd');
 }
+
+const burstMs = 5100, fadeMs = 450;
+// The incoming leg and the halo share one clock. A dropped frame cannot
+// lose the arrival, including the last one after the AI relay has finished.
+export function signalFrame(elapsed, viaAI, running) {
+  const period = running ? 1800 : burstMs / 3;
+  const arrival = viaAI ? period : running ? 1500 : 780;
+  const transfer = viaAI ? arrival / 2 : 0;
+  const phase = elapsed % period;
+  const inFlight = elapsed >= 0 && (running || elapsed < burstMs);
+  const cycle = Math.min(running ? Infinity : 2, Math.floor((elapsed - arrival) / period));
+  const age = elapsed - (cycle * period + arrival);
+  const glow = cycle < 0 || age >= fadeMs ? 0 : (1 - age / fadeMs) ** 2;
+  return {
+    relay: inFlight && phase < transfer ? phase / transfer : null,
+    incoming: inFlight && phase >= transfer && phase < arrival
+      ? (phase - transfer) / (arrival - transfer) : null,
+    glow,
+  };
+}
+
+export function paintOrb(ctx, x, y, r, glow) {
+  // The network uses additive blending. Composite the opaque face last so
+  // even a selected link cannot shine through it or cross the center.
+  ctx.save();
+  light(ctx, x, y, r * 3.2, '#ff360b', 0.8);
+  light(ctx, x, y, r * 1.9, '#ff7624', 0.95);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  const face = ctx.createRadialGradient(x-r*0.15, y-r*0.19, 0, x, y, r);
+  face.addColorStop(0, '#fffff7');
+  face.addColorStop(0.28, '#fff6be');
+  face.addColorStop(0.56, '#ffbd53');
+  face.addColorStop(0.81, '#f66c20');
+  face.addColorStop(0.95, '#c3380e');
+  face.addColorStop(1, '#ffac55');
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = face;
+  ctx.fill();
+  if (glow > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    const halo = ctx.createRadialGradient(x,y,0,x,y,r+32);
+    halo.addColorStop(0, '#ffbb55');
+    halo.addColorStop(r/(r+32), '#ffad56');
+    halo.addColorStop(1, '#ff680000');
+    ctx.globalAlpha = glow * 0.78;
+    ctx.fillStyle = halo;
+    ctx.fillRect(x-r-32,y-r-32,2*r+64,2*r+64);
+  }
+  ctx.restore();
+}
 const stamp = (at) => new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 export function cortex(root, select) {
   root.innerHTML =
@@ -127,7 +186,8 @@ export function cortex(root, select) {
     selected = '',
     selectedEdge = '',
     frame,
-    active = new Set();
+    active = new Map(),
+    orbRadius = 28;
   const changes = tracker(),
     alerts = achievements(
       (id, records) => {
@@ -137,7 +197,7 @@ export function cortex(root, select) {
         if (!hit) return;
         scale = 1;
         layout();
-        for (const key of firingSources(graph, records)) pulses.set(key, performance.now() + 5100);
+        for (const key of firingSources(graph, records)) pulses.set(key, performance.now() + burstMs);
         inspect(hit);
         for (const key of targets) {
           const pin = pins.get(key) || people.get(key);
@@ -155,7 +215,7 @@ export function cortex(root, select) {
             pins.get(key)?.scrollIntoView({block:'nearest', inline:'nearest'});
             people.get(owner.id)?.scrollIntoView({block:'nearest', inline:'nearest'});
           }
-          pulses.set(key, performance.now() + 5100);
+          pulses.set(key, performance.now() + burstMs);
         }
         draw();
       },
@@ -416,6 +476,7 @@ export function cortex(root, select) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     graph.core.xp = w / 2;
     graph.core.yp = h / 2;
+    orbRadius = core.offsetWidth / 2 || 28;
     const bounds = layer.getBoundingClientRect();
     const count = graph.nodes.size - graph.topics.size - people.size - 1;
     let i = 0,
@@ -452,7 +513,7 @@ export function cortex(root, select) {
     }
 
     for (const e of graph.routes.values()) {
-      curve(e);
+      curve(e, orbRadius);
       if (e.a.person) e.a.fork = { xp: e.points[12], yp: e.points[13] };
     }
     for (const e of graph.links) {
@@ -518,7 +579,7 @@ export function cortex(root, select) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(firing(id));
     }
-    let moving = false;
+    let moving = false, glow = 0;
     for (const [id, b] of labels) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(firing(id));
@@ -567,31 +628,22 @@ export function cortex(root, select) {
               ? alpha * 0.27
               : alpha,
       );
-      // Historical links stay visible, but only the source-to-core route fires.
-      if (e.relay || (e.trunk && (e.a.id === 'codex' || e.a.owner))) {
-        const provider = e.relay ? e.b.id : e.a.id;
-        if (firing(provider)) {
-          const elapsed = 5100 - (signalEnd(provider) - now);
-          const progress = (elapsed % 1700) / 850 - (e.relay ? 0 : 1);
-          if (progress >= 0) {
-            stroke(ctx, e, '#ffa455', 3, 0.92, Math.min(progress, 1));
-            signal(ctx, e, Math.min(progress, 1));
-          }
-          moving = true;
-        }
-        continue;
+      if (paused || cut || !(e.relay || e.trunk)) continue;
+      const source = e.relay ? e.b : e.a;
+      const running = active.has(source.id);
+      const end = pulses.get(source.id);
+      if (!running && (!end || now >= end + fadeMs)) continue;
+      const elapsed = running ? now - active.get(source.id) : now - end + burstMs;
+      const state = signalFrame(elapsed, source.id === 'codex' || !!source.owner, running);
+      const t = e.relay ? state.relay : state.incoming;
+      if (t !== null) {
+        stroke(ctx, e, '#ffae56', 2.4, 0.92, t);
+        signal(ctx, e, t);
       }
-      const until = e.trunk ? signalEnd(e.a.id) : 0;
-      if (!paused && !cut && until > now) {
-        const remaining = Number.isFinite(until) ? until - now : 0;
-        if (remaining > 0) {
-          const t = Math.min(1, (5100 - remaining) / 780);
-          stroke(ctx, e, '#ffae56', 2, Math.min(0.94, remaining / 1800), Math.max(0.01, t));
-          signal(ctx, e, Math.max(0, t));
-        }
-        signal(ctx, e, (now / 1800 + e.bend + 1) % 1);
-        moving = true;
-      }
+      // Concurrent arrivals share one bounded flash. The person-to-AI
+      // handoff can never light the brain on its own.
+      if (e.trunk) glow = Math.max(glow, state.glow);
+      if (running || now < end || state.glow) moving = true;
     }
     for (const n of graph.nodes.values()) {
       if (n.core) continue;
@@ -608,7 +660,7 @@ export function cortex(root, select) {
         ctx.stroke();
       }
       if (lit) {
-        const phase = ((1 - (pulses.get(n.id) - now) / 5100) * 3) % 1;
+        const phase = ((1 - (pulses.get(n.id) - now) / burstMs) * 3) % 1;
         ctx.beginPath();
         ctx.arc(n.xp, n.yp, 7 + 28 * phase, 0, 2 * Math.PI);
         ctx.strokeStyle = '#ffbe61';
@@ -633,13 +685,7 @@ export function cortex(root, select) {
       ctx.arc(n.xp, n.yp, r, 0, Math.PI * 2);
       ctx.fill();
     }
-    for (const [r, c] of [
-      [85, '#f52f08'],
-      [46, '#ff6416'],
-      [31, '#ffb847'],
-      [23, '#fffcd5'],
-    ])
-      light(ctx, w / 2, cy, r, c);
+    paintOrb(ctx, w / 2, cy, orbRadius, glow);
     if (moving) frame = requestAnimationFrame(draw);
   }
   function leave() {
@@ -760,7 +806,7 @@ export function cortex(root, select) {
       }
       const notices = changes(data, role, serverTime);
 
-      for (const [id, end] of pulses) if (end < performance.now()) pulses.delete(id);
+      for (const [id, end] of pulses) if (end + fadeMs < performance.now()) pulses.delete(id);
       if (!data.length) {
         cut = null;
         pulses.clear();
@@ -775,7 +821,7 @@ export function cortex(root, select) {
         const row = graph.nodes.get(id).item;
         alerts.add([{row, label:'Local replay', detail:'KNN quick check', replay() {
           if (cut || paused) return;
-          pulses.set(id, performance.now() + 5100);
+          pulses.set(id, performance.now() + burstMs);
           pins.get(id)?.scrollIntoView({block:'nearest',inline:'nearest'});
           draw();
         }}]);
@@ -817,10 +863,11 @@ export function cortex(root, select) {
         .reverse();
     },
     activity(runs, sha) {
-      const next = new Set();
-      for (const j of runs) next.add('preset:' + j.preset);
-      if (sha) next.add('release');
-      if (next.size !== active.size || [...next].some((id) => !active.has(id))) {
+      const next = new Map();
+      const keep = id => next.set(id, active.get(id) ?? performance.now());
+      for (const j of runs) keep('preset:' + j.preset);
+      if (sha) keep('release');
+      if (next.size !== active.size || [...next.keys()].some((id) => !active.has(id))) {
         active = next;
         draw();
       }

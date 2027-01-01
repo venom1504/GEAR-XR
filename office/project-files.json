@@ -52,6 +52,7 @@
     "office/monitor.test.mjs",
     "office/office-bots.mjs",
     "office/office-bots.test.mjs",
+    "office/orb.test.mjs",
     "office/package.json",
     "office/project-files.json",
     "office/project-history.json",
