@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { projectGraph, hitTest } from './public/network.js';
-import { growTree, projectTree } from './public/life-tree.js';
+import { growTree, projectTree, branchLabels } from './public/life-tree.js';
 import { firingSources } from './public/achievements.js';
 
 const rows = [
@@ -38,7 +38,28 @@ test('Life Tree keeps the real graph and the firing paths for people, AI and ML 
   const leaf = g.nodes.get('run:1:1');
   assert.equal(hitTest(g.nodes.values(), visible, leaf.xp, leaf.yp), leaf);
   const branch = g.routes.get('preset:ml-smoke');
+  assert.ok(branch.points.length > 26, 'A completed run must leave the bot on its own limb');
   assert.equal(hitTest([], [branch], branch.points[4], branch.points[5]), branch);
+});
+
+test('Life Tree separates branch labels while preserving the projected signal paths', () => {
+  const entries = Array.from({length: 48}, (_, i) => ({
+    node: {id:i, xp:325 + i*2, yp:192 + i%3}, width: 120 + i,
+  }));
+  const original = structuredClone(entries);
+  const result = branchLabels(entries, 1000, 585, 38);
+  assert.equal(result.length, entries.length);
+  assert.deepEqual(entries, original);
+  for (const east of [true,false]) {
+    const side = result.filter(tag => tag.east === east);
+    for (const [index,tag] of side.entries()) {
+      assert.ok(tag.y >= 10 && tag.y < 585-38-10);
+      assert.ok(east ? tag.x + tag.width < 1000 : tag.x > tag.width);
+      if (index) assert.ok(tag.y - side[index-1].y >= tag.step);
+    }
+  }
+  assert.deepEqual(branchLabels(entries, 390, 650), []);
+  assert.deepEqual(branchLabels(entries, 900, 218), []);
 });
 
 test('Life Tree handles an empty map, first record and partial timeline', () => {

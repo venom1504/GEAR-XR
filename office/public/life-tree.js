@@ -120,7 +120,15 @@ export function growTree(graph) {
       sites.set(edge.a,last.at(-1));
     } else {
       const length = Math.hypot(x-elbow.x,y-elbow.y) / (leaves.length === 1 ? 1 : 2.45);
-      split(elbow,Math.atan2(x-elbow.x,y-elbow.y),length,leaves,arm,random,1.8);
+      // Keep a bot on its own limb after the first run. Its reports grow
+      // from the elbow, so firing the bot still traverses the whole branch.
+      const singleFan = !edge.a.hub && stems.get(edge.a).leaves.length <= 23;
+      if (singleFan) {
+        sites.set(edge.a,arm.at(-1));
+        paths.set(edge,stem.concat(arm.slice(1)));
+      }
+      split(elbow,Math.atan2(x-elbow.x,y-elbow.y),length,leaves,
+        singleFan ? [arm.at(-1)] : arm,random,1.8);
     }
   }
   // Size once at rest. Updating a label or rotating shouldn't change the fit.
@@ -130,6 +138,41 @@ export function growTree(graph) {
     span = Math.max(span, Math.abs(p.x) / (1-p.z*0.13));
   }
   return {pieces, paths, sites, top, span};
+}
+
+// Balance the labels across the crown, then keep each side in branch order.
+// Only labels move to avoid collisions. The original anchors remain available
+// to picking, signal playback and the hover inspector.
+export function branchLabels(entries, w, h, bottom = 0) {
+  if (!entries.length || w < 670) return [];
+  const margin = 12, room = h - bottom - margin*2;
+  const step = Math.min(32, Math.floor(room / Math.ceil(entries.length/2)));
+  if (step < 19 || entries.some(e => e.width > w/2 - 100)) return [];
+  const capacity = Math.floor(room/step);
+  const ordered = entries.slice().sort((a,b) => a.node.xp - b.node.xp);
+  const center = ordered.filter(e => e.node.xp < w/2).length;
+  const cut = Math.max(ordered.length-capacity, Math.min(capacity,center));
+  const result = [];
+  for (const east of [false,true]) {
+    const side = east ? ordered.slice(cut) : ordered.slice(0,cut);
+    side.sort((a,b) => a.node.yp - b.node.yp);
+    let top = margin;
+    for (const [i,entry] of side.entries()) {
+      const {node,width} = entry;
+      const max = h - bottom - margin - (side.length-i)*step;
+      const y = Math.max(top,Math.min(max, node.yp-step/2)) + step/2;
+      top = y + step/2;
+      // Bend the label boundary around the crown. A clear centre keeps the
+      // trunk, its button and the incoming pulse visible at every zoom.
+      const arc = Math.min(1,Math.abs(y/h-0.36)*2.7);
+      const reach = Math.abs(node.xp-w/2) + 32;
+      const offset = Math.min(w/2-width-margin,
+        Math.max(w*0.145,Math.min(w*0.345,Math.max(reach,w*(0.305-0.15*arc)))));
+      const x = w/2 + (east ? 1 : -1)*offset;
+      result.push({...entry,east,x,y,step});
+    }
+  }
+  return result;
 }
 
 // Reuse every bend of the painted wood for picking and activity. Secondary

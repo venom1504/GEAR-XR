@@ -1,5 +1,5 @@
 import { tracker, achievements, notificationTargets, firingSources } from './achievements.js';
-import { growTree, projectTree, paintTree } from './life-tree.js';
+import { growTree, projectTree, paintTree, branchLabels } from './life-tree.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
@@ -267,6 +267,11 @@ export function cortex(root, select) {
   groupsBar.className = 'mapGroups';
   layer.append(groupsBar);
   const treeCanvas = document.createElement('canvas');
+  const treeTag = document.createElement('button');
+  treeTag.className = 'treeTag';
+  treeTag.hidden = true;
+  treeTag.onclick = () => inspect(graph.nodes.get(treeTag.dataset.record));
+  layer.append(treeTag);
   let tree, view, picking = [];
   let rows = [],
     visible = [],
@@ -475,6 +480,10 @@ export function cortex(root, select) {
         b.className = 'constellation';
         b.style.setProperty('--hue', g.color);
         b.onclick = () => inspect(graph.topics.get(id));
+        b.onpointerenter = b.onfocus = () => {
+          if (form === 4) { hover = graph.topics.get(id); draw(); }
+        };
+        b.onpointerleave = b.onblur = () => { if (form === 4) leave(); };
         groupsBar.append(b);
         labels.set(id, b);
       }
@@ -570,6 +579,61 @@ export function cortex(root, select) {
       node.depth = 0;
     }
   }
+  function placeBranches() {
+    const entries = show ? [...pins,...labels].map(([id,button]) => ({
+      node: graph.nodes.get(id), button, width: button.offsetWidth + 4,
+    })) : [];
+    view.tags = branchLabels(entries,w,h,people.size ? names.offsetHeight + 12 : 0);
+    const pinned = !!view.tags.length;
+    layer.classList.toggle('canopy',pinned);
+    layer.classList.toggle('compactCrown',pinned && view.tags[0].step < 22);
+    directory.classList.toggle('strip',!pinned);
+    for (const {button,x,y,east} of view.tags) {
+      button.classList.toggle('east',east);
+      button.style.setProperty('--anchor-x',x+'px');
+      button.style.setProperty('--anchor-y',y+'px');
+    }
+  }
+  function treeLeaders(focus,firing) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    let tags = view.tags;
+    // On small screens keep all names available in the scroll strips and
+    // pin the running or inspected bot to its limb as well.
+    const id = show && !tags.length && ([...pins.keys()].find(firing) ||
+      (pins.has(focus) && focus));
+    treeTag.hidden = !id;
+    if (!id && treeTag.dataset.record) {
+      delete treeTag.dataset.record;
+      treeTag.textContent = '';
+    }
+    if (id) {
+      const node = graph.nodes.get(id);
+      const name = pins.get(id).textContent;
+      if (treeTag.dataset.record !== id || treeTag.textContent !== name) {
+        treeTag.dataset.record = id;
+        treeTag.textContent = name;
+      }
+      const east = node.xp >= w/2;
+      const y = Math.max(50, Math.min(h-92,node.yp-30));
+      const x = east ? w-treeTag.offsetWidth-8 : treeTag.offsetWidth+8;
+      treeTag.style.left = (east ? x : 8)+'px';
+      treeTag.style.top = y+'px';
+      tags = [{node,x,y}];
+    }
+    for (const {node,x,y} of tags) {
+      const on = firing(node.id), strong = on || node.id === focus;
+      const dx = (node.xp-x)*0.44;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.bezierCurveTo(x+dx,y,node.xp-dx,node.yp,node.xp,node.yp);
+      ctx.lineWidth = strong ? 1.8 : 0.8;
+      ctx.strokeStyle = on ? '#ffca72' : strong ? '#7cecff' : '#9cdfff';
+      ctx.globalAlpha = strong ? 1 : 0.38;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function layout() {
     w = layer.clientWidth;
     h = layer.clientHeight;
@@ -585,6 +649,7 @@ export function cortex(root, select) {
       view = projectTree(tree, graph, w, h, yaw, tilt, scale);
       layer.style.setProperty('--tree-offset', view.base - view.horizon + 'px');
       layer.style.setProperty('--tree-zoom', Math.max(1,scale));
+      placeBranches();
       paintTree(treeCanvas, tree, view, w, h, dpr);
       draw();
       return;
@@ -682,6 +747,7 @@ export function cortex(root, select) {
     const speaking = new Set();
     const signalEnd = id => active.has(id) ? Infinity : pulses.get(id);
     const firing = id => !paused && !cut && signalEnd(id) > now;
+    if (life) treeLeaders(focus,firing);
     for (const e of graph.links) {
       if (e.trunk) continue;
       if (e.relay && firing(e.b.id)) speaking.add(e.a.id);
@@ -932,6 +998,10 @@ export function cortex(root, select) {
     root.classList.toggle('lifeTree', form === 4);
     directory.classList.toggle('strip', form === 4);
     if (form !== 4) {
+      layer.classList.remove('canopy','compactCrown');
+      treeTag.hidden = true;
+      delete treeTag.dataset.record;
+      treeTag.textContent = '';
       treeCanvas.width = treeCanvas.height = 0;
       tree = view = null;
       picking = [];
