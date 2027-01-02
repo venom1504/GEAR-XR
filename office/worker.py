@@ -29,6 +29,35 @@ CATALOG = {item['id']: item for item in json.loads((HERE/'catalog.json').read_te
 PYTHON = [sys.executable, '-B', '-u']
 INTERVAL = 10
 MAX_SECONDS = 24 * 3600
+# Office declares a job lost after 90 seconds of silence. Ride out shorter gaps.
+PATIENCE = 75
+# An idle worker waits this long for Office to come back before it stops.
+IDLE_PATIENCE = 30 * 60
+TRANSIENT_STATUS = {408, 425, 429, 500, 502, 503, 504}
+
+
+class Terminated(KeyboardInterrupt):
+    """Raised for SIGTERM and SIGHUP, so a closed terminal stops the job like Ctrl+C."""
+
+
+def transient(error):
+    """True for a dropped connection, a timeout or a gateway error. Never for a refusal."""
+    if isinstance(error, HTTPError):
+        return error.code in TRANSIENT_STATUS
+    return isinstance(error, (OSError, json.JSONDecodeError))
+
+
+def deliver(send, payload, patience=PATIENCE, pause=time.sleep):
+    """Send a finished result, retrying brief outages. Office refuses it once the job is lost."""
+    start, delay = time.monotonic(), 2
+    while True:
+        try:
+            return send('result', payload)
+        except (OSError, ValueError) as error:
+            if not transient(error) or time.monotonic() - start + delay > patience:
+                raise
+        pause(delay)
+        delay = min(delay * 2, 15)
 
 
 def previous_knn():
@@ -238,7 +267,17 @@ def perform(task, device, send):
     for key in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS'):
         env[key] = '1'
     print(f'Running {preset}. Local log: {log}', flush=True)
-    start = time.monotonic()
+
+    def done(status, summary):
+        # Keep the outcome beside the log, so it survives a failed upload.
+        try:
+            (work/'result.json').write_text(json.dumps(
+                dict(preset=preset, jobId=task['id'], status=status, summary=summary)))
+        except OSError:
+            pass
+        return status, summary
+
+    start = last_contact = time.monotonic()
     with log.open('wb') as output:
         proc = subprocess.Popen(args, env=env, cwd=ROOT, stdin=subprocess.DEVNULL,
                                 stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
@@ -248,18 +287,29 @@ def perform(task, device, send):
                     proc.wait(timeout=INTERVAL)
                 except subprocess.TimeoutExpired:
                     if time.monotonic() - start >= MAX_SECONDS:
-                        return 'cancelled', '24-hour limit reached'
-                    if send('heartbeat', dict(device, jobId=task['id'])).get('cancel'):
-                        return 'cancelled', 'Cancelled through Office'
+                        return done('cancelled', '24-hour limit reached')
+                    try:
+                        answer = send('heartbeat', dict(device, jobId=task['id']))
+                    except (OSError, ValueError) as error:
+                        # One slow or failed check-in must not end a long run.
+                        if not transient(error):
+                            raise
+                        if time.monotonic() - last_contact > PATIENCE:
+                            return done('failed', 'Lost contact with Office. Run stopped.')
+                        print('Office did not answer. Still running and retrying.', flush=True)
+                        continue
+                    last_contact = time.monotonic()
+                    if answer.get('cancel'):
+                        return done('cancelled', 'Cancelled through Office')
         finally:
             stop(proc)
     elapsed = round(time.monotonic() - start, 1)
     if proc.returncode:
-        return 'failed', f'Exit {proc.returncode} after {elapsed}s. See local log.'
+        return done('failed', f'Exit {proc.returncode} after {elapsed}s. See local log.')
     detail = metrics(log)
     if preset == 'ml-smoke':
         detail = 'Synthetic KNN fixture verified'
-    return 'passed', f'Completed in {elapsed}s' + (f' · {detail}' if detail else '')
+    return done('passed', f'Completed in {elapsed}s' + (f' · {detail}' if detail else ''))
 
 
 def serve(send, name, allowed, once, team=False):
@@ -272,9 +322,22 @@ def serve(send, name, allowed, once, team=False):
                 device['memoryGB'] = round(ram / 2**30, 1)
         except (ValueError, OSError):
             pass
-    connected = False
+    connected = waiting = False
+    last_contact = time.monotonic()
     while True:
-        answer = send('heartbeat', device)
+        try:
+            answer = send('heartbeat', device)
+        except (OSError, ValueError) as error:
+            # Office sleeps and redeploys. Wait for it once connected; fail fast on a refusal.
+            if (not connected or once or not transient(error)
+                    or time.monotonic() - last_contact > IDLE_PATIENCE):
+                raise
+            if waiting is False:
+                print('Office is not answering. Waiting for it to return.', flush=True)
+            waiting = True
+            time.sleep(INTERVAL)
+            continue
+        last_contact, waiting = time.monotonic(), False
         if not connected:
             print('Connected as', name, '·', ', '.join(allowed) or 'presence only', flush=True)
             connected = True
@@ -291,11 +354,14 @@ def serve(send, name, allowed, once, team=False):
                 print('Local error:', error, file=sys.stderr)
                 status, summary = 'failed', 'Worker unavailable. Check local prerequisites.'
             except KeyboardInterrupt:
-                send('result', dict(id=device['id'], jobId=task['id'], status='cancelled',
-                                    summary='Stopped on computer'))
+                try:
+                    send('result', dict(id=device['id'], jobId=task['id'], status='cancelled',
+                                        summary='Stopped on computer'))
+                except (OSError, ValueError):
+                    pass
                 raise
             print(status, summary, flush=True)
-            send('result', dict(id=device['id'], jobId=task['id'], status=status, summary=summary))
+            deliver(send, dict(id=device['id'], jobId=task['id'], status=status, summary=summary))
         if once:
             return
         time.sleep(INTERVAL)
@@ -346,13 +412,20 @@ def main():
     token = os.environ.pop('GEAR_WORKER_TOKEN', None) or getpass.getpass('Worker token: ')
     if not token:
         parser.error('A worker token is required.')
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    def terminate(*_):
+        raise Terminated
+
+    # A closed terminal or dropped SSH session sends SIGHUP. Stop the job with the worker.
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, terminate)
     serve(client(args.url, token), args.name.strip(), allowed, args.once, args.team)
 
 
 if __name__ == '__main__':
     try:
         main()
+    except Terminated:
+        sys.exit(1)
     except KeyboardInterrupt:
         print('Disconnected.')
     except (ValueError, OSError) as exc:
