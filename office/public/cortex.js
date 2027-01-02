@@ -1,6 +1,4 @@
 import { tracker, achievements, notificationTargets, firingSources } from './achievements.js';
-import { growTree, projectTree, paintTree, branchLabels } from './life-tree.js';
-import { cnnLayers } from './cnn-layers.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
@@ -41,7 +39,6 @@ function position(n, form, index, count) {
   return [x, y, z];
 }
 function curve(e, radius = 0) {
-  if (e.points.length !== 26) e.points = new Float32Array(26);
   const { xp: x, yp: y } = e.a;
   // Activity branches meet the person's line at its rendered midpoint.
   let { xp: u, yp: v } = e.b.fork || e.b;
@@ -71,7 +68,7 @@ function stroke(ctx, e, color, width, opacity, progress = 1) {
   const p = e.points;
   ctx.beginPath();
   ctx.moveTo(p[0], p[1]);
-  const end = progress * (p.length / 2 - 1);
+  const end = progress * 12;
   for (let i = 1; i <= Math.floor(end); i++) ctx.lineTo(p[2 * i], p[2 * i + 1]);
   if (progress < 1) {
     const i = Math.floor(end) * 2,
@@ -92,38 +89,23 @@ export function light(ctx, x, y, r, color, alpha = 1) {
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
-function signal(ctx, e, t, life = false) {
-  const segments = e.points.length / 2 - 1,
-    f = t * segments,
-    i = Math.min(segments - 1, Math.floor(f)),
+function signal(ctx, e, t) {
+  const f = t * 12,
+    i = Math.min(11, Math.floor(f)),
     q = f - i,
     p = e.points;
   const x = p[2 * i] * (1 - q) + p[2 * i + 2] * q,
     y = p[2 * i + 1] * (1 - q) + p[2 * i + 3] * q;
-  if (life) {
-    // A dark rim keeps the travelling spark legible across white branches.
-    ctx.globalCompositeOperation = 'source-over';
-    light(ctx, x, y, 15, '#0359be');
-    ctx.beginPath();
-    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-    ctx.strokeStyle = '#034795';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#ecffff';
-    ctx.fill();
-    ctx.globalCompositeOperation = 'lighter';
-    return;
-  }
   light(ctx, x, y, 13, '#ff6033');
   light(ctx, x, y, 4, '#ffffdd');
 }
 
-const burstMs = 5100, fadeMs = 450, singleArrivalMs = 780;
+const burstMs = 5100, fadeMs = 450;
 // The incoming leg and the halo share one clock. A dropped frame cannot
 // lose the arrival, including the last one after the AI relay has finished.
 export function signalFrame(elapsed, viaAI, running) {
   const period = running ? 1800 : burstMs / 3;
-  const arrival = viaAI ? period : running ? 1500 : singleArrivalMs;
+  const arrival = viaAI ? period : running ? 1500 : 780;
   const transfer = viaAI ? arrival / 2 : 0;
   const phase = elapsed % period;
   const inFlight = elapsed >= 0 && (running || elapsed < burstMs);
@@ -262,23 +244,7 @@ export function cortex(root, select) {
   selectedName.hidden = true;
   layer.append(selectedName);
   const labels = new Map(),
-    pulses = new Map(),
-    // Only the live notice callback can add these. Clicking an old notice
-    // or running a local replay must never trigger a CNN event.
-    layerEvents = new Map();
-  const mapView = document.getElementById('mapView');
-  const hint = document.getElementById('hint'), orbitHint = hint.textContent;
-  let layers;
-  const groupsBar = document.createElement('div');
-  groupsBar.className = 'mapGroups';
-  layer.append(groupsBar);
-  const treeCanvas = document.createElement('canvas');
-  const treeTag = document.createElement('button');
-  treeTag.className = 'treeTag';
-  treeTag.hidden = true;
-  treeTag.onclick = () => inspect(graph.nodes.get(treeTag.dataset.record));
-  layer.append(treeTag);
-  let tree, view, picking = [];
+    pulses = new Map();
   let rows = [],
     visible = [],
     graph = projectGraph([]),
@@ -316,16 +282,13 @@ export function cortex(root, select) {
       },
       (records) => {
         if (cut || paused) return;
-        for (const row of records) {
-          if (firingSources(graph, [row]).size) layerEvents.set(row.id, performance.now());
-        }
         for (const key of firingSources(graph, records)) {
           const owner = graph.nodes.get(key)?.owner;
-          if (show && (owner || form === 4)) {
+          if (show && owner) {
             // On narrow displays the selected provider may be offscreen
             // in the scroll strip. Reveal both ends of the first segment.
             pins.get(key)?.scrollIntoView({block:'nearest', inline:'nearest'});
-            if (owner) people.get(owner.id)?.scrollIntoView({block:'nearest', inline:'nearest'});
+            people.get(owner.id)?.scrollIntoView({block:'nearest', inline:'nearest'});
           }
           pulses.set(key, performance.now() + burstMs);
         }
@@ -337,20 +300,13 @@ export function cortex(root, select) {
   directory.className = 'botPins';
   directory.setAttribute('role', 'group');
   directory.setAttribute('aria-label', 'Individual bots');
-  directory.onscroll = () => { if (form !== 4) layout(); };
+  directory.onscroll = layout;
   layer.append(directory);
   const names = document.createElement('div'),
     people = new Map();
   names.className = 'memberPins';
   layer.append(names);
-  names.onscroll = directory.onscroll;
-  for (const row of [directory, names, groupsBar]) {
-    row.onwheel = (e) => {
-      if (form !== 4 || e.deltaX || e.ctrlKey || row.scrollWidth <= row.clientWidth) return;
-      e.preventDefault();
-      row.scrollLeft += e.deltaY;
-    };
-  }
+  names.onscroll = layout;
   new ResizeObserver(() => {
     names.style.pointerEvents = names.scrollWidth > names.clientWidth ? 'auto' : 'none';
   }).observe(names);
@@ -443,7 +399,6 @@ export function cortex(root, select) {
     if (hit.trunk) hit = hit.a;
     selected = hit.item?.id || hit.id;
     selectedEdge = hit.reason ? hit.id : '';
-    if (form === 5 && hit.item) layers.reveal(hit.item.id);
     leave();
     if (hit.item) {
       const item = hit.item;
@@ -459,7 +414,6 @@ export function cortex(root, select) {
           ) + 1;
     visible = rows.slice(0, end);
     graph = projectGraph(visible);
-    tree = null;
     syncPins();
     syncPeople();
     slider.max = Math.max(1, rows.length);
@@ -490,11 +444,7 @@ export function cortex(root, select) {
         b.className = 'constellation';
         b.style.setProperty('--hue', g.color);
         b.onclick = () => inspect(graph.topics.get(id));
-        b.onpointerenter = b.onfocus = () => {
-          if (form === 4) { hover = graph.topics.get(id); draw(); }
-        };
-        b.onpointerleave = b.onblur = () => { if (form === 4) leave(); };
-        groupsBar.append(b);
+        layer.append(b);
         labels.set(id, b);
       }
       const b = labels.get(id);
@@ -589,86 +539,16 @@ export function cortex(root, select) {
       node.depth = 0;
     }
   }
-  function placeBranches() {
-    const entries = show ? [...pins,...labels].map(([id,button]) => ({
-      node: graph.nodes.get(id), button, width: button.offsetWidth + 4,
-    })) : [];
-    view.tags = branchLabels(entries,w,h,people.size ? names.offsetHeight + 12 : 0);
-    const pinned = !!view.tags.length;
-    layer.classList.toggle('canopy',pinned);
-    layer.classList.toggle('compactCrown',pinned && view.tags[0].step < 22);
-    directory.classList.toggle('strip',!pinned);
-    for (const {button,x,y,east} of view.tags) {
-      button.classList.toggle('east',east);
-      button.style.setProperty('--anchor-x',x+'px');
-      button.style.setProperty('--anchor-y',y+'px');
-    }
-  }
-  function treeLeaders(focus,firing) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
-    let tags = view.tags;
-    // On small screens keep all names available in the scroll strips and
-    // pin the running or inspected bot to its limb as well.
-    const id = show && !tags.length && ([...pins.keys()].find(firing) ||
-      (pins.has(focus) && focus));
-    treeTag.hidden = !id;
-    if (!id && treeTag.dataset.record) {
-      delete treeTag.dataset.record;
-      treeTag.textContent = '';
-    }
-    if (id) {
-      const node = graph.nodes.get(id);
-      const name = pins.get(id).textContent;
-      if (treeTag.dataset.record !== id || treeTag.textContent !== name) {
-        treeTag.dataset.record = id;
-        treeTag.textContent = name;
-      }
-      const east = node.xp >= w/2;
-      const y = Math.max(50, Math.min(h-92,node.yp-30));
-      const x = east ? w-treeTag.offsetWidth-8 : treeTag.offsetWidth+8;
-      treeTag.style.left = (east ? x : 8)+'px';
-      treeTag.style.top = y+'px';
-      tags = [{node,x,y}];
-    }
-    for (const {node,x,y} of tags) {
-      const on = firing(node.id), strong = on || node.id === focus;
-      const dx = (node.xp-x)*0.44;
-      ctx.beginPath();
-      ctx.moveTo(x,y);
-      ctx.bezierCurveTo(x+dx,y,node.xp-dx,node.yp,node.xp,node.yp);
-      ctx.lineWidth = strong ? 1.8 : 0.8;
-      ctx.strokeStyle = on ? '#ffca72' : strong ? '#7cecff' : '#9cdfff';
-      ctx.globalAlpha = strong ? 1 : 0.38;
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
   function layout() {
     w = layer.clientWidth;
     h = layer.clientHeight;
     if (!w || !h) return;
-    if (form === 5) {
-      layers.update(graph, visible, show);
-      draw();
-      return;
-    }
     const dpr = Math.min(2, devicePixelRatio);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (form === 4) {
-      tree ??= growTree(graph);
-      view = projectTree(tree, graph, w, h, yaw, tilt, scale);
-      layer.style.setProperty('--tree-offset', view.base - view.horizon + 'px');
-      layer.style.setProperty('--tree-zoom', Math.max(1,scale));
-      placeBranches();
-      paintTree(treeCanvas, tree, view, w, h, dpr);
-      draw();
-      return;
-    }
     graph.core.xp = w / 2;
     graph.core.yp = h / 2;
     orbRadius = core.offsetWidth / 2 || coreRadius;
@@ -733,23 +613,6 @@ export function cortex(root, select) {
   function draw() {
     if (!w || !h) return;
     cancelAnimationFrame(frame);
-    if (form === 5) {
-      const signals = new Map(), now = performance.now();
-      if (!paused && !cut) {
-        for (const [id, start] of layerEvents) {
-          const elapsed = now - start;
-          if (elapsed >= singleArrivalMs + fadeMs || !graph.nodes.has(id)) layerEvents.delete(id);
-          else signals.set(id, signalFrame(elapsed, false, false));
-        }
-        for (const [id, start] of active) {
-          if (graph.routes.has(id)) signals.set(id, signalFrame(now - start, false, true));
-        }
-      }
-      const flowing = !paused && !cut && visible.length > 0;
-      layers.draw(hover?.item?.id || selected, signals, flowing, now);
-      if (flowing) frame = requestAnimationFrame(draw);
-      return;
-    }
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'lighter';
@@ -768,18 +631,12 @@ export function cortex(root, select) {
       selectedName.style.left = Math.max(5,Math.min(w-selectedName.offsetWidth-5,left))+'px';
       selectedName.style.top = Math.max(5,Math.min(h-selectedName.offsetHeight-5,top<5 ? pointLabel.yp+19 : top))+'px';
     }
-    const life = form === 4;
-    const cy = graph.core.yp;
-    if (life) {
-      ctx.drawImage(treeCanvas,0,0,w,h);
-      picking = view.visible.slice();
-    }
+    const cy = h / 2;
     const contributions = contributionLines(graph.nodes.get(focus));
     const routes = new Set([focus]);
     const speaking = new Set();
     const signalEnd = id => active.has(id) ? Infinity : pulses.get(id);
     const firing = id => !paused && !cut && signalEnd(id) > now;
-    if (life) treeLeaders(focus,firing);
     for (const e of graph.links) {
       if (e.trunk) continue;
       if (e.relay && firing(e.b.id)) speaking.add(e.a.id);
@@ -793,7 +650,7 @@ export function cortex(root, select) {
       b.dataset.active = String(speaking.has(id));
     }
     const center = Math.min(w, h) * 0.37;
-    if (!life) light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
+    light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
     for (const [id, b] of pins) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(firing(id));
@@ -814,15 +671,7 @@ export function cortex(root, select) {
             : e.a.id === focus || e.b.id === focus || e.a.topic === focus;
       const color = groups[e.a.topic || e.a.id][3];
       const alpha = lineOpacity(e);
-      if (life) {
-        if (match || contribution) {
-          if (!tree.paths.has(e)) picking.push(e);
-          ctx.globalCompositeOperation = 'source-over';
-          stroke(ctx,e,'#037cb5',2.9,0.77);
-          stroke(ctx,e,'#ceffff',1.15,0.94);
-          ctx.globalCompositeOperation = 'lighter';
-        }
-      } else stroke(
+      stroke(
         ctx,
         e,
         contribution || (match ? '#ffcf8e' : color),
@@ -852,13 +701,8 @@ export function cortex(root, select) {
       const state = signalFrame(elapsed, source.id === 'codex' || !!source.owner, running);
       const t = e.relay ? state.relay : state.incoming;
       if (t !== null) {
-        if (life) {
-          ctx.globalCompositeOperation = 'source-over';
-          stroke(ctx,e,'#0981cf',6,0.85,t);
-        }
-        stroke(ctx, e, life ? '#dbffff' : '#ffae56', 2.4, 0.92, t);
-        ctx.globalCompositeOperation = 'lighter';
-        signal(ctx, e, t, life);
+        stroke(ctx, e, '#ffae56', 2.4, 0.92, t);
+        signal(ctx, e, t);
       }
       // Concurrent arrivals share one bounded flash. The person-to-AI
       // handoff can never light the brain on its own.
@@ -867,26 +711,10 @@ export function cortex(root, select) {
     }
     for (const n of graph.nodes.values()) {
       if (n.core) continue;
-      if (!life && n.fork) light(ctx, n.fork.xp, n.fork.yp, 8, '#ffca78');
-      const lit = life ? firing(n.id) : !paused && !cut && pulses.get(n.id) > now;
+      if (n.fork) light(ctx, n.fork.xp, n.fork.yp, 8, '#ffca78');
+      const lit = !paused && !cut && pulses.get(n.id) > now;
       const point = contributions.get(n.id);
       const match = lit || n.id === focus || n.id === hover?.b?.id;
-      if (life) {
-        if (match || point || (selected && routes.has(n.id) && !hover)) {
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.globalAlpha = 1;
-          ctx.beginPath();
-          ctx.arc(n.xp,n.yp,match ? 6 : 3,0,Math.PI*2);
-          ctx.strokeStyle = '#062852';
-          ctx.lineWidth = 2;
-          ctx.fillStyle = lit ? '#ffbe72' : '#b1fcff';
-          ctx.fill();
-          ctx.stroke();
-          ctx.globalCompositeOperation = 'lighter';
-          light(ctx,n.xp,n.yp,22,lit ? '#ffd081' : '#54ecff',0.42);
-        }
-        continue;
-      }
       if (selected && routes.has(n.id) && !hover) {
         ctx.globalAlpha = 1;
         ctx.beginPath();
@@ -921,9 +749,7 @@ export function cortex(root, select) {
       ctx.arc(n.xp, n.yp, r, 0, Math.PI * 2);
       ctx.fill();
     }
-    if (life) {
-      if (glow) light(ctx, w/2, cy, 0.28*view.height, '#74eaff', glow);
-    } else paintOrb(ctx, w / 2, cy, orbRadius, glow);
+    paintOrb(ctx, w / 2, cy, orbRadius, glow);
     if (moving) frame = requestAnimationFrame(draw);
   }
   function leave() {
@@ -938,7 +764,7 @@ export function cortex(root, select) {
     return {
       x,
       y,
-      hit: hitTest(graph.nodes.values(), form === 4 ? picking : graph.links, x, y, e.pointerType === 'touch' ? 10 : 5),
+      hit: hitTest(graph.nodes.values(), graph.links, x, y, e.pointerType === 'touch' ? 10 : 5),
     };
   }
   const pointers = new Map();
@@ -1014,7 +840,6 @@ export function cortex(root, select) {
   slider.oninput = () => {
     alerts.clear();
     pulses.clear();
-    layerEvents.clear();
     cut = +slider.value === rows.length ? null : rows[+slider.value - 1];
     selected = selectedEdge = '';
     rebuild();
@@ -1025,28 +850,10 @@ export function cortex(root, select) {
     rebuild();
     root.dispatchEvent(new Event('scrub'));
   };
+  const mapView = document.getElementById('mapView');
   function arrange(next) {
     form = next;
     mapView.value = String(form);
-    root.classList.toggle('lifeTree', form === 4);
-    root.classList.toggle('cnn', form === 5);
-    hint.textContent = form === 5 ? 'Select a dot for records  ·  Drag to rotate  ·  Scroll to zoom' : orbitHint;
-    if (form === 5) {
-      layers ??= cnnLayers(layer, id => inspect(graph.nodes.get(id)), () => select(null), paintOrb);
-    } else if (layers) {
-      layers.remove();
-      layers = null;
-    }
-    directory.classList.toggle('strip', form === 4);
-    if (form !== 4) {
-      layer.classList.remove('canopy','compactCrown');
-      treeTag.hidden = true;
-      delete treeTag.dataset.record;
-      treeTag.textContent = '';
-      treeCanvas.width = treeCanvas.height = 0;
-      tree = view = null;
-      picking = [];
-    }
     hover = null;
     tip.hidden = true;
     yaw = tilt = 0;
@@ -1055,37 +862,31 @@ export function cortex(root, select) {
   }
   mapView.onchange = () => {
     arrange(Number(mapView.value));
-    if (['', '#brain', '#tree', '#cnn'].includes(location.hash)) {
-      const hash = form === 5 ? '#cnn' : form === 4 ? '#tree' : '#brain';
-      history.replaceState(null, '', location.pathname + location.search + hash);
-    }
+    if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#brain');
   };
-  if (location.hash === '#tree') arrange(4);
-  if (location.hash === '#cnn') arrange(5);
-  window.addEventListener('hashchange', () => {
-    if (location.hash === '#cnn') arrange(5);
-    if (location.hash === '#tree') arrange(4);
+  function openMapLink() {
+    // Old bookmarks should still open the project map, bypassing the intro.
+    if (location.hash === '#tree' || location.hash === '#cnn')
+      history.replaceState(null, '', location.pathname + location.search + '#brain');
     if (location.hash === '#brain') arrange(3);
-  });
+  }
+  openMapLink();
+  window.addEventListener('hashchange', openMapLink);
   new ResizeObserver(layout).observe(layer);
   return {
-    useNetwork() { if (form === 4 || form === 5) arrange(3); },
     introLayout() {
       return { canvas, radius: orbRadius, ...formationGeometry(graph) };
     },
     recordTopic,
     load(data, role, serverTime = Date.now()) {
       if (audience !== role || !data.length) {
-        layers?.reset();
         alerts.clear();
         pulses.clear();
-        layerEvents.clear();
         audience = role;
       }
       const notices = changes(data, role, serverTime);
 
       for (const [id, end] of pulses) if (end + fadeMs < performance.now()) pulses.delete(id);
-      for (const [id, start] of layerEvents) if (performance.now() - start > singleArrivalMs + fadeMs) layerEvents.delete(id);
       if (!data.length) {
         cut = null;
         pulses.clear();
@@ -1156,7 +957,6 @@ export function cortex(root, select) {
       leave();
     },
     reset() {
-      layers?.reset();
       yaw = tilt = 0;
       scale = 1;
       cut = null;
@@ -1177,7 +977,6 @@ export function cortex(root, select) {
     fire(target) {
       if (!w || !h) layout();
       if (!w || !h) return;
-      if (form === 5) return layers.welcome(target);
       target.width = canvas.width;
       target.height = canvas.height;
       const c = target.getContext('2d'),

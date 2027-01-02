@@ -32,6 +32,22 @@ test('home loads the project network using only same-origin modules', async (t) 
   }
 });
 
+test('Office offers four map layouts and serves only their assets', async (t) => {
+  const { origin } = await startOffice(t);
+  const html = await (await fetch(origin)).text();
+  const menu = html.match(/<select id="mapView"[^>]*>([\s\S]*?)<\/select>/)[1];
+  assert.deepEqual(
+    [...menu.matchAll(/<option value="(\d+)">([^<]+)<\/option>/g)].map(([, id, name]) => [id, name]),
+    [['3', 'Network'], ['1', 'Clusters'], ['2', 'Grid'], ['0', 'Brain']],
+  );
+  assert.doesNotMatch(html, /Life Tree|CNN Layers|cnn-layers/i);
+  for (const file of ['cnn-layers.css', 'cnn-layers.js', 'cnn-volume.js',
+    'layer-model.js', 'life-tree.js', 'life-tree-sky.jpg']) {
+    const response = await fetch(origin + '/' + file);
+    assert.ok([401, 404].includes(response.status), file);
+  }
+});
+
 test('Office entrance serves the local model, credits, scripts and typeface with safe types', async (t) => {
   const { origin } = await startOffice(t);
   const html = await (await fetch(origin)).text();
