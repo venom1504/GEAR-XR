@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { edgeColumns, labelPlan, layouts, viewColor } from './public/network-views.js';
-import { groups, hitTest } from './public/network.js';
+import { edgeColumns, labelPlan, layouts, mapLighting, viewColor } from './public/network-views.js';
+import { contributionLines, groups, hitTest } from './public/network.js';
+import { atlas } from './public/cortical-surface.js';
 
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url)));
 const sources = ['release', 'checks', 'files', 'tests', 'journalBot', 'updatesBot', 'statusBot'];
@@ -35,6 +36,25 @@ test('Source colors cover the whole Network and preserve the other views', () =>
     8,
   );
   assert.equal(viewColor(3, { topic: 'journalBot' }), viewColor(3, { topic: 'updatesBot' }));
+});
+
+test('Only Edge labels uses the atlas palette for records, hubs, signals and attribution', () => {
+  const edge = layouts.indexOf('edge-labels');
+  const colors = mapLighting(edge);
+  assert.equal(colors.trace, atlas.selected);
+  assert.equal(viewColor(edge, { topic: 'files' }), atlas.cortex);
+  for (const topic of Object.keys(groups)) {
+    const color = viewColor(edge, { topic });
+    assert.equal(viewColor(edge, { id: topic }), color);
+    assert.notEqual(color, viewColor(5, { topic }));
+  }
+  const person = { person: true, items: [{ id: 'commit:1' }, { id: 'push:2' }] };
+  assert.deepEqual([...contributionLines(person, colors.contributions).values()], [atlas.sky, atlas.selected]);
+  for (const form of layouts.keys()) {
+    if (form === edge) continue;
+    assert.equal(mapLighting(form).trace, '#ffae56');
+    assert.deepEqual([...contributionLines(person, mapLighting(form).contributions).values()], ['#ffcf8e', '#ff6851']);
+  }
 });
 
 test('Edge labels uses exactly the visible sources, including new and partial history', () => {

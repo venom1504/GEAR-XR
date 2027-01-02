@@ -204,12 +204,12 @@ export function projectGraph(rows) {
   return { nodes, topics, links, core, people, routes };
 }
 // Keep the original contribution edges. Hover only changes their emphasis.
-export function contributionLines(person) {
+export function contributionLines(person, { commit = '#ffcf8e', push = '#ff6851' } = {}) {
   const lines = new Map();
   if (!person?.person) return lines;
   for (const item of person.items) {
-    if (item.id.startsWith('commit:')) lines.set(item.id, '#ffcf8e');
-    if (item.id.startsWith('push:')) lines.set(item.id, '#ff6851');
+    if (item.id.startsWith('commit:')) lines.set(item.id, commit);
+    if (item.id.startsWith('push:')) lines.set(item.id, push);
   }
   return lines;
 }

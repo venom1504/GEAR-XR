@@ -1627,8 +1627,58 @@ dialog.brainWelcome {
   background:var(--source);
 }
 
+/* Match the atlas shell only while Edge labels is on screen. */
+body:has(#network[data-view=edge-labels]) {
+  --muted:#b3b3b3;
+  --bright:#c6eeff;
+  --line:#303030;
+  --atlas-active:#85cebd;
+  background:#000;
+  color:#ededed;
+}
+body:has(#network[data-view=edge-labels]) :is(header,.bottom,.rail) {
+  background:#000;
+  border-color:#2d2d2d;
+}
+body:has(#network[data-view=edge-labels]) :is(.mark,header button,.rail button) { color:#ededed }
+body:has(#network[data-view=edge-labels]) :is(.mapMode,h1 span,.bottom button) { color:#c4c4c4 }
+body:has(#network[data-view=edge-labels]) #officeHome:hover { color:var(--atlas-active) }
+body:has(#network[data-view=edge-labels]) .mapMode select {
+  background:#000; color:#ededed; border-color:#444;
+}
+body:has(#network[data-view=edge-labels]) .mapMode select:is(:hover,:focus-visible) { border-color:#ccc }
+body:has(#network[data-view=edge-labels]) .rail button:hover { background:#181818 }
+body:has(#network[data-view=edge-labels]) .unlock {
+  background:#080b0df7; border-color:#475860; box-shadow:0 10px 36px #000b;
+}
+body:has(#network[data-view=edge-labels]) .unlock::after {
+  background:linear-gradient(108deg,transparent 34%,#c6eeff25 48%,transparent 62%);
+}
+body:has(#network[data-view=edge-labels]) .unlock :is(button,span span) { color:#ededed }
+body:has(#network[data-view=edge-labels]) .inspectUnlock :is(strong,svg) {
+  color:var(--atlas-active); stroke:currentColor; filter:none;
+}
+body:has(#network[data-view=edge-labels]) .inspectUnlock svg g { fill:#fff }
+body:has(#network[data-view=edge-labels]) .inspectUnlock small { color:var(--muted) }
+body:has(#network[data-view=edge-labels]) #panel :is(.trace,.indexTotal,.indexGroup summary) {
+  color:var(--bright); border-color:var(--line);
+}
+body:has(#network[data-view=edge-labels]) #panel :is(.trace,.indexItem):is(:hover,:focus-visible) {
+  color:#fff; background:#142b2b;
+}
+
+#network[data-view=edge-labels] {
+  --map-bg:#000;
+  --label:#d1d1d1;
+  --source-title:#f1f1f1;
+  --source-count:#a4b6c0;
+  --map-panel:#080808f7;
+  --map-border:#303030;
+  --map-hover:#142b2b;
+  --map-highlight:#e3fff9;
+}
 #network:is([data-view=edge-labels],[data-view=organic-network]) {
-  background:#050506;
+  background:var(--map-bg,#050506);
   font-family:Manrope,system-ui,sans-serif;
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .memoryCore {
@@ -1641,12 +1691,12 @@ dialog.brainWelcome {
   display:flex; align-items:center;
   width:max-content;
   font:750 14px/18px Manrope,system-ui,sans-serif;
-  color:#ffe1cb; background:#151011f7;
-  padding:5px 8px; border:1px solid #492d23;
+  color:var(--source-title,#ffe1cb); background:var(--map-panel,#151011f7);
+  padding:5px 8px; border:1px solid var(--map-border,#492d23);
   border-radius:5px;
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .constellation span {
-  color:#f29b6f;
+  color:var(--source-count,#f29b6f);
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .botPins:not(.strip) .botPin {
   font:600 13px/18px Manrope,system-ui,sans-serif;
@@ -1661,10 +1711,10 @@ dialog.brainWelcome {
   background:none; border:0; padding:2px 0;
   box-shadow:none;
   max-width:min(240px,24vw);
-  font-size:13px; color:#e8d8cd;
+  font-size:13px; color:var(--label);
 }
 #network[data-view=edge-labels] .edgeColumns .constellation[data-topic] {
-  font-size:14px; color:#ffaf84;
+  font-size:14px; color:var(--source-title);
 }
 #network[data-view=edge-labels] .edgeColumns .constellation:not(.east) {
   flex-direction:row-reverse; gap:10px;
@@ -1674,10 +1724,30 @@ dialog.brainWelcome {
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .mapLayer
   :is(.botPins .botPin,.constellation):is(:hover,:focus-visible,[aria-pressed=true],[data-active=true]) {
-  color:#fff8e9;
-  background:#45190b;
-  box-shadow:0 0 0 2px #45190b;
+  color:var(--map-highlight,#fff8e9);
+  background:var(--map-hover,#45190b);
+  box-shadow:0 0 0 2px var(--map-hover,#45190b);
 }
+#network[data-view=edge-labels] .memoryCore span {
+  background:var(--map-panel); border-color:#475860; color:#f1f1f1;
+}
+#network[data-view=edge-labels] .memoryCore:is(:hover,:focus-visible) span {
+  border-color:var(--atlas-active); box-shadow:0 0 18px #67c6ce42;
+}
+#network[data-view=edge-labels] :is(.pointTip,.memberPin,.strip .botPin) {
+  color:var(--label); background:var(--map-panel); border-color:var(--source-count);
+}
+#network[data-view=edge-labels] .strip .botPin::before {
+  background:var(--hue); box-shadow:0 0 6px var(--hue);
+}
+#network[data-view=edge-labels] .memberPin:is(:hover,:focus-visible,[aria-pressed=true],[data-active=true]) {
+  color:var(--map-highlight); background:var(--map-hover); border-color:var(--atlas-active);
+  box-shadow:0 0 12px #67c6ce30;
+}
+#network[data-view=edge-labels] .historyBar { color:#c4c4c4 }
+#network[data-view=edge-labels] .historyBar input { accent-color:#a4b6c0 }
+#network[data-view=edge-labels] .historyBar button { color:#ededed; border-color:#444 }
+#network[data-view=edge-labels] .historyBar button:disabled { color:#b3b3b3; border-color:transparent }
 #network .mapLayer:not(:has(.strip:not([hidden]))) .memberPins { bottom:4px }
 #network[data-view=edge-labels] .mapLayer:has(.strip:not([hidden])) .memberPins { bottom:42px }
 @container (max-width:880px) {

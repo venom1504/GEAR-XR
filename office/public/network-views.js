@@ -1,5 +1,6 @@
 import { groups } from './network.js';
 import { networkCurve, recordPositions } from './network-geometry.js';
+import { atlas } from './cortical-surface.js';
 
 export const layouts = [
   'brain-shape',
@@ -10,7 +11,7 @@ export const layouts = [
   'organic-network',
 ];
 
-// The key and the graph use the same palette. Live pulses always stay gold.
+// The key and the original Network use the same palette.
 const palette = [
   ['GitHub', '#ff805e', 'release'],
   ['Project files', '#58d6ea', 'files'],
@@ -43,10 +44,39 @@ const amber = {
   ml: '#ff8052',
   ids: '#ffbc74',
 };
+
+// Edge labels borrows the human atlas material and lighting. Keep the mint
+// selection distinct from the resting, silver-blue connections.
+const atlasNodes = {
+  checks: atlas.sky,
+  tests: '#c4d3da',
+  release: '#96aebc',
+  files: atlas.cortex,
+  ids: '#bbd7de',
+  ml: '#a2c5d4',
+  people: atlas.sky,
+};
+const warmLight = {
+  center: '#ff2a09', anchor: '#fff1cd', fork: '#ffca78',
+  focus: '#ffcf8e', ring: '#ffe29c', pulse: '#ffbe61',
+  trace: '#ffae56', spark: '#ff6033', tip: '#ffffdd',
+  outer: '#ff360b', inner: '#ff7624', halo: ['#ffbb5500', '#ffad56', '#ff680000'],
+};
+const atlasLight = {
+  center: '#365469', anchor: '#f2fbff', fork: atlas.sky,
+  focus: atlas.selected, ring: atlas.sky, pulse: atlas.rim,
+  trace: atlas.selected, spark: atlas.rim, tip: '#ffffff',
+  outer: '#316483', inner: atlas.rim, halo: ['#c6eeff00', atlas.selected, '#67c6ce00'],
+  contributions: { commit: atlas.sky, push: atlas.selected },
+};
+export function mapLighting(form) {
+  return form === 4 ? atlasLight : warmLight;
+}
 export function viewColor(form, node) {
   const topic = node.topic || node.id;
   if (form === 3) return sourceColors.get(topic);
-  if (form >= 4 && amber[topic]) return amber[topic];
+  if (form === 4) return atlasNodes[topic] ?? atlas.cortex;
+  if (form === 5 && amber[topic]) return amber[topic];
   return groups[topic][3];
 }
 
@@ -328,7 +358,7 @@ export function networkView(layer, directory, names) {
     for (const { n, x, y, east } of leaders) {
       const lit = n.id === focus || firing(n.id);
       const mid = (x + n.xp) / 2;
-      ctx.strokeStyle = lit ? '#ffce89' : viewColor(4, n);
+      ctx.strokeStyle = lit ? atlasLight.focus : viewColor(4, n);
       ctx.globalAlpha = lit ? 1 : n.hub ? 0.79 : 0.49;
       ctx.lineWidth = lit ? 1.65 : n.hub ? 1.1 : 0.8;
       ctx.beginPath();

@@ -1,6 +1,6 @@
 import { tracker, achievements, notificationTargets, firingSources } from './achievements.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
-import { colorKey, layouts, networkView, viewColor, networkCurve } from './network-views.js';
+import { colorKey, layouts, mapLighting, networkView, viewColor, networkCurve } from './network-views.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
 function fraction(id) {
@@ -90,15 +90,15 @@ export function light(ctx, x, y, r, color, alpha = 1) {
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
-function signal(ctx, e, t) {
+function signal(ctx, e, t, lightColors) {
   const f = t * 12,
     i = Math.min(11, Math.floor(f)),
     q = f - i,
     p = e.points;
   const x = p[2 * i] * (1 - q) + p[2 * i + 2] * q,
     y = p[2 * i + 1] * (1 - q) + p[2 * i + 3] * q;
-  light(ctx, x, y, 13, '#ff6033');
-  light(ctx, x, y, 4, '#ffffdd');
+  light(ctx, x, y, 13, lightColors.spark);
+  light(ctx, x, y, 4, lightColors.tip);
 }
 
 const burstMs = 5100, fadeMs = 450;
@@ -163,17 +163,17 @@ export function formationGeometry(graph, form) {
 const coreRadius = 28;
 // Paint once at the map's maximum pixel density. The filaments stay still
 // when the network moves, so only real signal arrivals change the light.
-function orbTexture(doc) {
+function orbTexture(doc, form) {
   const sprite = doc.createElement('canvas');
   sprite.width = sprite.height = 4 * coreRadius * 2;
   const context = sprite.getContext('2d');
   const image = context.createImageData(sprite.width, sprite.height);
-  fillOrbTexture(image);
+  fillOrbTexture(image, form);
   context.putImageData(image, 0, 0);
   return sprite;
 }
 
-export function fillOrbTexture({ width, data: rgba }) {
+export function fillOrbTexture({ width, data: rgba }, form = 3) {
   const radius = width / 4;
   const noise = Array.from({ length: 256 }, (_, i) => fraction('orb-' + i) - 0.5);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -203,21 +203,29 @@ export function fillOrbTexture({ width, data: rgba }) {
     const grain = noise[(col + row * 73) & 255];
     const heat = 1 - d + (band(a, 9) * 0.18 + rays) * Math.min(1, d * 1.8)
       + flecks * 0.33 + grain * 0.14;
-    // From a nearly white heart through yellow and copper into a feathered edge.
-    rgba[p] = 255 - Math.max(0, heat - 0.66) * 227;
-    rgba[p + 1] = 83 + heat * 303;
-    rgba[p + 2] = 19 + Math.max(0, heat - 0.32) * 645;
+    // The palette changes, but the surface and its silhouette stay in place.
+    if (form === 4) {
+      rgba[p] = 53 + heat * 275;
+      rgba[p + 1] = 133 + heat * 183;
+      rgba[p + 2] = 174 + heat * 144;
+    } else {
+      rgba[p] = 255 - Math.max(0, heat - 0.66) * 227;
+      rgba[p + 1] = 83 + heat * 303;
+      rgba[p + 2] = 19 + Math.max(0, heat - 0.32) * 645;
+    }
     // Guarantee full coverage inside 85% of the radius, even in darker patches.
     rgba[p + 3] = 255 * Math.max((1.27 - d) / 0.42, 0.64 + heat * 1.7);
   }
 }
 
-let orbSprite;
-export function paintOrb(ctx, x, y, r, glow, opacity = 1) {
-  orbSprite ??= orbTexture(ctx.canvas.ownerDocument);
+const orbSprites = new Map();
+export function paintOrb(ctx, x, y, r, glow, opacity = 1, form = 3) {
+  const colors = mapLighting(form);
+  if (!orbSprites.has(colors)) orbSprites.set(colors, orbTexture(ctx.canvas.ownerDocument, form));
+  const orbSprite = orbSprites.get(colors);
   ctx.save();
-  light(ctx, x, y, r * 3.2, '#ff360b', 0.8 * opacity);
-  light(ctx, x, y, r * 1.9, '#ff7624', 0.95 * opacity);
+  light(ctx, x, y, r * 3.2, colors.outer, 0.8 * opacity);
+  light(ctx, x, y, r * 1.9, colors.inner, 0.95 * opacity);
   // Draw over the links so even a selected path stays behind the core.
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = opacity;
@@ -225,9 +233,9 @@ export function paintOrb(ctx, x, y, r, glow, opacity = 1) {
   if (glow > 0) {
     ctx.globalCompositeOperation = 'lighter';
     const halo = ctx.createRadialGradient(x, y, 0, x, y, r + 32);
-    halo.addColorStop(0, '#ffbb5500');
-    halo.addColorStop(r / (r + 32), '#ffad56');
-    halo.addColorStop(1, '#ff680000');
+    halo.addColorStop(0, colors.halo[0]);
+    halo.addColorStop(r / (r + 32), colors.halo[1]);
+    halo.addColorStop(1, colors.halo[2]);
     ctx.globalAlpha = glow * 0.7 * opacity;
     ctx.fillStyle = halo;
     ctx.fillRect(x - r - 32, y - r - 32, 2 * r + 64, 2 * r + 64);
@@ -686,7 +694,8 @@ export function cortex(root, select) {
       selectedName.style.top = Math.max(5,Math.min(h-selectedName.offsetHeight-5,top<5 ? pointLabel.yp+19 : top))+'px';
     }
     const cy = h / 2;
-    const contributions = contributionLines(graph.nodes.get(focus));
+    const colors = mapLighting(form);
+    const contributions = contributionLines(graph.nodes.get(focus), colors.contributions);
     const routes = new Set([focus]);
     const speaking = new Set();
     const signalEnd = id => active.has(id) ? Infinity : pulses.get(id);
@@ -714,7 +723,7 @@ export function cortex(root, select) {
       ctx.clip();
     }
     const center = Math.min(w, h) * 0.37;
-    light(ctx, w / 2, cy, center, '#ff2a09', form === 3 ? 0.09 : 0.18);
+    light(ctx, w / 2, cy, center, colors.center, form === 3 ? 0.09 : 0.18);
     for (const [id, b] of pins) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(firing(id));
@@ -738,7 +747,7 @@ export function cortex(root, select) {
       stroke(
         ctx,
         e,
-        contribution || (match ? '#ffcf8e' : color),
+        contribution || (match ? colors.focus : color),
         contribution
           ? Math.max(0.9, 2.3 - contributions.size / 100)
           : match
@@ -765,8 +774,8 @@ export function cortex(root, select) {
       const state = signalFrame(elapsed, source.id === 'codex' || !!source.owner, running);
       const t = e.relay ? state.relay : state.incoming;
       if (t !== null) {
-        stroke(ctx, e, '#ffae56', 2.4, 0.92, t);
-        signal(ctx, e, t);
+        stroke(ctx, e, colors.trace, 2.4, 0.92, t);
+        signal(ctx, e, t, colors);
       }
       // Concurrent arrivals share one bounded flash. The person-to-AI
       // handoff can never light the brain on its own.
@@ -776,7 +785,7 @@ export function cortex(root, select) {
     const size = form >= 4 ? Math.min(1, Math.max(0.58, Math.sqrt(w * h / 890000))) : 1;
     for (const n of graph.nodes.values()) {
       if (n.core) continue;
-      if (n.fork) light(ctx, n.fork.xp, n.fork.yp, 8, '#ffca78');
+      if (n.fork) light(ctx, n.fork.xp, n.fork.yp, 8, colors.fork);
       const lit = !paused && !cut && pulses.get(n.id) > now;
       const point = contributions.get(n.id);
       const match = lit || n.id === focus || n.id === hover?.b?.id;
@@ -784,7 +793,7 @@ export function cortex(root, select) {
         ctx.globalAlpha = 1;
         ctx.beginPath();
         ctx.arc(n.xp,n.yp,n.id === selected ? 13 : 9,0,2*Math.PI);
-        ctx.strokeStyle = '#ffe29c';
+        ctx.strokeStyle = colors.ring;
         ctx.lineWidth = 2;
         ctx.stroke();
       }
@@ -792,7 +801,7 @@ export function cortex(root, select) {
         const phase = ((1 - (pulses.get(n.id) - now) / burstMs) * 3) % 1;
         ctx.beginPath();
         ctx.arc(n.xp, n.yp, 7 + 28 * phase, 0, 2 * Math.PI);
-        ctx.strokeStyle = '#ffbe61';
+        ctx.strokeStyle = colors.pulse;
         ctx.globalAlpha = 1 - phase;
         ctx.lineWidth = 1.6;
         ctx.stroke();
@@ -816,7 +825,7 @@ export function cortex(root, select) {
         : ['failure','failed'].includes(n.item?.status)
           ? '#ff1948'
           : n.person || (form >= 4 && anchor)
-            ? '#fff1cd'
+            ? colors.anchor
             : color;
       ctx.globalAlpha = contributions.size && !match && !point ? 0.25
         : form >= 4 && !anchor && !match && !point ? 0.81 + n.depth * 0.35 : 1;
@@ -825,7 +834,7 @@ export function cortex(root, select) {
       ctx.fill();
     }
     if (clip) ctx.restore();
-    paintOrb(ctx, w / 2, cy, orbRadius, glow);
+    paintOrb(ctx, w / 2, cy, orbRadius, glow, 1, form);
     if (moving) frame = requestAnimationFrame(draw);
   }
   function leave() {

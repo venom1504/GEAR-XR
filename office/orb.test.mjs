@@ -23,6 +23,19 @@ test('The Second Brain has a stable white-hot core, opaque interior and irregula
   assert.deepEqual(again, data);
 });
 
+test('Edge labels cools the orb without changing its shape or the other maps', () => {
+  const texture = (form) => {
+    const image = { width: 112, data: new Uint8ClampedArray(112 * 112 * 4) };
+    fillOrbTexture(image, form);
+    return image.data;
+  };
+  const warm = texture(3), cool = texture(4);
+  const rim = (56 * 112 + 82) * 4;
+  assert.ok(warm[rim] > warm[rim + 2] && cool[rim] < cool[rim + 2]);
+  for (let p = 3; p < cool.length; p += 4) assert.equal(cool[p], warm[p]);
+  assert.deepEqual(texture(5), warm);
+});
+
 test('The orb covers links with the same texture before and during the arrival glow', () => {
   const draws = [];
   const texture = {

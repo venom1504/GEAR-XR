@@ -645,7 +645,7 @@ function showHits(hits, title) {
   results =
     heading(esc(title) + ' · ' + hits.length) +
     (topicId.startsWith('person:')
-      ? '<p>Hover over a name to trace authored commits in gold and pushes in red. GitHub usernames are self-reported. A push can include work by other authors.</p>'
+      ? '<p>Hover over a name to trace authored commits and pushes. Edge labels shows commits in pale blue and pushes in mint. Other views use gold and red. GitHub usernames are self-reported. A push can include work by other authors.</p>'
       : '') +
     (topicId === 'updatesBot' && !recordId
       ? '<p>File changes, deployment records and monitor activity are listed separately. These records do not confirm Discord delivery.</p>'
