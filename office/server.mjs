@@ -36,6 +36,8 @@ const files = new Map(
     'model-credits.txt',
     'app.js',
     'network.js',
+    'network-views.js',
+    'network-geometry.js',
     'cortex.js',
     'achievements.js',
     'journal.js',

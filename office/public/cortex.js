@@ -1,5 +1,6 @@
 import { tracker, achievements, notificationTargets, firingSources } from './achievements.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
+import { colorKey, layouts, networkView, viewColor, networkCurve } from './network-views.js';
 
 // Use the stable record ID only for placement. Offsets survive updates and timeline scrubbing.
 function fraction(id) {
@@ -121,7 +122,14 @@ export function signalFrame(elapsed, viaAI, running) {
 }
 
 // The intro settles on the same stroke density as the interactive view.
-function lineOpacity(e) {
+function lineOpacity(e, form) {
+  if (form >= 4) {
+    if (e.trunk) return e.a.person ? 0.9 : form === 4 ? 0.43 : 0.52;
+    if (e.b.person || e.relay) return 0.34;
+    if (form === 4) return e.b.hub ? 0.078 : 0.092;
+    return (e.b.hub ? 0.085 : 0.115) * (e.a.topic === 'release' ? 0.72 : 1);
+  }
+  if (form === 3 && !e.trunk && !e.b.person) return e.b.hub ? 0.073 : 0.105;
   if (e.trunk) return e.a.person ? 0.92 : e.a.hub ? 0.6 : 0.23;
   if (['tests', 'files'].includes(e.a.topic)) return e.b.hub ? 0.065 : 0.075;
   return e.b.hub ? 0.12 : e.b.person ? 0.28 : 0.31;
@@ -129,7 +137,7 @@ function lineOpacity(e) {
 
 // Only projected geometry goes to the intro. It can assemble the current view
 // without replaying any activity, mutating the graph or copying journal text.
-export function formationGeometry(graph) {
+export function formationGeometry(graph, form) {
   const nodes = new Map();
   for (const n of graph.nodes.values()) {
     if (n.core) continue;
@@ -137,7 +145,7 @@ export function formationGeometry(graph) {
       x: n.xp, y: n.yp, depth: n.depth ?? 0,
       record: !!n.item,
       seed: fraction(n.id),
-      color: groups[n.topic || n.id][3],
+      color: viewColor(form, n),
       indexed: n.topic === 'files' || n.topic === 'tests',
       failed: ['failure', 'failed'].includes(n.item?.status),
       person: !!n.person,
@@ -147,7 +155,7 @@ export function formationGeometry(graph) {
     dots: [...nodes.values()],
     links: graph.links.map(e => ({
       from: nodes.get(e.a), to: nodes.get(e.b), points: e.points.slice(), trunk: !!e.trunk,
-      opacity: lineOpacity(e),
+      opacity: lineOpacity(e, form),
     })),
   };
 }
@@ -262,6 +270,7 @@ export function cortex(root, select) {
     selectedEdge = '',
     frame,
     active = new Map(),
+    edgeWidth = 0,
     orbRadius = coreRadius;
   const changes = tracker(),
     alerts = achievements(
@@ -292,7 +301,8 @@ export function cortex(root, select) {
           }
           pulses.set(key, performance.now() + burstMs);
         }
-        draw();
+        if (form === 5) layout();
+        else draw();
       },
     );
   const pins = new Map(),
@@ -306,6 +316,11 @@ export function cortex(root, select) {
     people = new Map();
   names.className = 'memberPins';
   layer.append(names);
+  const redesigned = networkView(layer, directory, names);
+  const keyButton = document.getElementById('colorKey');
+  const keyPanel = document.getElementById('keyPanel');
+  colorKey(keyPanel);
+  root.dataset.view = layouts[form];
   names.onscroll = layout;
   new ResizeObserver(() => {
     names.style.pointerEvents = names.scrollWidth > names.clientWidth ? 'auto' : 'none';
@@ -444,6 +459,11 @@ export function cortex(root, select) {
         b.className = 'constellation';
         b.style.setProperty('--hue', g.color);
         b.onclick = () => inspect(graph.topics.get(id));
+        b.onpointerenter = b.onfocus = () => {
+          hover = graph.topics.get(id);
+          draw();
+        };
+        b.onpointerleave = b.onblur = leave;
         layer.append(b);
         labels.set(id, b);
       }
@@ -459,10 +479,16 @@ export function cortex(root, select) {
       e.bend = (fraction(e.id) - 0.5) * (e.trunk ? 0.22 : 0.65);
       e.points = new Float32Array(26);
     }
+    applyColors();
     hover = hover?.person ? graph.nodes.get(hover.id) : null;
     tip.hidden = true;
     layout();
   }
+  function applyColors() {
+    for (const [id,b] of [...pins,...labels])
+      b.style.setProperty('--hue',viewColor(form, graph.nodes.get(id)));
+  }
+
   // Keep named nodes anchored like the source hubs. Pack their actual text
   // bounds around the network, leaving space for the core and team names.
   function placeBots(bounds) {
@@ -519,15 +545,16 @@ export function cortex(root, select) {
       }
       return true;
     }
-    const fits = [16, 8, 4, 1].some(pack);
+    const fits = (w >= 550 || bots.length <= 12) && [16, 8, 4, 1].some(pack);
     directory.classList.toggle('strip', !fits);
     for (const { b, node, x, y, width, height } of bots) {
       if (!fits) {
         const r = b.getBoundingClientRect();
-        node.xp = Math.max(
-          0,
-          Math.min(w, r.left - bounds.left + (b.classList.contains('east') ? 5 : r.width - 5)),
-        );
+        // An offscreen name still has its own point on the map. Clamping all
+        // hidden names to one corner produces a misleading bright spoke.
+        const pinX = r.left - bounds.left + (b.classList.contains('east') ? 5 : r.width - 5);
+        if (pinX < 0 || pinX > w) continue;
+        node.xp = pinX;
         node.yp = r.top - bounds.top + r.height / 2;
       } else {
         const east = x + width / 2 > w / 2;
@@ -553,9 +580,57 @@ export function cortex(root, select) {
     graph.core.yp = h / 2;
     orbRadius = core.offsetWidth / 2 || coreRadius;
     const bounds = layer.getBoundingClientRect();
+    const area = form >= 4 && redesigned.project({
+      graph, pins, labels, w, h, show, edge: form === 4, scale, yaw, tilt,
+      priority: new Set([selected, ...(!cut && !paused ? [...active.keys(), ...pulses.keys()] : [])]
+        .filter(id => pins.has(id))),
+    });
+    if (!area) originalLayout(bounds);
+    else edgeWidth = area.width;
+    let j = 0;
+    for (const n of graph.people.values()) {
+      const rect = people.get(n.id).getBoundingClientRect();
+      n.xp = show
+        ? Math.max(8, Math.min(w - 8, rect.left - bounds.left + rect.width / 2))
+        : (w * (j + 1)) / (people.size + 1);
+      n.yp = show ? rect.top - bounds.top : h * 0.9;
+      n.depth = 0;
+      j++;
+    }
+
+    const geometry = area && { ...area, cx:w/2, cy:h/2, radius:orbRadius };
+    for (const e of graph.routes.values()) {
+      if (area) networkCurve(e, geometry);
+      else curve(e, orbRadius);
+      if (e.a.person) e.a.fork = { xp: e.points[12], yp: e.points[13] };
+    }
+    if (area) geometry.radius = 0;
+    for (const e of graph.links) {
+      if (e.trunk) continue;
+      if (area) {
+        networkCurve(e, geometry);
+        continue;
+      }
+      // Keep the join point on the other arm of the Y in the default view.
+      if (
+        form === 3 &&
+        e.b.person &&
+        e.item.source === 'Connections' &&
+        e.item.title.endsWith(' connected · browser')
+      ) {
+        const { xp, yp } = e.b.fork;
+        const inward = e.b.xp < w / 2 ? 1 : -1;
+        const distance = Math.min(w * 0.135, h * 0.2);
+        e.a.xp = xp + inward * distance * (0.45 + fraction(e.item.id) * 0.55);
+        e.a.yp = yp + distance * (0.4 + fraction(e.item.id + 'y') * 0.44);
+      }
+    }
+    if (!area) for (const e of graph.links) if (!e.trunk) curve(e);
+    draw();
+  }
+  function originalLayout(bounds) {
     const count = graph.nodes.size - graph.topics.size - people.size - 1;
-    let i = 0,
-      j = 0;
+    let i = 0;
     for (const n of graph.nodes.values()) {
       if (n.core) continue;
       if (n.person) continue;
@@ -577,38 +652,17 @@ export function cortex(root, select) {
       n.yp = h * (0.5 + (y * Math.cos(tilt) - tz * Math.sin(tilt)) * zoom);
     }
     placeBots(bounds);
-    for (const n of graph.people.values()) {
-      const rect = people.get(n.id).getBoundingClientRect();
-      n.xp = show
-        ? Math.max(8, Math.min(w - 8, rect.left - bounds.left + rect.width / 2))
-        : (w * (j + 1)) / (people.size + 1);
-      n.yp = show ? rect.top - bounds.top : h * 0.9;
-      n.depth = 0;
-      j++;
-    }
-
-    for (const e of graph.routes.values()) {
-      curve(e, orbRadius);
-      if (e.a.person) e.a.fork = { xp: e.points[12], yp: e.points[13] };
-    }
-    for (const e of graph.links) {
-      if (e.trunk) continue;
-      // Keep the join point on the other arm of the Y in the default view.
-      if (
-        form === 3 &&
-        e.b.person &&
-        e.item.source === 'Connections' &&
-        e.item.title.endsWith(' connected · browser')
-      ) {
-        const { xp, yp } = e.b.fork;
-        const inward = e.b.xp < w / 2 ? 1 : -1;
-        const distance = Math.min(w * 0.135, h * 0.2);
-        e.a.xp = xp + inward * distance * (0.45 + fraction(e.item.id) * 0.55);
-        e.a.yp = yp + distance * (0.4 + fraction(e.item.id + 'y') * 0.44);
+    if (show && directory.classList.contains('strip')) {
+      // Keep the bottom hubs out of the scrolling names on short displays.
+      const floor = directory.offsetTop - (people.size ? names.offsetHeight + 12 : 0) - 7;
+      for (const [id, b] of labels) {
+        const n = graph.nodes.get(id);
+        n.yp = Math.min(n.yp, floor - b.offsetHeight / 2);
+        if (id === 'journalBot') n.xp = Math.max(b.offsetWidth/2 + 5,
+          Math.min(n.xp,w/2 - core.firstElementChild.offsetWidth/2 - b.offsetWidth/2 - 10));
+        b.style.transform = 'translate(' + n.xp + 'px,' + n.yp + 'px) translate(-50%,-50%)';
       }
     }
-    for (const e of graph.links) if (!e.trunk) curve(e);
-    draw();
   }
   function draw() {
     if (!w || !h) return;
@@ -649,8 +703,18 @@ export function cortex(root, select) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(speaking.has(id));
     }
+    if (form === 4 && show) redesigned.drawLeaders(ctx,focus,firing);
+    // Keep enlarged records and paths out of the edge captions during zoom.
+    const clip = form === 4 && show && layer.classList.contains('edgeColumns');
+    if (clip) {
+      ctx.save();
+      ctx.beginPath();
+      const margin = (w - edgeWidth) / 2 - 21;
+      ctx.rect(margin, 0, w - margin * 2, h);
+      ctx.clip();
+    }
     const center = Math.min(w, h) * 0.37;
-    light(ctx, w / 2, cy, center, '#ff2a09', 0.18);
+    light(ctx, w / 2, cy, center, '#ff2a09', form === 3 ? 0.09 : 0.18);
     for (const [id, b] of pins) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(firing(id));
@@ -669,8 +733,8 @@ export function cortex(root, select) {
           : edge
             ? e.id === edge
             : e.a.id === focus || e.b.id === focus || e.a.topic === focus;
-      const color = groups[e.a.topic || e.a.id][3];
-      const alpha = lineOpacity(e);
+      const color = viewColor(form, e.a);
+      const alpha = lineOpacity(e, form) * (!e.trunk && !e.relay && (w < 680 || h < 360) ? 0.65 : 1);
       stroke(
         ctx,
         e,
@@ -709,6 +773,7 @@ export function cortex(root, select) {
       if (e.trunk) glow = Math.max(glow, state.glow);
       if (running || now < end || state.glow) moving = true;
     }
+    const size = form >= 4 ? Math.min(1, Math.max(0.58, Math.sqrt(w * h / 890000))) : 1;
     for (const n of graph.nodes.values()) {
       if (n.core) continue;
       if (n.fork) light(ctx, n.fork.xp, n.fork.yp, 8, '#ffca78');
@@ -733,22 +798,33 @@ export function cortex(root, select) {
         ctx.stroke();
         moving = true;
       }
-      const color = point || groups[n.topic || n.id][3],
-        r = match ? 5 : point ? 3.25 : n.hub || n.person ? 3.8 : 1.65 + n.depth;
+      const anchor = n.hub || n.person || pins.has(n.id);
+      const color = point || viewColor(form,n);
+      const r = match ? 5 : point ? 3.25 : size * (anchor ? (n.hub ? 4.7 : 3.3) : 1.55 + n.depth);
+      if (form >= 4 && n.hub) {
+        ctx.beginPath();
+        ctx.arc(n.xp,n.yp,9*size,0,2*Math.PI);
+        ctx.strokeStyle=color;
+        ctx.lineWidth=1;
+        ctx.globalAlpha=0.72;
+        ctx.stroke();
+      }
       const indexed = n.item && (n.topic === 'files' || n.topic === 'tests');
       light(ctx, n.xp, n.yp, r * (indexed && !match ? 4 : 6), color, match ? 1 : indexed ? 0.27 : 0.46);
       ctx.fillStyle = match
         ? '#ffffff'
         : ['failure','failed'].includes(n.item?.status)
           ? '#ff1948'
-          : n.person
-            ? '#ffffc7'
+          : n.person || (form >= 4 && anchor)
+            ? '#fff1cd'
             : color;
-      ctx.globalAlpha = contributions.size && !match && !point ? 0.25 : 1;
+      ctx.globalAlpha = contributions.size && !match && !point ? 0.25
+        : form >= 4 && !anchor && !match && !point ? 0.81 + n.depth * 0.35 : 1;
       ctx.beginPath();
       ctx.arc(n.xp, n.yp, r, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (clip) ctx.restore();
     paintOrb(ctx, w / 2, cy, orbRadius, glow);
     if (moving) frame = requestAnimationFrame(draw);
   }
@@ -764,7 +840,7 @@ export function cortex(root, select) {
     return {
       x,
       y,
-      hit: hitTest(graph.nodes.values(), graph.links, x, y, e.pointerType === 'touch' ? 10 : 5),
+      hit: hitTest(graph.nodes.values(), graph.links, x, y, e.pointerType === 'touch' ? 10 : 5, form >= 4),
     };
   }
   const pointers = new Map();
@@ -852,7 +928,14 @@ export function cortex(root, select) {
   };
   const mapView = document.getElementById('mapView');
   function arrange(next) {
+    redesigned.clear();
+    for (const b of pins.values()) b.hidden = false;
+    for (const b of labels.values()) b.hidden = !show;
     form = next;
+    root.dataset.view = layouts[form];
+    keyButton.hidden = form !== 3;
+    keyPanel.hidePopover?.();
+    applyColors();
     mapView.value = String(form);
     hover = null;
     tip.hidden = true;
@@ -862,20 +945,27 @@ export function cortex(root, select) {
   }
   mapView.onchange = () => {
     arrange(Number(mapView.value));
-    if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#brain');
+    if (!location.hash || layouts.includes(location.hash.slice(1)))
+      history.replaceState(null, '', location.pathname + location.search + '#' + layouts[form]);
   };
   function openMapLink() {
     // Old bookmarks should still open the project map, bypassing the intro.
     if (location.hash === '#tree' || location.hash === '#cnn')
       history.replaceState(null, '', location.pathname + location.search + '#brain');
-    if (location.hash === '#brain') arrange(3);
+    const view = layouts.indexOf(location.hash.slice(1));
+    if (view >= 0) arrange(view);
   }
   openMapLink();
   window.addEventListener('hashchange', openMapLink);
   new ResizeObserver(layout).observe(layer);
+  document.fonts.addEventListener('loadingdone', () => {
+    if (form < 4) return;
+    redesigned.clear();
+    layout();
+  });
   return {
     introLayout() {
-      return { canvas, radius: orbRadius, ...formationGeometry(graph) };
+      return { canvas, radius: orbRadius, ...formationGeometry(graph, form) };
     },
     recordTopic,
     load(data, role, serverTime = Date.now()) {
@@ -949,7 +1039,8 @@ export function cortex(root, select) {
       if (sha) keep('release');
       if (next.size !== active.size || [...next.keys()].some((id) => !active.has(id))) {
         active = next;
-        draw();
+        if (form === 5) layout();
+        else draw();
       }
     },
     deselect() {

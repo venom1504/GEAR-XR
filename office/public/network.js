@@ -213,11 +213,11 @@ export function contributionLines(person) {
   }
   return lines;
 }
-export function hitTest(nodes, links, x, y, radius = 5) {
+export function hitTest(nodes, links, x, y, radius = 5, pickHubs = false) {
   let best,
     limit = radius * radius;
   for (const n of nodes) {
-    if (n.hub || n.core) continue;
+    if ((n.hub && !pickHubs) || n.core) continue;
     const d = (n.xp - x) ** 2 + (n.yp - y) ** 2;
     if (d < limit) {
       limit = d;

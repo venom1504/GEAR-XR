@@ -4,11 +4,11 @@ Open [Second Brain](https://gear-xr-office.onrender.com/) and choose **How to us
 
 The [direct map link](https://gear-xr-office.onrender.com/#brain) skips the intro. Drag to rotate and scroll or pinch to zoom. The lower-right controls pause the animation, toggle labels and reset the view. Select the GEAR-XR logo to return home.
 
-Use **View** to switch between Network, Clusters, Grid and Brain without losing your place in the timeline.
+Use **View** to switch between Network, [Edge labels](https://gear-xr-office.onrender.com/#edge-labels), [Organic network](https://gear-xr-office.onrender.com/#organic-network), Clusters, Grid and Brain without losing your place in the timeline. The original Network uses source colors. Open **Color key** in the bottom bar to identify them. Edge labels puts names outside the web and connects them to their points. Organic network shows fewer names at first. Zoom in to see more or use Search to find any record.
 
 Hover a strand for its source and relationship. Click it or tap it to follow the connected records. **Search** also opens records by keyboard. Use the slider to stop at a point in project history and **Latest** to return. The map stays still between events. New activity briefly lights its links. Running Office checks keep moving while active. New AI connections use the visible paths for the welcome effect.
 
-Each bot has a clickable name directly on the network. On very small screens, scroll along the network’s bottom edge to see every name. Hover over a point or line to see its source. Select a name to see its linked history and choose **Inspect bot** for run controls. Sign in to the team view to see live ML runs. The **Site status** and **Code updates** monitors have separate controls. AI labels identify recorded authorization events and do not guarantee a currently active session.
+Select a visible bot name or its point to inspect it. In Edge labels on small screens, scroll along the network’s bottom edge to see every bot name. Hover over a point or line to see its source. Select a name to see its linked history and choose **Inspect bot** for run controls. Sign in to the team view to see live ML runs. The **Site status** and **Code updates** monitors have separate controls. AI labels identify recorded authorization events and do not guarantee a currently active session.
 
 While viewing the latest records, watch for a gold badge and a pulse along the new connections. Select the badge to open its record or dismiss it with ×. Events arriving together may share one notification. Initial history, timeline scrubbing and repeated heartbeats stay quiet. Team joins and worker activity are visible only to signed-in teammates. The motion control also pauses the badge animation.
 

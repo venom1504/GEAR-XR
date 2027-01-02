@@ -24,7 +24,7 @@ test('home loads the project network using only same-origin modules', async (t) 
   assert.match(html, /id="network"/);
   assert.match(html, /src="\/app\.js"/);
   assert.doesNotMatch(html, /importmap|scene\.js|three\.module\.js/);
-  for (const path of ['/app.js', '/network.js']) {
+  for (const path of ['/app.js', '/network.js', '/network-views.js', '/network-geometry.js']) {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /text\/javascript/);
@@ -32,13 +32,13 @@ test('home loads the project network using only same-origin modules', async (t) 
   }
 });
 
-test('Office offers four map layouts and serves only their assets', async (t) => {
+test('Office offers six map layouts and serves only their assets', async (t) => {
   const { origin } = await startOffice(t);
   const html = await (await fetch(origin)).text();
   const menu = html.match(/<select id="mapView"[^>]*>([\s\S]*?)<\/select>/)[1];
   assert.deepEqual(
     [...menu.matchAll(/<option value="(\d+)">([^<]+)<\/option>/g)].map(([, id, name]) => [id, name]),
-    [['3', 'Network'], ['1', 'Clusters'], ['2', 'Grid'], ['0', 'Brain']],
+    [['3', 'Network'], ['4', 'Edge labels'], ['5', 'Organic network'], ['1', 'Clusters'], ['2', 'Grid'], ['0', 'Brain']],
   );
   assert.doesNotMatch(html, /Life Tree|CNN Layers|cnn-layers/i);
   for (const file of ['cnn-layers.css', 'cnn-layers.js', 'cnn-volume.js',

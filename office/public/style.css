@@ -1484,6 +1484,7 @@ header {
 .botPins.strip .botPin {
   position: relative;
   flex: none;
+  max-width: min(250px,80vw);
   transform: none !important;
 }
 .mapLayer:has(.strip:not([hidden])) .memberPins {
@@ -1574,4 +1575,143 @@ dialog.brainWelcome {
 @media (max-width:369px) {
   header #officeHome { font-size: 0; gap: 0 }
   header button { padding-inline: 4px }
+}
+
+/* Source colors are scoped to Network. Health indicators stay independent. */
+.mapMode select { width: 165px }
+#network[data-view="brain"] .botPin {
+  color: color-mix(in srgb,var(--hue) 74%,white);
+  background: #07090df0;
+}
+#network[data-view="brain"] .botPin::before {
+  background: var(--hue);
+  box-shadow: 0 0 7px var(--hue);
+}
+#network[data-view="brain"] .botPin:is(:hover,:focus-visible,[aria-pressed=true],[data-active=true]) {
+  color: white;
+  box-shadow: inset 0 0 0 1px var(--hue);
+}
+@container (min-width:601px) {
+  #network[data-view="brain"] ~ .rail button::before {
+    content: "";
+    margin-right: 8px;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--source);
+  }
+  #network[data-view="brain"] ~ .rail button :is(i,small) { margin-left: auto }
+  #network[data-view="edge-labels"] { left: 0 }
+  #network[data-view="edge-labels"] ~ .rail { display:none }
+}
+#colorKey svg { width:20px; height:20px; stroke:none }
+#colorKey { font-size:12px; gap:5px }
+#keyPanel {
+  position: fixed;
+  pointer-events:auto;
+  margin:0;
+  inset:auto 26px calc(60px + env(safe-area-inset-bottom)) auto;
+  max-height:65dvh;
+  overflow:auto;
+  padding:12px 18px;
+  border:1px solid #ffffff29;
+  background:#101013;
+  border-radius:7px;
+  box-shadow:0 6px 32px #000a;
+  font-size:13px;
+  color:#f6f4f2;
+}
+#keyPanel div { display:flex; align-items:center; gap:10px; padding:5px 0 }
+#keyPanel div::before {
+  content:"";
+  width:8px; height:8px; border-radius:50%;
+  background:var(--source);
+}
+
+#network:is([data-view=edge-labels],[data-view=organic-network]) {
+  background:#050506;
+  font-family:Manrope,system-ui,sans-serif;
+}
+#network:is([data-view=edge-labels],[data-view=organic-network]) .memoryCore {
+  width:48px; height:48px;
+}
+#network:is([data-view=edge-labels],[data-view=organic-network]) .memoryCore span {
+  top:calc(100% + 12px); letter-spacing:.14em; font-weight:750;
+}
+#network:is([data-view=edge-labels],[data-view=organic-network]) .constellation {
+  display:flex; align-items:center;
+  width:max-content;
+  font:750 14px/18px Manrope,system-ui,sans-serif;
+  color:#ffe1cb; background:#151011f7;
+  padding:5px 8px; border:1px solid #492d23;
+  border-radius:5px;
+}
+#network:is([data-view=edge-labels],[data-view=organic-network]) .constellation span {
+  color:#f29b6f;
+}
+#network:is([data-view=edge-labels],[data-view=organic-network]) .botPins:not(.strip) .botPin {
+  font:600 13px/18px Manrope,system-ui,sans-serif;
+  color:#efba9c; background:#080709ee;
+  border-radius:4px; padding:3px 7px;
+  max-width: min(240px,45vw); box-shadow:0 0 10px #000a;
+}
+#network:is([data-view=edge-labels],[data-view=organic-network]) .botPins:not(.strip) .botPin::before {
+  display:none;
+}
+#network[data-view=edge-labels] .edgeColumns :is(.constellation, .botPins .botPin) {
+  background:none; border:0; padding:2px 0;
+  box-shadow:none;
+  max-width:min(240px,24vw);
+  font-size:13px; color:#e8d8cd;
+}
+#network[data-view=edge-labels] .edgeColumns .constellation[data-topic] {
+  font-size:14px; color:#ffaf84;
+}
+#network[data-view=edge-labels] .edgeColumns .constellation:not(.east) {
+  flex-direction:row-reverse; gap:10px;
+}
+#network[data-view=edge-labels] .tightColumns :is(.constellation, .botPins .botPin) {
+  font-size:12px; padding:0; line-height:17px;
+}
+#network:is([data-view=edge-labels],[data-view=organic-network]) .mapLayer
+  :is(.botPins .botPin,.constellation):is(:hover,:focus-visible,[aria-pressed=true],[data-active=true]) {
+  color:#fff8e9;
+  background:#45190b;
+  box-shadow:0 0 0 2px #45190b;
+}
+#network:is([data-view=edge-labels],[data-view=organic-network]) .memberPins { bottom:4px }
+#network[data-view=edge-labels] .mapLayer:has(.strip:not([hidden])) .memberPins { bottom:42px }
+@container (max-width:880px) {
+  #colorKey span, .bottom #hint { display:none }
+  #network:is([data-view=edge-labels],[data-view=organic-network]) .constellation {
+    font-size:11.5px; line-height:16px; padding:3px 5px;
+  }
+  #network:is([data-view=edge-labels],[data-view=organic-network]) .botPins:not(.strip) .botPin {
+    font-size:11px; line-height:16px; padding:3px 5px;
+  }
+}
+@container (max-width:630px) {
+  #network:is([data-view=edge-labels],[data-view=organic-network]) .constellation span { display:none }
+  #network:is([data-view=edge-labels],[data-view=organic-network]) .memoryCore { width:32px; height:32px }
+  #network:is([data-view=edge-labels],[data-view=organic-network]) .memoryCore span {
+    top:calc(100% + 7px); font-size:10px; padding:4px 7px;
+  }
+}
+@container (max-width:465px) {
+  .bottom button { padding-inline:6px }
+  #status { min-width:0; white-space:nowrap; overflow:hidden }
+  #counts { overflow:hidden; text-overflow:ellipsis }
+}
+@media(max-width:540px) {
+  .mapMode select { width:138px; padding-left:7px; font-size:12px }
+  header button { padding-inline:4px }
+  header:has(#journal:not([hidden])) #officeHome { font-size:0; gap:0 }
+}
+@media(max-width:419px) {
+  header #officeHome { font-size:0; gap:0 }
+}
+@media(max-width:359px) {
+  .mapMode select { width:125px; font-size:11px }
+  header #menu { margin-right:0 }
+  header { padding-inline:4px }
+  header button { font-size:12px; padding-inline:3px }
 }
