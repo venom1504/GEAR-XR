@@ -54,7 +54,7 @@ async function setup(t, secret = randomBytes(32).toString('hex'), relay) {
     read: async ({ id, query, chat }) => ({
       brief: 'Mouse atlas',
       entries: entries
-        .concat(chat === true ? [{ id: 'priv', title: 'Restricted', body: 'Personal data' }] : [])
+        .concat(chat === true ? [{ id: 'priv', source: 'Shared chat', title: 'Restricted', body: 'Personal data' }] : [])
         .filter((e) => (!id || e.id === id) && (!query || e.body.includes(query))),
     }),
     append: async (b, author) => {
@@ -347,6 +347,10 @@ test('Transcript requests require both an eligible key and explicit consent on t
     [],
   );
   const privateRead = await issue({ chat: 'yes' });
+  const transcript = async (token) => (await call(token, 'fetch', {id:'transcript:first'})).result.structuredContent;
+  assert.deepEqual((await transcript(base)).records, []);
+  assert.equal((await transcript(privateRead)).records[0].text, 'Personal data');
+  assert.equal((await call(base, 'fetch', {id:'transcript:first:priv'})).result.isError, true);
   assert.equal(connector.list()[1].chat, true);
   assert.equal(connector.list()[1].write, false);
   assert.equal(

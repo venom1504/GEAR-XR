@@ -182,3 +182,25 @@ test('office key scopes cannot be expanded through client input, notes, search, 
   await request('revoke', admin, {});
   await request('journal/export', full, undefined, 401);
 });
+
+test('original message pages preserve order, whitespace, Unicode and history grants', async () => {
+  const { page } = await import('./transcript.mjs');
+  const j = createJournal({load: async()=>[], save: async()=>{}});
+  const text = '  ' + 'a'.repeat(9997) + '🧠\n' + '  xyz\n'.repeat(20000) + '  ';
+  await j.archive([{...chat[0], text}]);
+  await j.add({title:'Recap',body:'omitted'}, 'Tester', 'AI handoff');
+  await j.add({title:'Claude',body:'  verbatim\n'}, 'Tester', 'Shared chat', false, 'demo');
+  const shared = await j.read({filter:'transcript',all:true});
+  assert.deepEqual(shared.entries.map(e=>e.body), ['  verbatim\n']);
+  const {entries} = await j.read({chat:true,all:true});
+  for (const direction of ['first','latest']) {
+    let anchor, output = '';
+    do {
+      const p = page(entries,'transcript',direction,anchor,({id})=>({id}));
+      const chunk = p.records.map(r=>r.text).join('');
+      output = direction === 'first' ? output + chunk : chunk + output;
+      anchor = p.next?.slice(('transcript:'+direction+':').length);
+    } while (anchor);
+    assert.equal(output === text + '  verbatim\n', true);
+  }
+});

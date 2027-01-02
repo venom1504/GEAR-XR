@@ -41,13 +41,13 @@
                   (n) => n.getClientRects().length && !n.closest('[hidden],[aria-hidden=true]'),
                 )
               : [];
-        const text = (parts.length ? parts : [e]).map((p) => p.innerText.trim()).join('\n');
+        const text = (parts.length ? parts : [e]).map((p) => p.innerText).join('\n');
         const k = role + '\n' + text;
         const occurrence = (occurrences.get(k) || 0) + 1;
         occurrences.set(k, occurrence);
         return { role, text, identity: e.dataset.messageId || String(occurrence) };
       })
-      .filter((m) => m.text);
+      .filter((m) => m.text.trim());
   }
   const digest = async (s) =>
     Array.from(

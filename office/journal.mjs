@@ -1,3 +1,4 @@
+import { isMessage, chronological } from './transcript.mjs';
 import { notes } from './credits.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -7,11 +8,11 @@ const busy = () => error(503, 'Journal storage is unavailable. Try again in a mo
 // Never archive access keys, credential URLs or common secrets, including in bot summaries.
 const secret =
   /(?:\b[\da-f]{64}\b|\b(?:gx_|gh[pousr]_|github_pat_|sk-|rnd_|xox[baprs]-)[\w-]{15,}|bearer\s+[\w.\-]{16,}|(?:password|api[_-]?key|client_secret|access_token)\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----|https?:\/\/[^/\s]+\/api\/(?:v\d+\/)?webhooks\/\S+|\b\w+:\/\/[^/:\s]+:[^/@\s]+@)/gi;
-const scrub = (s) =>
+const sanitize = (s) =>
   String(s || '')
     .replace(secret, '[redacted]')
-    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
-    .trim();
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+const scrub = s => sanitize(s).trim();
 export const check = (s, max) => {
   if (typeof s !== 'string' || !s.trim() || s.length > max)
     throw error(400, 'Provide a title and text within the character limits.');
@@ -192,7 +193,7 @@ export function createJournal(storage) {
     const original = body;
     body = check(body, chatId ? 48000 : importing || source === 'AI handoff' ? 500000 : 12000);
     const at = Date.now();
-    if (chatId) body = original.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+    if (chatId || importing) body = original.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
     const prefix = importing
       ? 'import:' + fingerprint(title + '\n' + body)
       : 'note:' + (chatId || randomUUID());
@@ -247,7 +248,7 @@ export function createJournal(storage) {
         !text.trim()
       )
         throw error(400, 'Invalid message.');
-      const cleaned = scrub(text);
+      const cleaned = sanitize(text);
       const parts = splitText(cleaned);
       const prefix = 'chat:' + fingerprint(JSON.stringify([timestamp, speaker, cleaned]));
       const preview = cleaned
@@ -322,6 +323,7 @@ export function createJournal(storage) {
       'GEAR-XR · Mouse brain atlas. No project briefing has been shared yet.';
     const keywords = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])].slice(0, 16);
     let selected = rows;
+    if (!id && filter === 'transcript') selected = rows.filter(isMessage).sort(chronological);
     if (!id && filter === 'chat')
       selected = rows.filter((e) => e.restricted && e.author !== 'Update');
     if (!id && filter === 'project') selected = rows.filter((e) => e.id.startsWith('project:'));
@@ -338,7 +340,7 @@ export function createJournal(storage) {
       selected = selected
         .map((e) => [rank(e), e])
         .filter(([score]) => score)
-        .sort(([a], [b]) => b - a)
+        .sort(([a], [b]) => filter === 'transcript' ? 0 : b - a)
         .map(([, e]) => e);
     }
     const start = bounds(offset, 0, selected.length, 0);
