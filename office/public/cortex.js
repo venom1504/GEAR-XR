@@ -174,17 +174,17 @@ export function formationGeometry(graph, form) {
 const coreRadius = 28;
 // Paint once at the map's maximum pixel density. The filaments stay still
 // when the network moves, so only real signal arrivals change the light.
-function orbTexture(doc, form) {
+function orbTexture(doc) {
   const sprite = doc.createElement('canvas');
   sprite.width = sprite.height = 4 * coreRadius * 2;
   const context = sprite.getContext('2d');
   const image = context.createImageData(sprite.width, sprite.height);
-  fillOrbTexture(image, form);
+  fillOrbTexture(image);
   context.putImageData(image, 0, 0);
   return sprite;
 }
 
-export function fillOrbTexture({ width, data: rgba }, form = 3) {
+export function fillOrbTexture({ width, data: rgba }) {
   const radius = width / 4;
   const noise = Array.from({ length: 256 }, (_, i) => fraction('orb-' + i) - 0.5);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -214,26 +214,20 @@ export function fillOrbTexture({ width, data: rgba }, form = 3) {
     const grain = noise[(col + row * 73) & 255];
     const heat = 1 - d + (band(a, 9) * 0.18 + rays) * Math.min(1, d * 1.8)
       + flecks * 0.33 + grain * 0.14;
-    // The palette changes, but the surface and its silhouette stay in place.
-    if (form === 3 || form === 4) {
-      rgba[p] = 53 + heat * 275;
-      rgba[p + 1] = 133 + heat * 183;
-      rgba[p + 2] = 174 + heat * 144;
-    } else {
-      rgba[p] = 255 - Math.max(0, heat - 0.66) * 227;
-      rgba[p + 1] = 83 + heat * 303;
-      rgba[p + 2] = 19 + Math.max(0, heat - 0.32) * 645;
-    }
+    rgba[p] = 53 + heat * 275;
+    rgba[p + 1] = 133 + heat * 183;
+    rgba[p + 2] = 174 + heat * 144;
     // Guarantee full coverage inside 85% of the radius, even in darker patches.
     rgba[p + 3] = 255 * Math.max((1.27 - d) / 0.42, 0.64 + heat * 1.7);
   }
 }
 
-const orbSprites = new Map();
-export function paintOrb(ctx, x, y, r, glow, opacity = 1, form = 3) {
-  const colors = mapLighting(form);
-  if (!orbSprites.has(colors)) orbSprites.set(colors, orbTexture(ctx.canvas.ownerDocument, form));
-  const orbSprite = orbSprites.get(colors);
+const orbSprites = new WeakMap();
+export function paintOrb(ctx, x, y, r, glow, opacity = 1) {
+  const colors = mapLighting();
+  const doc = ctx.canvas.ownerDocument;
+  if (!orbSprites.has(doc)) orbSprites.set(doc, orbTexture(doc));
+  const orbSprite = orbSprites.get(doc);
   ctx.save();
   light(ctx, x, y, r * 3.2, colors.outer, 0.8 * opacity);
   light(ctx, x, y, r * 1.9, colors.inner, 0.95 * opacity);
@@ -336,7 +330,6 @@ export function cortex(root, select) {
   names.className = 'memberPins';
   layer.append(names);
   const redesigned = networkView(layer, directory, names);
-  const keyButton = document.getElementById('colorKey');
   const keyPanel = document.getElementById('keyPanel');
   colorKey(keyPanel);
   root.dataset.view = layouts[form];
@@ -705,7 +698,7 @@ export function cortex(root, select) {
       selectedName.style.top = Math.max(5,Math.min(h-selectedName.offsetHeight-5,top<5 ? pointLabel.yp+19 : top))+'px';
     }
     const cy = h / 2;
-    const colors = mapLighting(form);
+    const colors = mapLighting();
     const contributions = contributionLines(graph.nodes.get(focus), colors.contributions);
     const routes = new Set([focus]);
     const speaking = new Set();
@@ -793,11 +786,10 @@ export function cortex(root, select) {
         const state = signalFrame(elapsed, source.id === 'codex' || !!source.owner, running);
         const t = e.relay ? state.relay : state.incoming;
         if (t !== null) {
-          if (form === 3) {
-            ctx.globalCompositeOperation = 'source-over';
-            stroke(ctx, e, '#02080e', 5, 0.78, t);
-            ctx.globalCompositeOperation = 'lighter';
-          }
+          // A dark backing keeps live signals readable against the pale threads.
+          ctx.globalCompositeOperation = 'source-over';
+          stroke(ctx, e, '#02080e', 5, 0.78, t);
+          ctx.globalCompositeOperation = 'lighter';
           stroke(ctx, e, colors.trace, 2.4, 0.92, t);
           signal(ctx, e, t, colors);
         }
@@ -860,7 +852,7 @@ export function cortex(root, select) {
       ctx.fill();
     }
     if (clip) ctx.restore();
-    paintOrb(ctx, w / 2, cy, orbRadius, glow, 1, form);
+    paintOrb(ctx, w / 2, cy, orbRadius, glow);
     if (moving) frame = requestAnimationFrame(draw);
   }
   function leave() {
@@ -968,7 +960,6 @@ export function cortex(root, select) {
     for (const b of labels.values()) b.hidden = !show;
     form = next;
     root.dataset.view = layouts[form];
-    keyButton.hidden = form !== 3;
     keyPanel.hidePopover?.();
     applyColors();
     mapView.value = String(form);
@@ -1109,7 +1100,7 @@ export function cortex(root, select) {
         start = performance.now();
       c.scale(target.width / w, target.height / h);
       c.globalCompositeOperation = 'lighter';
-      const colors = mapLighting(form);
+      const colors = mapLighting();
       const paths = graph.links.filter(
         (_, i) => i % Math.max(1, Math.ceil(graph.links.length / 150)) === 0,
       );

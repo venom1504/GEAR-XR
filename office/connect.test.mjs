@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createConnector } from './connect.mjs';
@@ -155,6 +156,21 @@ async function setup(t, secret = randomBytes(32).toString('hex'), relay) {
     (await rpc(token, 'tools/call', { name, arguments: args })).json();
   return { get, connector, register, authorize, ticket, approve, token, rpc, call, entries, until };
 }
+
+test('The self-contained AI consent screen matches the Office theme', async (t) => {
+  const { register, authorize } = await setup(t);
+  const response = await authorize(await (await register()).json());
+  assert.equal(response.status, 200);
+  const palette = (css) => new Map(
+    Array.from(css.matchAll(/--([\w-]+):\s*(#[a-f0-9]+)\b/gi), ([, name, color]) => [name, color]),
+  );
+  const theme = palette(readFileSync(new URL('public/style.css', import.meta.url), 'utf8'));
+  const consent = palette(await response.text());
+  for (const name of ['background', 'panel', 'text', 'muted', 'border', 'accent', 'bright', 'primary', 'ink', 'hover', 'error']) {
+    assert.ok(theme.has(name), name);
+    assert.equal(consent.get(name), theme.get(name), name);
+  }
+});
 
 test('OAuth metadata, origin check, callback allowlist, consent, PKCE and audience', async (t) => {
   const { get, register, authorize, ticket, approve, token, rpc } = await setup(t);

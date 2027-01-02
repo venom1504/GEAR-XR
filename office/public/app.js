@@ -4,24 +4,22 @@ import { mountJournal, copySecret } from './journal.js';
 import { officeEntrance } from './entrance.js';
 const $ = (s) => document.querySelector(s);
 const stations = {
-  files: ['Project files', '#ff7654', 'M2 5h7l2 3h11v12H2z M2 11h20'],
-  tests: ['Automated tests', '#ffac68', 'M3 6l2 2 3-4 M3 13l2 2 3-4 M3 20l2 2 3-4 M12 6h9 M12 13h9 M12 20h9'],
-  journalBot: ['Discord Journal','#ff7358','M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5'],
-  statusBot: ['Site status', '#ff9678', 'M2 12h5l3-7 4 14 3-7h5'],
-  updatesBot: ['Code updates', '#ff9678', 'M8 6l-6 6 6 6m8-12 6 6-6 6'],
-  home: ['Activity', '#71e3ff', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+  files: ['Project files', 'M2 5h7l2 3h11v12H2z M2 11h20'],
+  tests: ['Automated tests', 'M3 6l2 2 3-4 M3 13l2 2 3-4 M3 20l2 2 3-4 M12 6h9 M12 13h9 M12 20h9'],
+  journalBot: ['Discord Journal', 'M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5'],
+  statusBot: ['Site status', 'M2 12h5l3-7 4 14 3-7h5'],
+  updatesBot: ['Code updates', 'M8 6l-6 6 6 6m8-12 6 6-6 6'],
+  home: ['Activity', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   brain: [
     'Search records',
-    '#56e5ff',
     'M12 5C9 0 4 4 5 8C0 10 2 15 5 16C4 21 10 23 12 19C15 23 21 20 19 16C24 14 22 8 19 8C20 3 14 1 12 5V19 M5 8l3 2 M19 16l-3-2 M16 9l3-1 M5 16l3-2',
   ],
   release: [
     'GitHub changes',
-    '#ffbd62',
     'M6 8v8 M6 12c12 0 12-2 12-5 M3 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   ],
-  ids: ['Cell ID bots', '#62a9ff', 'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6z M8 12l3 3 5-6'],
-  ml: ['ML bots', '#c196ff', 'M8 3h8 M10 3v7l-7 10q0 1 2 1h14q2 0 2-1l-7-10V3 M7 15h10'],
+  ids: ['Cell ID bots', 'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6z M8 12l3 3 5-6'],
+  ml: ['ML bots', 'M8 3h8 M10 3v7l-7 10q0 1 2 1h14q2 0 2-1l-7-10V3 M7 15h10'],
 };
 const esc = (s) =>
   String(s ?? '')
@@ -140,7 +138,7 @@ const admin = () => st?.role === 'admin';
 const nav = $('nav');
 nav.innerHTML = Object.entries(stations)
   .map(
-    ([id, [name, , path]]) =>
+    ([id, [name, path]]) =>
       '<button data-do="' +
       id +
       '"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' +
@@ -645,7 +643,7 @@ function showHits(hits, title) {
   results =
     heading(esc(title) + ' · ' + hits.length) +
     (topicId.startsWith('person:')
-      ? '<p>Hover over a name to trace authored commits and pushes. Edge labels shows commits in pale blue and pushes in mint. Other views use gold and red. GitHub usernames are self-reported. A push can include work by other authors.</p>'
+      ? '<p>Hover over a name to see their commits in pale blue and pushes in a deeper blue. GitHub usernames are self-reported. A push can include work by other authors.</p>'
       : '') +
     (topicId === 'updatesBot' && !recordId
       ? '<p>File changes, deployment records and monitor activity are listed separately. These records do not confirm Discord delivery.</p>'

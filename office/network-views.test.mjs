@@ -20,13 +20,16 @@ const dimensions = new Map(
   ]),
 );
 
-test('Source colors cover the whole Network and preserve the other views', () => {
+test('All layouts share the Network source colors, including hubs and future records', () => {
   assert.equal(layouts.indexOf('edge-labels'), 4);
   assert.equal(layouts.indexOf('organic-network'), 5);
-  for (const [topic, group] of Object.entries(groups)) {
-    assert.match(viewColor(3, { topic }), /^#[0-9a-f]{6}$/i);
-    assert.equal(viewColor(3, { id: topic }), viewColor(3, { topic }));
-    assert.equal(viewColor(1, { topic }), group[3]);
+  for (const form of layouts.keys()) {
+    assert.equal(viewColor(form, { topic: 'unknown' }), atlas.cortex);
+    for (const [topic, group] of Object.entries(groups)) {
+      assert.match(group[3], /^#[0-9a-f]{6}$/i);
+      assert.equal(viewColor(form, { topic }), group[3]);
+      assert.equal(viewColor(form, { id: topic }), group[3]);
+    }
   }
   assert.equal(
     new Set(
@@ -39,28 +42,17 @@ test('Source colors cover the whole Network and preserve the other views', () =>
   assert.equal(viewColor(3, { topic: 'journalBot' }), viewColor(3, { topic: 'updatesBot' }));
 });
 
-test('Network and Edge labels share the cool atlas palette with distinct signal colors', () => {
-  const network = layouts.indexOf('brain');
-  const networkColors = mapLighting(network);
-  assert.equal(networkColors.focus, atlas.sky);
-  assert.equal(networkColors.trace, '#e4f7ff');
-  assert.equal(viewColor(network, { topic: 'files' }), atlas.cortex);
-  const edge = layouts.indexOf('edge-labels');
-  const colors = mapLighting(edge);
-  assert.equal(colors.trace, atlas.selected);
-  assert.equal(viewColor(edge, { topic: 'files' }), atlas.cortex);
-  for (const topic of Object.keys(groups)) {
-    const color = viewColor(edge, { topic });
-    assert.equal(viewColor(edge, { id: topic }), color);
-    assert.notEqual(color, viewColor(5, { topic }));
-  }
+test('Map highlights, signal trails and contributor lines use the same cool lights', () => {
+  const colors = mapLighting();
+  assert.equal(colors.focus, atlas.sky);
+  assert.equal(colors.trace, '#e4f7ff');
+  assert.equal(colors.pulse, '#a2e0ff');
   const person = { person: true, items: [{ id: 'commit:1' }, { id: 'push:2' }] };
-  assert.deepEqual([...contributionLines(person, colors.contributions).values()], [atlas.sky, atlas.selected]);
-  assert.deepEqual([...contributionLines(person, networkColors.contributions).values()], [atlas.sky, '#8fb9d9']);
+  assert.deepEqual([...contributionLines(person).values()], [atlas.sky, '#8fb9d9']);
   for (const form of layouts.keys()) {
-    if (form === edge || form === network) continue;
-    assert.equal(mapLighting(form).trace, '#ffae56');
-    assert.deepEqual([...contributionLines(person, mapLighting(form).contributions).values()], ['#ffcf8e', '#ff6851']);
+    assert.equal(mapLighting(form), colors);
+    assert.equal(viewColor(form, { topic: 'files' }), atlas.cortex);
+    assert.deepEqual(contributionLines(person, mapLighting(form).contributions), contributionLines(person));
   }
 });
 

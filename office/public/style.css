@@ -3,19 +3,39 @@
 }
 :root {
   color-scheme: dark;
-  --line: #ffffff21;
-  --muted: #a3abb6;
-  --bright: #cee2ff;
-  --panel: #101215f7;
-  --edge: clamp(14px, 2.25vw, 40px);
+  /* One palette for the entrance, workspace and every map layout. */
+  --background: #000;
+  --panel: #080b0d;
+  --overlay: #080b0df7;
+  --line: #303030;
+  --border: #475860;
+  --text: #ededed;
+  --paper: #f5f9fc;
+  --copy: #dce6eb;
+  --muted: #bccbd3;
+  --secondary: #c4c4c4;
+  --accent: #a2e0ff;
+  --bright: #c6eeff;
+  --primary: #e6f5ff;
+  --ink: #04090c;
+  --hover: #152a37;
+  --highlight: #f0faff;
+  --label: #d1d1d1;
+  --source-title: #f1f1f1;
+  --source-count: #a4b6c0;
+  --success: #9fdfc1;
+  --warning: #ffd08a;
+  --error: #ff9292;
+  --edge: 22px;
   --top: calc(66px + env(safe-area-inset-top));
   font:
     14px/1.5 -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #f4f5f7;
-  background: #06090e;
+  accent-color: var(--accent);
+  color: var(--text);
+  background: var(--background);
 }
 body,
 h1,
@@ -42,6 +62,7 @@ main {
   overflow: hidden;
 }
 #network {
+  background: var(--background);
   position: absolute;
   inset: 0;
 }
@@ -80,7 +101,8 @@ header {
   top: 0;
   padding-top: env(safe-area-inset-top);
   height: var(--top);
-  background: linear-gradient(#06090ee6, transparent);
+  background: var(--background);
+  border-bottom: 1px solid var(--line);
 }
 h1 {
   font-size: 16px;
@@ -96,7 +118,7 @@ h1 span {
   margin-left: 6px;
   padding-left: 15px;
   border-left: 1px solid #ffffff42;
-  color: #d5d9df;
+  color: var(--secondary);
 }
 svg {
   width: 18px;
@@ -135,8 +157,10 @@ button:hover {
 }
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
 a:focus-visible {
-  outline: 2px solid #e2edff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 header button,
@@ -147,7 +171,7 @@ header button,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #e2e7ed;
+  color: var(--text);
   border: 0;
   background: none;
   min-height: 38px;
@@ -208,7 +232,8 @@ nav a {
   gap: 4px;
   padding-bottom: calc(10px + env(safe-area-inset-bottom));
   padding-top: 12px;
-  background: linear-gradient(transparent, #06090edb);
+  background: var(--background);
+  border-top: 1px solid var(--line);
   z-index: 2;
 }
 small,
@@ -227,16 +252,16 @@ small,
   gap: 12px;
 }
 #sync {
-  color: #f5f6f8;
+  color: var(--paper);
 }
 #counts {
   font-variant-numeric: tabular-nums;
 }
 .bottom button {
-  color: #c4cbd5;
+  color: var(--secondary);
 }
 #labels[aria-pressed='false'] {
-  color: #868e98;
+  color: var(--source-count);
 }
 .constellation,
 .pointTip {
@@ -248,16 +273,16 @@ small,
   text-align: left;
   font-weight: 550;
   letter-spacing: 0.05px;
-  color: color-mix(in srgb, var(--hue) 65%, white);
-  background: #100c0cee;
+  color: var(--source-title);
+  background: var(--overlay);
   border-radius: 2px;
   border: 0;
   border-left: 2px solid var(--hue);
   padding: 6px 9px;
-  box-shadow: 0 2px 15px #1a090655;
+  box-shadow: 0 2px 15px #0005;
 }
 .constellation span {
-  color: #e0c5b6;
+  color: var(--source-count);
   font:
     11px ui-monospace,
     Menlo,
@@ -265,22 +290,13 @@ small,
   padding-left: 8px;
   font-variant-numeric: tabular-nums;
 }
-.constellation:hover,
-.constellation[aria-pressed='true'] {
-  background: #f7f7f7;
-  color: #111;
-}
-.constellation:hover span,
-.constellation[aria-pressed='true'] span {
-  color: #53565d;
-}
 .pointTip {
   pointer-events: none;
   max-width: min(88%, 290px);
   overflow: hidden;
   text-overflow: ellipsis;
   z-index: 3;
-  --hue: #fef2d8;
+  --hue: var(--bright);
 }
 #activity {
   position: fixed;
@@ -292,7 +308,7 @@ small,
   max-width: 90vw;
   width: max-content;
   font-size: 13px;
-  background: #17191df5;
+  background: var(--overlay);
   border: 1px solid var(--line);
   border-radius: 5px;
   pointer-events: none;
@@ -320,7 +336,7 @@ aside {
   background: #111419;
 }
 #closePanel:hover {
-  background: #292d33;
+  background: var(--hover);
 }
 #panel {
   padding: 20px 24px 38px;
@@ -339,7 +355,7 @@ h3 {
 }
 p {
   margin: 8px 0 14px;
-  color: #bdc3cd;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -406,13 +422,13 @@ a:hover {
 .up,
 .passed,
 .online {
-  color: #81e3b5;
+  color: var(--success);
 }
 .down,
 .failed,
 .error,
 #loginError {
-  color: #ff9292;
+  color: var(--error);
 }
 .running {
   color: var(--bright);
@@ -420,7 +436,7 @@ a:hover {
 .queued,
 .unknown,
 .offline {
-  color: #ffbc79;
+  color: var(--warning);
 }
 dialog {
   width: min(410px, 92vw);
@@ -446,15 +462,15 @@ select {
   margin: 7px 0 14px;
 }
 option {
-  background: #101215;
+  background: var(--panel);
 }
 .primary {
-  background: #ecf0f4;
-  color: #121416;
+  background: var(--primary);
+  color: var(--ink);
   font-weight: 580;
 }
 .primary:hover {
-  background: white;
+  background: var(--accent);
 }
 #search {
   gap: 6px;
@@ -471,11 +487,11 @@ code {
   display: block;
   padding: 12px;
   border-radius: 4px;
-  background: #07090c;
+  background: var(--panel);
   font:
     12px/1.6 ui-monospace,
     monospace;
-  color: #c9d5e5;
+  color: var(--copy);
   margin: 10px 0;
 }
 @media (max-width: 1000px) {
@@ -550,12 +566,8 @@ code {
 .constellation small {
   display: block;
   font-size: 10px;
-  color: #e8eaed;
+  color: var(--paper);
   margin-top: 2px;
-}
-.constellation:hover small,
-.constellation[aria-pressed='true'] small {
-  color: #43454c;
 }
 @media (max-width: 1060px) {
   body:has(aside:not([hidden])) #hint {
@@ -563,13 +575,8 @@ code {
   }
 }
 
-.constellation[data-active='true']:not(:hover):not([aria-pressed='true']) {
-  border-color: var(--hue);
-  background: #070a0ef5;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--hue) 28%, transparent);
-}
 #sync.up {
-  color: #88f1bb;
+  color: var(--success);
 }
 @media (max-width: 545px) {
   #counts {
@@ -579,13 +586,13 @@ code {
 
 /* The journal is a private reading pane, separate from the activity map. */
 .history-invite {
-  border-left: 2px solid #ffbd79;
+  border-left: 2px solid var(--bright);
   margin: 18px 0;
   padding-left: 12px;
 }
 .private-access,
 .history-invite h3 {
-  color: #ffd3a6;
+  color: var(--bright);
 }
 #journalScope {
   display: block;
@@ -633,14 +640,14 @@ aside:has(#journalPanel) {
 }
 .journal-tabs button[aria-pressed='true'] {
   color: white;
-  border-bottom-color: #86dbf3;
+  border-bottom-color: var(--accent);
 }
 #journalPanel button:hover,
 #journalPanel summary:hover b {
   color: var(--bright);
 }
 #journalPanel .primary:hover {
-  color: #121416;
+  color: var(--ink);
 }
 #journalPanel button:disabled {
   opacity: 0.55;
@@ -672,13 +679,13 @@ aside:has(#journalPanel) {
   transform: rotate(45deg);
 }
 #projectBrief {
-  border-left: 2px solid #86dbf3;
+  border-left: 2px solid var(--accent);
   padding: 10px 14px;
-  background: #86dbf30a;
+  background: #a2e0ff0a;
   margin-bottom: 18px;
 }
 #journalPanel .entry-text {
-  color: #d7dce2;
+  color: var(--copy);
   white-space: pre-wrap;
   max-height: 58dvh;
   overflow: auto;
@@ -695,7 +702,7 @@ aside:has(#journalPanel) {
   display: block;
 }
 .journal-entry summary span {
-  color: #adcedb;
+  color: var(--bright);
   text-transform: capitalize;
 }
 .journal-entry summary b {
@@ -714,7 +721,7 @@ aside:has(#journalPanel) {
   align-items: flex-start;
   gap: 9px;
   font-size: 13px;
-  color: #d9dce2;
+  color: var(--copy);
   margin-block: 16px;
 }
 .confirm-import input {
@@ -725,7 +732,7 @@ aside:has(#journalPanel) {
 }
 #journalPanel ol {
   padding-left: 20px;
-  color: #d3d8e0;
+  color: var(--copy);
   font-size: 13px;
 }
 #journalPanel li {
@@ -757,7 +764,7 @@ aside:has(#journalPanel) {
   }
 }
 #journalFilter {
-  background: #101722;
+  background: var(--panel);
   color: inherit;
   font: inherit;
   font-size: 13px;
@@ -769,26 +776,6 @@ aside:has(#journalPanel) {
 }
 
 /* Particle atlas */
-:root {
-  --panel: #090909;
-  --muted: #afa8a6;
-  --bright: #ffd6bd;
-  --edge: 22px;
-  background: #020203;
-}
-header,
-.bottom {
-  background: #030304;
-}
-header {
-  border-bottom: 1px solid #242323;
-}
-.bottom {
-  border-top: 1px solid #242323;
-}
-.mark {
-  color: #ffb08e;
-}
 #network {
   left: 196px;
   top: var(--top);
@@ -802,16 +789,16 @@ header {
   width: 196px;
   padding: 15px;
   overflow: auto;
-  border-right: 1px solid #262425;
-  background: #050505;
+  border-right: 1px solid var(--line);
+  background: var(--background);
 }
 .railTitle {
   font: 10px/1.5 monospace;
-  color: #a39b98;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.14em;
   margin: 24px 4px 9px;
-  border-top: 1px solid #282426;
+  border-top: 1px solid var(--line);
   padding-top: 18px;
 }
 .railTitle:first-child {
@@ -827,39 +814,39 @@ header {
   justify-content: space-between;
   padding: 8px 5px;
   font: 13px/1.4 Arial;
-  color: #e3deda;
+  color: var(--text);
   background: none;
   border: 0;
   border-radius: 2px;
   cursor: pointer;
 }
 .rail button:hover {
-  background: #201c1a;
+  background: var(--hover);
 }
 .rail button i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #595554;
+  background: #646f75;
   margin-right: 3px;
 }
 .rail i.active {
-  background: #aee3ca;
+  background: var(--success);
   box-shadow: 0 0 7px #8dcfb966;
 }
 .rail i.stopped {
-  background: #ee8762;
+  background: var(--error);
 }
 .density {
   font-size: 12px;
   margin-top: 12px;
-  color: #bcb5b2;
+  color: var(--secondary);
 }
 #density {
   width: 55%;
   padding: 0;
   border: none;
-  accent-color: #dfaa95;
+  accent-color: var(--source-count);
   height: 14px;
 }
 .mapLayer {
@@ -870,11 +857,11 @@ header {
 .pin {
   position: absolute;
   z-index: 1;
-  background: #100c0cdf;
-  border: 1px solid #815043;
+  background: var(--overlay);
+  border: 1px solid var(--border);
   border-radius: 2px;
   padding: 5px 8px;
-  color: #ffe1cc;
+  color: var(--bright);
   font: 12px/1.25 Arial;
   transform: translate(-50%, -50%);
   white-space: nowrap;
@@ -882,8 +869,8 @@ header {
 }
 .pin:hover,
 .pin:focus-visible {
-  background: #ffddca;
-  color: #170d09;
+  background: var(--hover);
+  color: var(--highlight);
 }
 @container (max-width:780px) {
   .rail {
@@ -949,17 +936,17 @@ header {
   font: 600 11px/1.2 system-ui;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #ffe2cc;
-  border: 1px solid #ff805d80;
+  color: var(--source-title);
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: #130705ed;
+  background: var(--overlay);
 }
 .memoryCore:is(:hover, :focus-visible) span {
-  border-color: #ffd6bb;
-  box-shadow: 0 0 22px #ff57226b;
+  border-color: var(--bright);
+  box-shadow: 0 0 18px #75c5ff42;
 }
 #journalLive {
-  color: #ffb394;
+  color: var(--accent);
   font-size: 13px;
 }
 
@@ -968,7 +955,7 @@ header {
   inset: 0;
   z-index: 10000;
   isolation: isolate;
-  background: #060304;
+  background: var(--background);
   overflow: hidden;
   cursor: pointer;
   animation: welcomeFade 0.4s both;
@@ -989,12 +976,12 @@ header {
 .brainWelcome .voiceControls button {
   padding: 9px 12px;
   font-size: 13px;
-  background: #130806df;
-  color: #ffcfb3;
-  border: 1px solid #ffa97d55;
+  background: var(--overlay);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 .brainWelcome .voiceControls button:is(:hover, :focus-visible) {
-  border-color: #ffe1cc;
+  border-color: var(--bright);
   color: white;
 }
 .brainWelcome .burst {
@@ -1002,7 +989,7 @@ header {
   inset: 0 0 24%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle, #fff4c1 0%, #ff7035 2%, #611709 8%, transparent 40%);
+  background: radial-gradient(circle, #f2fbff 0%, #69b8e3 2%, #112e44 8%, transparent 40%);
   mask-image: linear-gradient(transparent, black 22% 64%, transparent);
 }
 .brainWelcome canvas {
@@ -1018,10 +1005,10 @@ header {
   width: 94vmin;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 1px solid #ff9466;
+  border: 1px solid #bde7ff;
   box-shadow:
-    inset 0 0 46px #ff512970,
-    0 0 16px #ff6b4670;
+    inset 0 0 46px #75c5ff55,
+    0 0 16px #75c5ff55;
   animation: signalRing 2.3s ease-out both;
 }
 .brainWelcome i:nth-of-type(2) {
@@ -1034,13 +1021,13 @@ header {
   position: absolute;
   top: 59%;
   width: 100%;
-  color: #fff5e9;
+  color: var(--paper);
   text-align: center;
-  text-shadow: 0 2px 22px #160200;
+  text-shadow: 0 2px 22px var(--background);
   animation: revealGreeting 0.55s 0.22s both;
 }
 .brainWelcome small {
-  color: #ffab87;
+  color: var(--accent);
   font: 600 12px monospace;
   letter-spacing: 0.19em;
   text-transform: uppercase;
@@ -1056,7 +1043,7 @@ header {
   max-width: 92%;
   margin: clamp(8px, 2vh, 18px) auto 0;
   font: 500 clamp(15px, 2.5vh, 24px) / 1.35 system-ui;
-  color: #ffbe9c;
+  color: var(--accent);
   text-wrap: balance;
 }
 .brainWelcome .mobileBreak {
@@ -1161,8 +1148,8 @@ header {
   overflow-wrap: anywhere;
   max-width: min(92%, 355px);
   padding: 10px 14px;
-  color: #ffe1cd;
-  background: #150b09fa;
+  color: var(--bright);
+  background: var(--overlay);
   box-shadow: 0 4px 24px #000b;
 }
 .pointTip::first-line {
@@ -1181,25 +1168,25 @@ header {
   font:
     12px/1.4 ui-monospace,
     monospace;
-  color: #ddbaa4;
+  color: var(--secondary);
 }
 .historyBar input {
   flex: 1;
-  accent-color: #ff8557;
+  accent-color: var(--source-count);
   min-width: 60px;
   padding: 0;
   cursor: pointer;
 }
 .historyBar button {
-  color: #ffbc94;
+  color: var(--text);
   padding: 6px 10px;
   background: transparent;
-  border: 1px solid #653a2a;
+  border: 1px solid var(--border);
 }
 .historyBar button:disabled {
   border-color: transparent;
   opacity: 1;
-  color: #ebba99;
+  color: var(--muted);
 }
 @container (max-width:680px) {
   .historyBar {
@@ -1224,13 +1211,13 @@ header {
   overflow-wrap: anywhere;
   text-align: left;
   border: 0;
-  border-top: 1px solid #492519;
+  border-top: 1px solid var(--line);
   background: none;
-  color: #ffb894;
+  color: var(--bright);
 }
 #panel .trace:hover {
   color: #fff;
-  background: #301407;
+  background: var(--hover);
 }
 #panel .trace::after {
   content: ' →';
@@ -1258,26 +1245,24 @@ header {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  border: 1px solid #a54f29;
-  background: linear-gradient(108deg, #45200ff7, #180e0bfa 40%, #100b0afc);
+  border: 1px solid var(--border);
+  background: var(--overlay);
   border-radius: 9px;
-  box-shadow:
-    0 10px 36px #000b,
-    0 0 24px #ff58272b;
+  box-shadow: 0 10px 36px #000b;
   animation: unlockIn 0.49s cubic-bezier(0.18, 0.88, 0.36, 1.2) both;
 }
 .unlock::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(108deg, transparent 34%, #ffcc8445 48%, transparent 62%);
+  background: linear-gradient(108deg, transparent 34%, #c6eeff25 48%, transparent 62%);
   pointer-events: none;
   animation: unlockSweep 1s ease-out both;
 }
 .unlock button {
   border: 0;
   background: none;
-  color: #ffdac1;
+  color: var(--text);
   cursor: pointer;
 }
 .inspectUnlock {
@@ -1294,20 +1279,20 @@ header {
   width: 49px;
   height: 49px;
   fill: none;
-  stroke: #ffb951;
+  color: var(--bright);
+  stroke: currentColor;
   stroke-width: 1.6;
-  filter: drop-shadow(0 0 6px #ff702b);
   animation: unlockSpark 0.88s ease-out;
 }
 .inspectUnlock svg g {
-  fill: #fff5bc;
+  fill: #fff;
 }
 .inspectUnlock > span {
   min-width: 0;
 }
 .inspectUnlock strong {
   display: block;
-  color: #ffbd79;
+  color: var(--bright);
   font: 650 11px/1.55 system-ui;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -1318,13 +1303,13 @@ header {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
-  color: #fff8ee;
+  color: var(--text);
   font: 600 15px/1.35 system-ui;
 }
 .inspectUnlock small {
   display: block;
   font-size: 11px;
-  color: #e0b6a3;
+  color: var(--muted);
   margin-top: 3px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1395,10 +1380,10 @@ header {
 }
 .memberPin {
   flex: none;
-  background: #100c0cf5;
-  color: #ffdfbc;
+  background: var(--overlay);
+  color: var(--label);
   border: 0;
-  border-left: 2px solid #ffcf87;
+  border-left: 2px solid var(--source-count);
   text-overflow: ellipsis;
   max-width: min(260px, 65vw);
   overflow: hidden;
@@ -1406,10 +1391,6 @@ header {
   font: 550 13px system-ui;
   padding: 6px 9px;
   cursor: pointer;
-}
-.memberPin:is(:hover, :focus-visible, [aria-pressed='true']) {
-  background: #fff3da;
-  color: #160806;
 }
 @container (max-width:600px) {
   .memberPins {
@@ -1435,14 +1416,14 @@ header {
   padding: 3px 12px 3px 5px;
   pointer-events: auto;
   cursor: pointer;
-  background: #0c0606bf;
+  background: #050708ed;
   border: none;
   border-radius: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   font: 500 12px/16px system-ui;
-  color: #ffb494;
+  color: var(--label);
 }
 .botPin.east {
   padding: 3px 5px 3px 12px;
@@ -1456,16 +1437,12 @@ header {
   height: 4px;
   transform: translateY(-50%);
   border-radius: 50%;
-  background: #ff773d;
-  box-shadow: 0 0 6px #ff5226;
+  background: var(--hue, var(--accent));
+  box-shadow: 0 0 7px var(--hue, var(--accent));
 }
 .botPin.east::before {
   left: 3px;
   right: auto;
-}
-.botPin:is(:hover, :focus-visible, [aria-pressed='true'], [data-active='true']) {
-  background: #45160b;
-  color: #fff4da;
 }
 @container (max-width:900px) {
   .botPin {
@@ -1491,11 +1468,6 @@ header {
   bottom: 38px;
 }
 
-.memberPin[data-active='true'], .constellation[data-active='true'] {
-  color: #fff2cc;
-  box-shadow: 0 0 22px #ff6328ab;
-  border-color: #ffbf80;
-}
 dialog.brainWelcome {
   margin: 0;
   padding: 0;
@@ -1509,26 +1481,25 @@ dialog.brainWelcome {
 .brainWelcome .voiceControls { z-index: 2; }
 
 /* Test and source directories use the same inspector as the map. */
-.indexTotal { display:block; font-size:16px; color:#ffb488 }
+.indexTotal { display:block; font-size:16px; color:var(--accent) }
 .indexFilters { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:7px }
 .indexFilters input { grid-column:1/-1 }
 .indexFilters :is(input,select), .assetList input { width:100%; min-width:0; margin:0; font-size:13px; line-height:1.4; padding:9px }
 .indexSummary { display:block; margin:14px 0 7px; font-variant-numeric:tabular-nums }
 #panel .indexGroup { margin:0; border-top:1px solid var(--line) }
-#panel .indexGroup summary { color:#f3e7df; padding:13px 0; font-size:13px; font-weight:500; cursor:pointer }
+#panel .indexGroup summary { color:var(--paper); padding:13px 0; font-size:13px; font-weight:500; cursor:pointer }
 .indexGroup summary small { float:right; font-variant-numeric:tabular-nums }
-#panel button.indexItem { display:block; width:100%; text-align:left; color:inherit; background:none; border:0; padding:10px 8px; line-height:1.4; border-top:1px solid #252122; border-radius:0; overflow-wrap:anywhere }
-#panel .indexItem:hover,#panel .indexItem:focus-visible { background:#251914; color:#ffbe99 }
+#panel button.indexItem { display:block; width:100%; text-align:left; color:inherit; background:none; border:0; padding:10px 8px; line-height:1.4; border-top:1px solid var(--line); border-radius:0; overflow-wrap:anywhere }
+#panel .indexItem:hover,#panel .indexItem:focus-visible { background:var(--hover); color:var(--bright) }
 .indexItem small { display:block; font-size:11px; margin-top:4px }
-#panel .pill.passed { color:#9fdfc1 }
-#panel .pill.failed { color:#ff806c }
+#panel .pill.passed { color:var(--success) }
+#panel .pill.failed { color:var(--error) }
 .assetList { margin-top:14px }
 #assetRows { max-height:36vh; overflow:auto; padding:12px 0 }
 .assetItem { padding:6px 0; font-size:12px; overflow-wrap:anywhere }
-.mapLayer .constellation[aria-pressed='true'] { color:#180c06; background:#ffdcad; opacity:1 }
-.mapLayer .constellation[aria-pressed='true'] span { color:#472212 }
+.mapLayer .constellation[aria-pressed='true'] { opacity:1 }
 .mapLayer .selectedName { z-index:3; pointer-events:none; font-size:11px; max-width:min(85%,300px);
-  border-left:2px solid #ffc37a; color:#efb48a; background:#150b09f7 }
+  border-left:2px solid var(--accent); color:var(--text); background:var(--overlay) }
 .mapLayer .selectedName::first-line { font-size:13px }
 
 /* A single layout switch stays available even when the rail collapses. */
@@ -1539,23 +1510,23 @@ dialog.brainWelcome {
   align-items: center;
   gap: 10px;
   margin-left: 18px;
-  color: #adb4bf;
+  color: var(--secondary);
   font-size: 12px;
 }
 .mapMode select {
   appearance: none;
   cursor: pointer;
   padding: 8px 32px 8px 12px;
-  width: 120px;
+  width: 165px;
   min-height: 35px;
   font-size: 13px;
   font-weight: 550;
-  color: #f1f5fb;
-  background: #ffffff09;
-  border: 1px solid #ffffff36;
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--border);
   border-radius: 5px;
 }
-.mapMode select:is(:hover,:focus-visible) { border-color: #a9b3c3 }
+.mapMode select:is(:hover,:focus-visible) { border-color: var(--bright) }
 .mapMode svg { position: absolute; right: 9px; pointer-events: none }
 @media (max-width:900px) {
   header { gap: 4px }
@@ -1577,44 +1548,26 @@ dialog.brainWelcome {
   header button { padding-inline: 4px }
 }
 
-/* Source colors are scoped to Network. Health indicators stay independent. */
-.mapMode select { width: 165px }
-#network[data-view="brain"] {
-  background:var(--map-bg);
+/* Source markers are separate from live health indicators. */
+#network .mapLayer :is(.constellation,.botPin,.memberPin):is(:hover,:focus-visible,[aria-pressed=true],[data-active=true]) {
+  color: var(--highlight);
+  background: var(--hover);
+  border-color: var(--bright);
+  box-shadow: inset 0 0 0 1px var(--bright);
 }
-#network[data-view="brain"] .constellation {
-  color:var(--source-title);
-  background:var(--map-panel);
-  box-shadow:0 2px 15px #0005;
-}
-#network[data-view="brain"] .constellation span { color:var(--source-count) }
-#network[data-view="brain"] .botPin {
-  color:var(--label);
-  background:#050708ed;
-}
-#network[data-view="brain"] .botPin::before {
-  background: var(--hue);
-  box-shadow: 0 0 7px var(--hue);
-}
-#network[data-view="brain"] .mapLayer :is(.constellation,.botPin):is(:hover,:focus-visible,[aria-pressed=true],[data-active=true]) {
-  color:var(--map-highlight);
-  background:var(--map-hover);
-  border-color:var(--atlas-active);
-  box-shadow:inset 0 0 0 1px var(--atlas-active);
-}
-#network[data-view="brain"] .botPin:is(:hover,:focus-visible,[aria-pressed=true],[data-active=true])::before {
-  background:var(--atlas-active);
-  box-shadow:0 0 7px var(--atlas-active);
+#network .botPin:is(:hover,:focus-visible,[aria-pressed=true],[data-active=true])::before {
+  background: var(--bright);
+  box-shadow: 0 0 7px var(--bright);
 }
 @container (min-width:601px) {
-  #network[data-view="brain"] ~ .rail button::before {
+  #network ~ .rail button::before {
     content: "";
     margin-right: 8px;
     width: 6px; height: 6px;
     border-radius: 50%;
     background: var(--source);
   }
-  #network[data-view="brain"] ~ .rail button :is(i,small) { margin-left: auto }
+  #network ~ .rail button :is(i,small) { margin-left: auto }
   #network[data-view="edge-labels"] { left: 0 }
   #network[data-view="edge-labels"] ~ .rail { display:none }
 }
@@ -1629,11 +1582,11 @@ dialog.brainWelcome {
   overflow:auto;
   padding:12px 18px;
   border:1px solid #ffffff29;
-  background:#101013;
+  background:var(--panel);
   border-radius:7px;
   box-shadow:0 6px 32px #000a;
   font-size:13px;
-  color:#f6f4f2;
+  color:var(--text);
 }
 #keyPanel div { display:flex; align-items:center; gap:10px; padding:5px 0 }
 #keyPanel div::before {
@@ -1642,78 +1595,7 @@ dialog.brainWelcome {
   background:var(--source);
 }
 
-/* Network and Edge labels share the atlas shell but keep their own layouts. */
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) {
-  --muted:#b3b3b3;
-  --bright:#c6eeff;
-  --line:#303030;
-  --atlas-active:#85cebd;
-  background:#000;
-  color:#ededed;
-}
-body:has(#network[data-view=brain]) { --atlas-active:#c6eeff }
-body:has(#network[data-view=brain]) .brainWelcome { background:#000 }
-body:has(#network[data-view=brain]) .brainWelcome .burst {
-  background:radial-gradient(circle,#f2fbff 0%,#69b8e3 2%,#112e44 8%,transparent 40%);
-}
-body:has(#network[data-view=brain]) .brainWelcome i {
-  border-color:#bde7ff; box-shadow:inset 0 0 46px #75c5ff55,0 0 16px #75c5ff55;
-}
-body:has(#network[data-view=brain]) .brainWelcome .greeting { color:#fff; text-shadow:0 2px 22px #000 }
-body:has(#network[data-view=brain]) .brainWelcome :is(small,.greeting span) { color:var(--bright) }
-body:has(#network[data-view=brain]) .brainWelcome .voiceControls button {
-  color:#ededed; background:#080b0df7; border-color:#475860;
-}
-body:has(#network[data-view=brain]) .brainWelcome .voiceControls button:is(:hover,:focus-visible) {
-  border-color:var(--bright);
-}
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) :is(header,.bottom,.rail) {
-  background:#000;
-  border-color:#2d2d2d;
-}
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) :is(.mark,header button,.rail button) { color:#ededed }
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) :is(.mapMode,h1 span,.bottom button) { color:#c4c4c4 }
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) #officeHome:hover { color:var(--atlas-active) }
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .mapMode select {
-  background:#000; color:#ededed; border-color:#444;
-}
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .mapMode select:is(:hover,:focus-visible) { border-color:#ccc }
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .rail button:hover { background:#181818 }
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .unlock {
-  background:#080b0df7; border-color:#475860; box-shadow:0 10px 36px #000b;
-}
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .unlock::after {
-  background:linear-gradient(108deg,transparent 34%,#c6eeff25 48%,transparent 62%);
-}
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .unlock :is(button,span span) { color:#ededed }
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .inspectUnlock :is(strong,svg) {
-  color:var(--atlas-active); stroke:currentColor; filter:none;
-}
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .inspectUnlock svg g { fill:#fff }
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) .inspectUnlock small { color:var(--muted) }
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) #panel :is(.trace,.indexTotal,.indexGroup summary) {
-  color:var(--bright); border-color:var(--line);
-}
-body:has(#network:is([data-view=brain],[data-view=edge-labels])) #panel :is(.trace,.indexItem):is(:hover,:focus-visible) {
-  color:#fff; background:#142b2b;
-}
-
-#network:is([data-view=brain],[data-view=edge-labels]) {
-  --map-bg:#000;
-  --label:#d1d1d1;
-  --source-title:#f1f1f1;
-  --source-count:#a4b6c0;
-  --map-panel:#080808f7;
-  --map-border:#303030;
-  --map-hover:#142b2b;
-  --map-highlight:#e3fff9;
-}
-#network[data-view=brain] {
-  --map-hover:#152a37;
-  --map-highlight:#f0faff;
-}
 #network:is([data-view=edge-labels],[data-view=organic-network]) {
-  background:var(--map-bg,#050506);
   font-family:Manrope,system-ui,sans-serif;
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .memoryCore {
@@ -1726,16 +1608,14 @@ body:has(#network:is([data-view=brain],[data-view=edge-labels])) #panel :is(.tra
   display:flex; align-items:center;
   width:max-content;
   font:750 14px/18px Manrope,system-ui,sans-serif;
-  color:var(--source-title,#ffe1cb); background:var(--map-panel,#151011f7);
-  padding:5px 8px; border:1px solid var(--map-border,#492d23);
+  padding:5px 8px; border:1px solid var(--line);
   border-radius:5px;
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .constellation span {
-  color:var(--source-count,#f29b6f);
+  color:var(--source-count);
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .botPins:not(.strip) .botPin {
   font:600 13px/18px Manrope,system-ui,sans-serif;
-  color:#efba9c; background:#080709ee;
   border-radius:4px; padding:3px 7px;
   max-width: min(240px,68vw); box-shadow:0 0 10px #000a;
 }
@@ -1759,30 +1639,10 @@ body:has(#network:is([data-view=brain],[data-view=edge-labels])) #panel :is(.tra
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .mapLayer
   :is(.botPins .botPin,.constellation):is(:hover,:focus-visible,[aria-pressed=true],[data-active=true]) {
-  color:var(--map-highlight,#fff8e9);
-  background:var(--map-hover,#45190b);
-  box-shadow:0 0 0 2px var(--map-hover,#45190b);
+  color:var(--highlight);
+  background:var(--hover);
+  box-shadow:0 0 0 2px var(--hover);
 }
-#network:is([data-view=brain],[data-view=edge-labels]) .memoryCore span {
-  background:var(--map-panel); border-color:#475860; color:#f1f1f1;
-}
-#network:is([data-view=brain],[data-view=edge-labels]) .memoryCore:is(:hover,:focus-visible) span {
-  border-color:var(--atlas-active); box-shadow:0 0 18px #67c6ce42;
-}
-#network:is([data-view=brain],[data-view=edge-labels]) :is(.pointTip,.memberPin,.strip .botPin) {
-  color:var(--label); background:var(--map-panel); border-color:var(--source-count);
-}
-#network:is([data-view=brain],[data-view=edge-labels]) .strip .botPin::before {
-  background:var(--hue); box-shadow:0 0 6px var(--hue);
-}
-#network:is([data-view=brain],[data-view=edge-labels]) .memberPin:is(:hover,:focus-visible,[aria-pressed=true],[data-active=true]) {
-  color:var(--map-highlight); background:var(--map-hover); border-color:var(--atlas-active);
-  box-shadow:0 0 12px #67c6ce30;
-}
-#network:is([data-view=brain],[data-view=edge-labels]) .historyBar { color:#c4c4c4 }
-#network:is([data-view=brain],[data-view=edge-labels]) .historyBar input { accent-color:#a4b6c0 }
-#network:is([data-view=brain],[data-view=edge-labels]) .historyBar button { color:#ededed; border-color:#444 }
-#network:is([data-view=brain],[data-view=edge-labels]) .historyBar button:disabled { color:#b3b3b3; border-color:transparent }
 #network .mapLayer:not(:has(.strip:not([hidden]))) .memberPins { bottom:4px }
 #network[data-view=edge-labels] .mapLayer:has(.strip:not([hidden])) .memberPins { bottom:42px }
 @container (max-width:880px) {

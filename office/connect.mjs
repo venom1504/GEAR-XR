@@ -153,19 +153,29 @@ function consentPage(
   // client comes only from the local callback allowlist, never from client_name.
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
 <title>Connect ${client} · GEAR-XR</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#070e19;color:#ebf3ff;font:16px/1.5 system-ui,sans-serif}
+/* Authorization is self-contained so its restrictive policy needs no external styles. */
+:root{color-scheme:dark;--background:#000;--panel:#080b0d;--text:#ededed;--muted:#bccbd3;--border:#475860;
+--accent:#a2e0ff;--bright:#c6eeff;--primary:#e6f5ff;--ink:#04090c;--hover:#152a37;--error:#ff9292}
+*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--text);font:16px/1.5 system-ui,sans-serif}
 main{max-width:30rem;margin:8vh auto;padding:1.5rem}h1{font-size:1.7rem;line-height:1.2}
-p,small{color:#b6c4d9}small{display:block}b{color:#8ce7ff;font-size:.85rem}
-input:is([type=password],[type=text]),button{padding:.8rem 1rem;border-radius:.45rem;border:1px solid #41516b;font:inherit;background:#111d30;color:inherit}
-input:is([type=password],[type=text]){width:100%;margin:.3rem 0 1rem}
-button{cursor:pointer;margin:.9rem .5rem 0 0}button[value=allow]{background:#96e5fc;color:#050e1e;font-weight:650}
-label{display:block;margin:.65rem 0}fieldset{min-width:0;margin:1rem 0;border:1px solid #41516b;border-radius:.55rem;padding:0 1rem}legend{color:#96e5fc;font-weight:650}fieldset p{font-size:.91rem}
-input[type=checkbox]{accent-color:#96e5fc;width:1em;height:1em}
+p,small{color:var(--muted)}small{display:block}b{color:var(--accent);font-size:.85rem}
+input:is([type=password],[type=text]),button{padding:.8rem 1rem;border-radius:.45rem;border:1px solid #617781;font:inherit;background:var(--panel);color:inherit}
+input:is([type=password],[type=text]){width:100%;margin:.3rem 0 1rem;caret-color:var(--accent)}
+input::placeholder{color:#a4b6c0;opacity:1}
+button{cursor:pointer;margin:.9rem .5rem 0 0}button:hover{border-color:var(--bright);background:var(--hover)}
+button[value=allow]{background:var(--primary);border-color:transparent;color:var(--ink);font-weight:650}
+button[value=allow]:hover{background:var(--accent)}
+label{display:block;margin:.65rem 0}fieldset{min-width:0;margin:1rem 0;border:1px solid var(--border);border-radius:.55rem;padding:0 1rem;background:var(--panel)}
+legend{color:var(--bright);font-weight:650}fieldset p{font-size:.91rem}
+input[type=checkbox]{accent-color:var(--accent);width:1em;height:1em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[role=alert]{margin-top:1rem;padding:1rem;border-left:3px solid var(--error);background:var(--panel);color:var(--text)}
 </style>
 <main><b>GEAR-XR / SECOND BRAIN</b>
- ${message ? '<div role="alert" style="padding:1rem;border-left:3px solid #ffc48a;background:#2b2021;color:#ffe2c2">' + message + '</div>' : ''}
+ ${message ? '<div role="alert">' + message + '</div>' : ''}
 ${
   !ticket
     ? '</main></html>'

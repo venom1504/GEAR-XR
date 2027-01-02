@@ -113,9 +113,14 @@ test('The intro uses the GEAR-XR human atlas surface, selection and light colors
 
 test('The welcome, burst and attachment highlights use the cool Network palette', () => {
   const css = readFileSync(new URL('public/entrance.css', import.meta.url), 'utf8');
-  const network = mapLighting(3);
-  assert.ok(css.includes('--accent: ' + network.pulse));
-  assert.ok(css.includes('--bright: ' + atlas.sky));
+  const theme = readFileSync(new URL('public/style.css', import.meta.url), 'utf8');
+  const network = mapLighting();
+  assert.ok(theme.includes('--accent: ' + network.pulse));
+  assert.ok(theme.includes('--bright: ' + atlas.sky));
+  for (const name of ['accent', 'bright', 'primary', 'muted']) {
+    assert.ok(css.includes('var(--' + name + ')'));
+    assert.ok(!css.includes('--' + name + ':'));
+  }
   const colors = new Set();
   const gradient = () => ({ addColorStop(_, color) { colors.add(color); } });
   const ctx = {

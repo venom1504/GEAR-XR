@@ -6,13 +6,8 @@
   font-display: swap;
 }
 
-/* The home screen keeps the Network colors when reopened from any map. */
 #entrance,
 #officeGuide {
-  --accent: #a2e0ff;
-  --bright: #c6eeff;
-  --muted: #bccbd3;
-  --paper: #f5f9fc;
   color: var(--paper);
 }
 
@@ -44,7 +39,7 @@
   overflow: hidden;
   border: none;
   border-radius: 0;
-  background: #000;
+  background: var(--background);
   outline: none;
   isolation: isolate;
 }
@@ -122,7 +117,7 @@
   background: none;
   font-size: 14px;
   font-weight: 550;
-  color: #e2e7ed;
+  color: var(--text);
   transition:
     background 0.18s,
     color 0.18s;
@@ -139,8 +134,8 @@
   gap: 24px;
   height: clamp(46px, 6vh, 60px);
   border-radius: 5px;
-  background: #e6f5ff;
-  color: #04090c;
+  background: var(--primary);
+  color: var(--ink);
   font:
     680 clamp(15px, 1.15vw, 19px) / 1 Manrope,
     system-ui,
@@ -229,7 +224,7 @@
 
 #officeGuide {
   --gutter: clamp(19px, 5vw, 34px);
-  background: #080b0d;
+  background: var(--panel);
   font-family: Manrope, sans-serif;
   width: min(584px, 94vw);
   max-height: min(93dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -264,7 +259,7 @@
   border-radius: 50%;
 }
 #closeGuide:hover {
-  background: #1c2a32;
+  background: var(--hover);
 }
 #officeGuide :focus-visible {
   outline: 2px solid var(--accent);
@@ -296,7 +291,7 @@
 }
 #officeGuide #guidePurpose {
   font-size: 15px;
-  color: #dce6eb;
+  color: var(--copy);
 }
 #officeGuide [role='tablist'] {
   display: flex;
@@ -314,7 +309,7 @@
   background: none;
   font-size: 14px;
   font-weight: 620;
-  color: #a4b6c0;
+  color: var(--source-count);
 }
 #officeGuide [role='tab']:hover {
   color: #fff;

@@ -1,4 +1,4 @@
-import { groups } from './network.js';
+import { contributionColors, groups } from './network.js';
 import { networkCurve, recordPositions } from './network-geometry.js';
 import { atlas } from './cortical-surface.js';
 
@@ -11,30 +11,18 @@ export const layouts = [
   'organic-network',
 ];
 
-// The key and the original Network use the same palette.
-const atlasNodes = {
-  checks: atlas.sky,
-  tests: '#c4d3da',
-  release: '#96aebc',
-  files: atlas.cortex,
-  ids: '#bbd7de',
-  ml: '#a2c5d4',
-  people: atlas.sky,
-};
+// The key, rail and map read the same source colors in every layout.
 const palette = [
-  ['GitHub', atlasNodes.release, 'release'],
-  ['Project files', atlasNodes.files, 'files'],
-  ['Automated tests', atlasNodes.tests, 'tests'],
-  ['Research viewer checks', atlasNodes.checks, 'checks'],
-  ['ML validation', atlasNodes.ml, 'ml'],
-  ['Cell ID checks', atlasNodes.ids, 'ids'],
-  ['Discord bots', '#97b7c7', 'journalBot', 'statusBot', 'updatesBot'],
-  ['Team and AI', '#e6f5ff', 'people', 'team', 'codex'],
+  ['GitHub', groups.release[3]],
+  ['Project files', groups.files[3]],
+  ['Automated tests', groups.tests[3]],
+  ['Research viewer checks', groups.checks[3]],
+  ['ML validation', groups.ml[3]],
+  ['Cell ID checks', groups.ids[3]],
+  ['Discord bots', groups.journalBot[3]],
+  ['Team and AI', groups.team[3]],
   ['Failed check', '#ff1948'],
 ];
-const sourceColors = new Map(
-  palette.flatMap(([, color, ...keys]) => keys.map((key) => [key, color])),
-);
 export function colorKey(panel) {
   for (const [title, color] of palette) {
     const row = document.createElement('div');
@@ -43,45 +31,21 @@ export function colorKey(panel) {
     panel.append(row);
   }
   for (const el of document.querySelectorAll('.rail button[data-do]'))
-    el.style.setProperty('--source', sourceColors.get(el.dataset.do));
+    el.style.setProperty('--source', groups[el.dataset.do]?.[3] ?? atlas.cortex);
 }
 
-const amber = {
-  tests: '#ffbc75',
-  checks: '#ff9e76',
-  files: '#ff8557',
-  ml: '#ff8052',
-  ids: '#ffbc74',
-};
-
-const warmLight = {
-  center: '#ff2a09', anchor: '#fff1cd', fork: '#ffca78',
-  focus: '#ffcf8e', ring: '#ffe29c', pulse: '#ffbe61',
-  trace: '#ffae56', spark: '#ff6033', tip: '#ffffdd',
-  outer: '#ff360b', inner: '#ff7624', halo: ['#ffbb5500', '#ffad56', '#ff680000'],
-};
-const atlasLight = {
-  center: '#365469', anchor: '#f2fbff', fork: atlas.sky,
-  focus: atlas.selected, ring: atlas.sky, pulse: atlas.rim,
-  trace: atlas.selected, spark: atlas.rim, tip: '#ffffff',
-  outer: '#316483', inner: atlas.rim, halo: ['#c6eeff00', atlas.selected, '#67c6ce00'],
-  contributions: { commit: atlas.sky, push: atlas.selected },
-};
 const networkLight = {
-  ...atlasLight, focus: atlas.sky, trace: '#e4f7ff', spark: '#98dcff',
-  pulse: '#a2e0ff', halo: ['#c6eeff00', atlas.sky, '#7fceff00'],
-  contributions: { commit: atlas.sky, push: '#8fb9d9' },
+  center: '#365469', anchor: '#f2fbff', fork: atlas.sky,
+  focus: atlas.sky, ring: atlas.sky, pulse: '#a2e0ff',
+  trace: '#e4f7ff', spark: '#98dcff', tip: '#ffffff',
+  outer: '#316483', inner: atlas.rim, halo: ['#c6eeff00', atlas.sky, '#7fceff00'],
+  contributions: contributionColors,
 };
-export function mapLighting(form) {
-  if (form === 3) return networkLight;
-  return form === 4 ? atlasLight : warmLight;
+export function mapLighting() {
+  return networkLight;
 }
-export function viewColor(form, node) {
-  const topic = node.topic || node.id;
-  if (form === 3) return sourceColors.get(topic);
-  if (form === 4) return atlasNodes[topic] ?? atlas.cortex;
-  if (form === 5 && amber[topic]) return amber[topic];
-  return groups[topic][3];
+export function viewColor(_form, node) {
+  return groups[node.topic || node.id]?.[3] ?? atlas.cortex;
 }
 
 // Order is a placement preference only. Unlisted checks, workers, sources and
@@ -362,7 +326,7 @@ export function networkView(layer, directory, names) {
     for (const { n, x, y, east } of leaders) {
       const lit = n.id === focus || firing(n.id);
       const mid = (x + n.xp) / 2;
-      ctx.strokeStyle = lit ? atlasLight.focus : viewColor(4, n);
+      ctx.strokeStyle = lit ? networkLight.focus : viewColor(4, n);
       ctx.globalAlpha = lit ? 1 : n.hub ? 0.79 : 0.49;
       ctx.lineWidth = lit ? 1.65 : n.hub ? 1.1 : 0.8;
       ctx.beginPath();

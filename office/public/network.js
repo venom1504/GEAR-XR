@@ -1,17 +1,22 @@
+import { atlas } from './cortical-surface.js';
+
+const discord = '#97b7c7', team = '#e6f5ff';
+export const contributionColors = { commit: atlas.sky, push: '#8fb9d9' };
+
 // Coordinates are layout choices. Every vertex and edge must be backed by a record.
 export const groups = {
-  release: ['GitHub', -0.62, -0.67, '#ff6748'],
-  checks: ['Research viewer checks', 0.6, 0.67, '#fd965c'],
-  tests: ['Automated tests', 0.74, -0.36, '#ffac68'],
-  files: ['Project files', -0.75, -0.36, '#ff7654'],
-  ml: ['Benchmark reports', 0.62, -0.67, '#ff4337'],
-  ids: ['Viewer test logs', -0.6, 0.67, '#ffb36b'],
-  journalBot: ['Discord Journal', -0.36, 0.84, '#ff7358'],
-  statusBot: ['Site status', -0.75, 0, '#ff8042'],
-  updatesBot: ['Code updates', 0.75, 0, '#ff5232'],
-  codex: ['Codex', -0.32, 0.52, '#ff975b'],
-  team: ['Office', 0, -0.88, '#ffad77'],
-  people: ['People', 0, 0.88, '#ffcf87'],
+  release: ['GitHub', -0.62, -0.67, '#96aebc'],
+  checks: ['Research viewer checks', 0.6, 0.67, atlas.sky],
+  tests: ['Automated tests', 0.74, -0.36, '#c4d3da'],
+  files: ['Project files', -0.75, -0.36, atlas.cortex],
+  ml: ['Benchmark reports', 0.62, -0.67, '#a2c5d4'],
+  ids: ['Viewer test logs', -0.6, 0.67, '#bbd7de'],
+  journalBot: ['Discord Journal', -0.36, 0.84, discord],
+  statusBot: ['Site status', -0.75, 0, discord],
+  updatesBot: ['Code updates', 0.75, 0, discord],
+  codex: ['Codex', -0.32, 0.52, team],
+  team: ['Office', 0, -0.88, team],
+  people: ['People', 0, 0.88, team],
 };
 export function projectGraph(rows) {
   const nodes = new Map(),
@@ -204,7 +209,10 @@ export function projectGraph(rows) {
   return { nodes, topics, links, core, people, routes };
 }
 // Keep the original contribution edges. Hover only changes their emphasis.
-export function contributionLines(person, { commit = '#ffcf8e', push = '#ff6851' } = {}) {
+export function contributionLines(
+  person,
+  { commit = contributionColors.commit, push = contributionColors.push } = {},
+) {
   const lines = new Map();
   if (!person?.person) return lines;
   for (const item of person.items) {

@@ -2,7 +2,7 @@ import { ease } from './radiance.js';
 import { light } from './cortex.js';
 import { mapLighting } from './network-views.js';
 
-const highlights = mapLighting(3);
+const highlights = mapLighting();
 
 // Three isolated pulls, then compress the gaps between successive launches.
 // Use elapsed time rather than frame count so a busy frame loses no records.
