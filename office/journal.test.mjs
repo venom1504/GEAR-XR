@@ -204,3 +204,77 @@ test('original message pages preserve order, whitespace, Unicode and history gra
     assert.equal(output === text + '  verbatim\n', true);
   }
 });
+test('one damaged or oversized stored file costs its own rows and never the whole journal', async () => {
+  const blocks = [],
+    backend = { load: async () => blocks, save: async (buf) => blocks.push(buf) };
+  const key = random();
+  const store = () => encryptedStore(backend, key, { tolerant: true });
+  await store().save([{ id: 'a', body: 'first' }]);
+  await store().save([{ id: 'b', body: 'second' }]);
+  await store().save([{ id: 'c', body: 'third' }]);
+  blocks[1][30] ^= 1;
+  blocks.push(Buffer.from('not a sealed journal file'));
+  const reopened = store();
+  const errors = console.error;
+  const logged = [];
+  console.error = (line) => logged.push(line);
+  try {
+    assert.deepEqual(
+      (await reopened.load()).map((row) => row.id),
+      ['a', 'c'],
+    );
+  } finally {
+    console.error = errors;
+  }
+  assert.equal(reopened.skipped, 2);
+  assert.equal(logged.length, 1);
+  assert(!logged[0].includes('second'));
+  // A real journal still opens, keeps its other notes and accepts new writes around the damage.
+  const files = [],
+    disk = { load: async () => files, save: async (buf) => files.push(buf) };
+  const open = () => createJournal(encryptedStore(disk, key, { tolerant: true }));
+  const first = open();
+  for (const body of ['Kept alpha', 'Lost beta', 'Kept gamma'])
+    await first.add({ title: 'Note', body }, 'Member', 'Team note', true);
+  assert.equal(files.length, 3);
+  files[1][30] ^= 1;
+  const j = open();
+  console.error = () => {};
+  try {
+    assert.equal((await j.read({ query: 'Kept' })).total, 2);
+    assert.equal((await j.read({ query: 'beta' })).total, 0);
+    await j.add({ title: 'After damage', body: 'Still writable' }, 'Member', 'Team note', true);
+    assert.equal((await j.read({ query: 'writable' })).total, 1);
+  } finally {
+    console.error = errors;
+  }
+  // A wrong key or a wrong repository must fail loudly, never look like an empty journal.
+  await assert.rejects(() => encryptedStore(backend, random(), { tolerant: true }).load());
+  // The strict mode used for access snapshots still fails closed on any damage.
+  await assert.rejects(() => encryptedStore(backend, key).load());
+});
+test('large batches are split into files that can always be read back', async () => {
+  const blocks = [],
+    backend = { load: async () => blocks, save: async (buf) => blocks.push(buf) };
+  const key = random();
+  // About 9 MB of incompressible text: one file of this size could be saved but never loaded.
+  const rows = Array.from({ length: 18 }, (_, i) => ({
+    id: 'row' + i,
+    body: randomBytes(250000).toString('hex'),
+  }));
+  await encryptedStore(backend, key, { tolerant: true }).save(rows);
+  assert(blocks.length >= 5);
+  const reopened = encryptedStore(backend, key, { tolerant: true });
+  assert.deepEqual(await reopened.load(), rows);
+  assert.equal(reopened.skipped, 0);
+  assert.deepEqual(await encryptedStore(backend, key).load(), rows);
+  // A single record too large to read back is refused instead of poisoning the store.
+  const before = blocks.length;
+  await assert.rejects(() =>
+    encryptedStore(backend, key).save([{ id: 'huge', body: 'x'.repeat(9 * 1024 * 1024) }]),
+  );
+  assert.equal(blocks.length, before);
+  // Small writes still produce exactly one file, as the access snapshot relies on.
+  await encryptedStore(backend, key).save([{ id: 'small' }]);
+  assert.equal(blocks.length, before + 1);
+});
