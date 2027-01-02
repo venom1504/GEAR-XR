@@ -7,6 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError, URLError
 
 import worker
 
@@ -81,6 +82,115 @@ class WorkerTests(unittest.TestCase):
             status, summary = worker.perform(task, device, lambda *_: {'cancel': True})
             self.assertEqual(status, 'cancelled')
             terminate.assert_called_once_with(fake.pid, worker.signal.SIGTERM)
+
+    def run_job(self, answers, waits, polls, **constants):
+        """Run one fake job whose check-ins return or raise the given answers in order."""
+        device = {'allowed': ['ml-smoke']}
+        task = {'id': 'abc', 'preset': 'ml-smoke'}
+        fake = Mock()
+        fake.returncode = 0
+        fake.poll.side_effect = polls
+        fake.wait.side_effect = waits
+        replies = iter(answers)
+
+        def post(route, body):
+            reply = next(replies)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+
+        with TemporaryDirectory() as tmp, patch.object(worker, 'OUT', Path(tmp)), \
+                patch.multiple(worker, INTERVAL=worker.INTERVAL, **constants), \
+                patch.object(worker.subprocess, 'Popen', return_value=fake), \
+                patch.object(worker.os, 'killpg') as terminate, \
+                contextlib.redirect_stdout(io.StringIO()):
+            outcome = worker.perform(task, device, post)
+            saved = list(Path(tmp).glob('office-runs/*/result.json'))
+            record = worker.json.loads(saved[0].read_text()) if saved else None
+        return outcome, terminate, record
+
+    def test_one_missed_check_in_does_not_end_the_run(self):
+        timeout = subprocess.TimeoutExpired('test', 10)
+        for failure in (URLError('timed out'), TimeoutError(),
+                        HTTPError('https://office', 502, 'Bad Gateway', None, None)):
+            with self.subTest(failure=type(failure).__name__):
+                (status, summary), terminate, record = self.run_job(
+                    [failure, {}], [timeout, timeout, 0], [None, None, None, 0, 0])
+                self.assertEqual(status, 'passed')
+                terminate.assert_not_called()
+                self.assertEqual(record['status'], 'passed')
+                self.assertEqual(record['jobId'], 'abc')
+
+    def test_long_silence_stops_the_run_and_says_why(self):
+        timeout = subprocess.TimeoutExpired('test', 10)
+        (status, summary), terminate, record = self.run_job(
+            [URLError('down')], [timeout, 0], [None, None, None], PATIENCE=-1)
+        self.assertEqual((status, summary), ('failed', 'Lost contact with Office. Run stopped.'))
+        terminate.assert_called_once()
+        self.assertEqual(record['status'], 'failed')
+
+    def test_refusal_is_never_retried(self):
+        timeout = subprocess.TimeoutExpired('test', 10)
+        with self.assertRaises(HTTPError):
+            self.run_job([HTTPError('https://office', 403, 'Forbidden', None, None)],
+                         [timeout, 0], [None, None, None])
+
+    def test_transient_errors_are_told_apart_from_refusals(self):
+        def http(code):
+            return HTTPError('https://office', code, 'x', None, None)
+        for error in (URLError('reset'), TimeoutError(), ConnectionResetError(), http(502),
+                      http(503), http(429), worker.json.JSONDecodeError('x', 'y', 0)):
+            self.assertTrue(worker.transient(error), error)
+        for error in (http(401), http(403), http(404), http(409), ValueError('Unexpected response.')):
+            self.assertFalse(worker.transient(error), error)
+
+    def test_result_delivery_retries_brief_outages_only(self):
+        calls = []
+
+        def flaky(route, body):
+            calls.append(route)
+            if len(calls) < 3:
+                raise URLError('down')
+            return {'ok': True}
+
+        pauses = []
+        self.assertEqual(worker.deliver(flaky, {'jobId': 'abc'}, pause=pauses.append), {'ok': True})
+        self.assertEqual(calls, ['result'] * 3)
+        self.assertEqual(pauses, [2, 4])
+
+        def refused(route, body):
+            calls.append('refused')
+            raise HTTPError('https://office', 409, 'Conflict', None, None)
+
+        with self.assertRaises(HTTPError):
+            worker.deliver(refused, {}, pause=pauses.append)
+        self.assertEqual(calls.count('refused'), 1)
+
+        def down(route, body):
+            raise URLError('down')
+
+        with self.assertRaises(URLError):
+            worker.deliver(down, {}, patience=5, pause=pauses.append)
+
+    def test_idle_worker_waits_for_office_but_stops_on_refusal(self):
+        replies = iter([{}, URLError('asleep'), HTTPError('https://office', 401, 'x', None, None)])
+        seen = []
+
+        def post(route, body):
+            seen.append(route)
+            reply = next(replies)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+
+        with patch.object(worker.time, 'sleep'), contextlib.redirect_stdout(io.StringIO()) as out:
+            with self.assertRaises(HTTPError):
+                worker.serve(post, 'Lab laptop', [], False)
+        self.assertEqual(seen, ['heartbeat'] * 3)
+        self.assertIn('Waiting for it to return', out.getvalue())
+        # Before the first successful check-in, a bad address or key still fails at once.
+        with self.assertRaises(URLError):
+            worker.serve(lambda *_: (_ for _ in ()).throw(URLError('no route')), 'Lab', [], False)
 
 
 if __name__ == '__main__':
