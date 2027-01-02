@@ -17,3 +17,6 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm test --prefix protooype
+      - run: npm test --prefix office
+      - run: node --test office/scheduler/*.test.mjs
+      - run: python3 -B -m unittest discover -s office
