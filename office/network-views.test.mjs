@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { edgeColumns, labelPlan, layouts, mapLighting, viewColor } from './public/network-views.js';
-import { contributionLines, groups, hitTest } from './public/network.js';
+import { contributionLines, groups, hitTest, projectGraph } from './public/network.js';
+import { formationGeometry } from './public/cortex.js';
 import { atlas } from './public/cortical-surface.js';
 
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url)));
@@ -38,7 +39,12 @@ test('Source colors cover the whole Network and preserve the other views', () =>
   assert.equal(viewColor(3, { topic: 'journalBot' }), viewColor(3, { topic: 'updatesBot' }));
 });
 
-test('Only Edge labels uses the atlas palette for records, hubs, signals and attribution', () => {
+test('Network and Edge labels share the cool atlas palette with distinct signal colors', () => {
+  const network = layouts.indexOf('brain');
+  const networkColors = mapLighting(network);
+  assert.equal(networkColors.focus, atlas.sky);
+  assert.equal(networkColors.trace, '#e4f7ff');
+  assert.equal(viewColor(network, { topic: 'files' }), atlas.cortex);
   const edge = layouts.indexOf('edge-labels');
   const colors = mapLighting(edge);
   assert.equal(colors.trace, atlas.selected);
@@ -50,11 +56,31 @@ test('Only Edge labels uses the atlas palette for records, hubs, signals and att
   }
   const person = { person: true, items: [{ id: 'commit:1' }, { id: 'push:2' }] };
   assert.deepEqual([...contributionLines(person, colors.contributions).values()], [atlas.sky, atlas.selected]);
+  assert.deepEqual([...contributionLines(person, networkColors.contributions).values()], [atlas.sky, '#8fb9d9']);
   for (const form of layouts.keys()) {
-    if (form === edge) continue;
+    if (form === edge || form === network) continue;
     assert.equal(mapLighting(form).trace, '#ffae56');
     assert.deepEqual([...contributionLines(person, mapLighting(form).contributions).values()], ['#ffcf8e', '#ff6851']);
   }
+});
+
+test('Network boosts isolated lines while keeping dense fans below active signals', () => {
+  const graph = projectGraph([
+    ...Array.from({ length: 100 }, (_, i) => ({
+      id: 'file:' + i, topic: 'files', title: 'File ' + i, source: 'Project files',
+    })),
+    { id: 'check:1', topic: 'tests', title: 'Check', fileId: 'file:0', source: 'Node.js test' },
+  ]);
+  for (const edge of graph.links) edge.points = new Float32Array(26);
+  const density = (form) => formationGeometry(graph, form).links.map(l => l.width * l.opacity);
+  const network = density(layouts.indexOf('brain'));
+  const other = density(layouts.indexOf('edge-labels'));
+  const dense = graph.links.findIndex(e => e.b.id === 'files');
+  const sparse = graph.links.findIndex(e => e.b.id === 'tests');
+  const cross = graph.links.findIndex(e => e.b.id === 'file:0');
+  assert.ok(network[sparse] > network[cross] && network[cross] > network[dense]);
+  assert.ok(network[dense] > other[dense] * 1.5);
+  assert.ok(network[sparse] < 0.4);
 });
 
 test('Edge labels uses exactly the visible sources, including new and partial history', () => {

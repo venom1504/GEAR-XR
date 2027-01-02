@@ -129,10 +129,21 @@ function lineOpacity(e, form) {
     if (form === 4) return e.b.hub ? 0.078 : 0.092;
     return (e.b.hub ? 0.085 : 0.115) * (e.a.topic === 'release' ? 0.72 : 1);
   }
-  if (form === 3 && !e.trunk && !e.b.person) return e.b.hub ? 0.073 : 0.105;
+  if (form === 3) {
+    if (e.trunk) return e.a.person ? 0.92 : e.a.hub ? 0.6 : 0.39;
+    if (e.b.person || e.relay) return 0.4;
+    // Keep isolated strands legible without flooding the dense fans of file and test links.
+    if (e.b.hub) return e.b.items.length < 30 ? 0.27 : 0.13;
+    return 0.16;
+  }
   if (e.trunk) return e.a.person ? 0.92 : e.a.hub ? 0.6 : 0.23;
   if (['tests', 'files'].includes(e.a.topic)) return e.b.hub ? 0.065 : 0.075;
   return e.b.hub ? 0.12 : e.b.person ? 0.28 : 0.31;
+}
+
+function lineWidth(e, form) {
+  if (e.trunk) return e.a.person ? 1.6 : 1;
+  return form === 3 ? 0.95 : 0.77;
 }
 
 // Only projected geometry goes to the intro. It can assemble the current view
@@ -155,7 +166,7 @@ export function formationGeometry(graph, form) {
     dots: [...nodes.values()],
     links: graph.links.map(e => ({
       from: nodes.get(e.a), to: nodes.get(e.b), points: e.points.slice(), trunk: !!e.trunk,
-      opacity: lineOpacity(e, form),
+      opacity: lineOpacity(e, form), width: lineWidth(e, form),
     })),
   };
 }
@@ -204,7 +215,7 @@ export function fillOrbTexture({ width, data: rgba }, form = 3) {
     const heat = 1 - d + (band(a, 9) * 0.18 + rays) * Math.min(1, d * 1.8)
       + flecks * 0.33 + grain * 0.14;
     // The palette changes, but the surface and its silhouette stay in place.
-    if (form === 4) {
+    if (form === 3 || form === 4) {
       rgba[p] = 53 + heat * 275;
       rgba[p + 1] = 133 + heat * 183;
       rgba[p + 2] = 174 + heat * 144;
@@ -733,6 +744,13 @@ export function cortex(root, select) {
       b.setAttribute('aria-pressed', String(routes.has(id)));
       b.dataset.active = String(firing(id));
     }
+    // Normal blending limits buildup where hundreds of silver paths cross.
+    // Draw traveling signals last so each one stays visible over busy areas.
+    if (form === 3) ctx.globalCompositeOperation = 'source-over';
+    // A large source can select hundreds of edges at once. Keep its main route
+    // bright, but taper the surrounding fan so individual paths remain distinct.
+    const fan = form === 3 && !edge && pointLabel?.hub ? pointLabel.items.length : 0;
+    const fanOpacity = fan > 30 ? Math.max(0.23, 4 / Math.sqrt(fan)) : 0.98;
     for (const e of graph.links) {
       const contribution = e.b.id === focus && contributions.get(e.a.id);
       const match = e.trunk
@@ -743,6 +761,7 @@ export function cortex(root, select) {
             ? e.id === edge
             : e.a.id === focus || e.b.id === focus || e.a.topic === focus;
       const color = viewColor(form, e.a);
+      const grouped = fan > 30 && !e.trunk;
       const alpha = lineOpacity(e, form) * (!e.trunk && !e.relay && (w < 680 || h < 360) ? 0.65 : 1);
       stroke(
         ctx,
@@ -751,36 +770,42 @@ export function cortex(root, select) {
         contribution
           ? Math.max(0.9, 2.3 - contributions.size / 100)
           : match
-            ? 1.9
-            : e.trunk && e.a.person
-              ? 1.6
-              : e.trunk
-                ? 1
-                : 0.77,
+            ? (grouped ? 1.1 : 1.9)
+            : lineWidth(e, form),
         contribution
           ? Math.max(0.28, Math.min(1, 22 / contributions.size))
           : match
-            ? 0.98
+            ? (grouped ? fanOpacity : 0.98)
             : focus
               ? alpha * 0.27
               : alpha,
       );
-      if (paused || cut || !(e.relay || e.trunk)) continue;
-      const source = e.relay ? e.b : e.a;
-      const running = active.has(source.id);
-      const end = pulses.get(source.id);
-      if (!running && (!end || now >= end + fadeMs)) continue;
-      const elapsed = running ? now - active.get(source.id) : now - end + burstMs;
-      const state = signalFrame(elapsed, source.id === 'codex' || !!source.owner, running);
-      const t = e.relay ? state.relay : state.incoming;
-      if (t !== null) {
-        stroke(ctx, e, colors.trace, 2.4, 0.92, t);
-        signal(ctx, e, t, colors);
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    if (!paused && !cut && (active.size || pulses.size)) {
+      for (const e of graph.links) {
+        if (!(e.relay || e.trunk)) continue;
+        const source = e.relay ? e.b : e.a;
+        const running = active.has(source.id);
+        const end = pulses.get(source.id);
+        if (!running && (!end || now >= end + fadeMs)) continue;
+        const elapsed = running ? now - active.get(source.id) : now - end + burstMs;
+        const state = signalFrame(elapsed, source.id === 'codex' || !!source.owner, running);
+        const t = e.relay ? state.relay : state.incoming;
+        if (t !== null) {
+          if (form === 3) {
+            ctx.globalCompositeOperation = 'source-over';
+            stroke(ctx, e, '#02080e', 5, 0.78, t);
+            ctx.globalCompositeOperation = 'lighter';
+          }
+          stroke(ctx, e, colors.trace, 2.4, 0.92, t);
+          signal(ctx, e, t, colors);
+        }
+        // Concurrent arrivals share one bounded flash. The person-to-AI
+        // handoff can never light the brain on its own.
+        if (e.trunk) glow = Math.max(glow, state.glow);
+        if (running || now < end || state.glow) moving = true;
       }
-      // Concurrent arrivals share one bounded flash. The person-to-AI
-      // handoff can never light the brain on its own.
-      if (e.trunk) glow = Math.max(glow, state.glow);
-      if (running || now < end || state.glow) moving = true;
     }
     const size = form >= 4 ? Math.min(1, Math.max(0.58, Math.sqrt(w * h / 890000))) : 1;
     for (const n of graph.nodes.values()) {
@@ -1083,6 +1108,7 @@ export function cortex(root, select) {
         start = performance.now();
       c.scale(target.width / w, target.height / h);
       c.globalCompositeOperation = 'lighter';
+      const colors = mapLighting(form);
       const paths = graph.links.filter(
         (_, i) => i % Math.max(1, Math.ceil(graph.links.length / 150)) === 0,
       );
@@ -1092,10 +1118,10 @@ export function cortex(root, select) {
         const t = (now - start) / 2400;
         for (const e of paths) {
           const phase = (t + fraction(e.id) * 0.65) % 1;
-          stroke(c, e, '#ff642a', 1.4, 0.65 * (1-phase), phase);
-          signal(c, e, phase);
+          stroke(c, e, colors.trace, 1.4, 0.65 * (1-phase), phase);
+          signal(c, e, phase, colors);
         }
-        light(c, w/2, h/2, 65 + 24 * Math.sin(t * Math.PI * 4), '#ff7a32', 0.85);
+        light(c, w/2, h/2, 65 + 24 * Math.sin(t * Math.PI * 4), colors.inner, 0.85);
         if (t < 3) requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);

@@ -205,8 +205,7 @@ function weave(c, scene, t, scale, alpha) {
     const heat = (1 - ease(t, edge.at, edge.at + 0.33)) * (0.19 + 0.81 * sparse);
     trace(c, edge, u, tip);
     c.strokeStyle = edge.from.color;
-    const width = edge.trunk ? (edge.from.person ? 1.6 : 1) : 0.77;
-    c.lineWidth = (width + 0.65 * heat) / scale;
+    c.lineWidth = ((edge.width ?? 1) + 0.65 * heat) / scale;
     c.globalAlpha = alpha * Math.min(1, edge.opacity + 0.34 * sparse + heat * 0.39);
     c.stroke();
     if (u < 1) light(c, tip.x, tip.y, (5 + 6 * sparse) / scale, '#ffb36d', alpha * heat);

@@ -12,15 +12,24 @@ export const layouts = [
 ];
 
 // The key and the original Network use the same palette.
+const atlasNodes = {
+  checks: atlas.sky,
+  tests: '#c4d3da',
+  release: '#96aebc',
+  files: atlas.cortex,
+  ids: '#bbd7de',
+  ml: '#a2c5d4',
+  people: atlas.sky,
+};
 const palette = [
-  ['GitHub', '#ff805e', 'release'],
-  ['Project files', '#58d6ea', 'files'],
-  ['Automated tests', '#ae94ff', 'tests'],
-  ['Research viewer checks', '#649dff', 'checks'],
-  ['ML validation', '#ffbd5f', 'ml'],
-  ['Cell ID checks', '#5fe2ac', 'ids'],
-  ['Discord bots', '#f698cb', 'journalBot', 'statusBot', 'updatesBot'],
-  ['Team and AI', '#ffe7ba', 'people', 'team', 'codex'],
+  ['GitHub', atlasNodes.release, 'release'],
+  ['Project files', atlasNodes.files, 'files'],
+  ['Automated tests', atlasNodes.tests, 'tests'],
+  ['Research viewer checks', atlasNodes.checks, 'checks'],
+  ['ML validation', atlasNodes.ml, 'ml'],
+  ['Cell ID checks', atlasNodes.ids, 'ids'],
+  ['Discord bots', '#97b7c7', 'journalBot', 'statusBot', 'updatesBot'],
+  ['Team and AI', '#e6f5ff', 'people', 'team', 'codex'],
   ['Failed check', '#ff1948'],
 ];
 const sourceColors = new Map(
@@ -45,17 +54,6 @@ const amber = {
   ids: '#ffbc74',
 };
 
-// Edge labels borrows the human atlas material and lighting. Keep the mint
-// selection distinct from the resting, silver-blue connections.
-const atlasNodes = {
-  checks: atlas.sky,
-  tests: '#c4d3da',
-  release: '#96aebc',
-  files: atlas.cortex,
-  ids: '#bbd7de',
-  ml: '#a2c5d4',
-  people: atlas.sky,
-};
 const warmLight = {
   center: '#ff2a09', anchor: '#fff1cd', fork: '#ffca78',
   focus: '#ffcf8e', ring: '#ffe29c', pulse: '#ffbe61',
@@ -69,7 +67,13 @@ const atlasLight = {
   outer: '#316483', inner: atlas.rim, halo: ['#c6eeff00', atlas.selected, '#67c6ce00'],
   contributions: { commit: atlas.sky, push: atlas.selected },
 };
+const networkLight = {
+  ...atlasLight, focus: atlas.sky, trace: '#e4f7ff', spark: '#98dcff',
+  pulse: '#a2e0ff', halo: ['#c6eeff00', atlas.sky, '#7fceff00'],
+  contributions: { commit: atlas.sky, push: '#8fb9d9' },
+};
 export function mapLighting(form) {
+  if (form === 3) return networkLight;
   return form === 4 ? atlasLight : warmLight;
 }
 export function viewColor(form, node) {
