@@ -6,6 +6,16 @@
   font-display: swap;
 }
 
+/* The home screen keeps the Network colors when reopened from any map. */
+#entrance,
+#officeGuide {
+  --accent: #a2e0ff;
+  --bright: #c6eeff;
+  --muted: #bccbd3;
+  --paper: #f5f9fc;
+  color: var(--paper);
+}
+
 #officeHome {
   font: inherit;
   color: inherit;
@@ -14,7 +24,7 @@
   letter-spacing: inherit;
 }
 #officeHome:hover {
-  color: #ffb08e;
+  color: var(--bright);
   background: none;
 }
 
@@ -36,7 +46,6 @@
   border-radius: 0;
   background: #000;
   outline: none;
-  color: #f4f5f7;
   isolation: isolate;
 }
 #entrance::backdrop {
@@ -65,11 +74,11 @@
   padding-right: 0.022em;
   text-align: center;
   white-space: nowrap;
-  color: #f7f5f3;
+  color: var(--paper);
 }
 .introTitle span {
   font-weight: 560;
-  color: #ffb08e;
+  color: var(--accent);
 }
 .introTitle .homeWelcome {
   position: absolute;
@@ -79,7 +88,7 @@
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: 0.035em;
-  color: #d5cfcc;
+  color: var(--muted);
 }
 .introTitle small {
   position: absolute;
@@ -89,12 +98,12 @@
   font-size: 0.215em;
   text-transform: uppercase;
   font-weight: 660;
-  color: #ffdabc;
+  color: var(--bright);
   letter-spacing: 0.54em;
   padding-left: 0.54em;
   text-shadow:
     0 0 8px black,
-    0 0 18px #ff783f9c;
+    0 0 18px #69b8e39c;
   opacity: 0;
 }
 #entrance:not([data-playing]) :is(.introStage, small, #skipIntro, #introMotion, #introSound),
@@ -119,7 +128,7 @@
     color 0.18s;
 }
 #entrance :focus-visible {
-  outline: 2px solid #ffb08e;
+  outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
 #entrance #startOffice {
@@ -130,8 +139,8 @@
   gap: 24px;
   height: clamp(46px, 6vh, 60px);
   border-radius: 5px;
-  background: #eee8e4;
-  color: #0a0808;
+  background: #e6f5ff;
+  color: #04090c;
   font:
     680 clamp(15px, 1.15vw, 19px) / 1 Manrope,
     system-ui,
@@ -146,7 +155,7 @@
   transition: transform 0.2s;
 }
 #entrance #startOffice:hover {
-  background: #ffb08e;
+  background: var(--accent);
 }
 #startOffice:hover svg {
   transform: translateX(4px);
@@ -171,7 +180,7 @@
   stroke-width: 2.4;
 }
 #entrance :is(#skipIntro, #introMotion, #introSound):hover {
-  color: #ffb08e;
+  color: var(--accent);
   background: #ffffff10;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -198,11 +207,11 @@
   font:
     540 clamp(13px, 1vw, 15px) / 1.5 Manrope,
     sans-serif;
-  color: #d5cfcc;
+  color: var(--muted);
 }
 .homeInfo svg,
 #entrance .homeInfo button:hover {
-  color: #ffb08e;
+  color: var(--accent);
 }
 #entrance[data-playing] .homeWelcome,
 #entrance[data-playing] .homeInfo {
@@ -220,9 +229,7 @@
 
 #officeGuide {
   --gutter: clamp(19px, 5vw, 34px);
-  --accent: #ffb08e;
-  color: #f6f4f3;
-  background: #0e0d0d;
+  background: #080b0d;
   font-family: Manrope, sans-serif;
   width: min(584px, 94vw);
   max-height: min(93dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -257,7 +264,7 @@
   border-radius: 50%;
 }
 #closeGuide:hover {
-  background: #292525;
+  background: #1c2a32;
 }
 #officeGuide :focus-visible {
   outline: 2px solid var(--accent);
@@ -283,13 +290,13 @@
 }
 #officeGuide p {
   font-size: 14px;
-  color: #c5c3c2;
+  color: var(--muted);
   line-height: 1.55;
   margin: 0;
 }
 #officeGuide #guidePurpose {
   font-size: 15px;
-  color: #d9d4d2;
+  color: #dce6eb;
 }
 #officeGuide [role='tablist'] {
   display: flex;
@@ -307,7 +314,7 @@
   background: none;
   font-size: 14px;
   font-weight: 620;
-  color: #b4aeab;
+  color: #a4b6c0;
 }
 #officeGuide [role='tab']:hover {
   color: #fff;
@@ -345,14 +352,14 @@
   font-variant-numeric: tabular-nums;
 }
 #officeGuide strong {
-  color: #f6ebe5;
+  color: var(--paper);
   font-weight: 660;
 }
 #officeGuide kbd {
   padding: 0 5px;
   border: 1px solid #ffffff38;
   border-radius: 4px;
-  color: #f6ebe5;
+  color: var(--paper);
 }
 .guideCredit {
   border-top: 1px solid var(--line);
@@ -360,7 +367,7 @@
   padding-top: 18px;
   font-size: 14px;
   line-height: 1.6;
-  color: #c5c3c2;
+  color: var(--muted);
 }
 .guideCredit a {
   display: inline-flex;

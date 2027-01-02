@@ -7,6 +7,8 @@ import { projectGraph } from './public/network.js';
 import { formationGeometry } from './public/cortex.js';
 import { prepareFormation, assemble } from './public/formation.js';
 import { atlas, pointSurface, unpackSurface } from './public/cortical-surface.js';
+import { ignition, sweep } from './public/radiance.js';
+import { mapLighting } from './public/network-views.js';
 
 test('Office intro moves from welcome to the GEAR-XR title, lit cortex, orb and map in order', () => {
   assert.equal(sequence(0).lift, 0);
@@ -107,6 +109,30 @@ test('The intro uses the GEAR-XR human atlas surface, selection and light colors
     ground: '#30413a',
     rim: '#67c6ce',
   });
+});
+
+test('The welcome, burst and attachment highlights use the cool Network palette', () => {
+  const css = readFileSync(new URL('public/entrance.css', import.meta.url), 'utf8');
+  const network = mapLighting(3);
+  assert.ok(css.includes('--accent: ' + network.pulse));
+  assert.ok(css.includes('--bright: ' + atlas.sky));
+  const colors = new Set();
+  const gradient = () => ({ addColorStop(_, color) { colors.add(color); } });
+  const ctx = {
+    createLinearGradient: gradient, createRadialGradient: gradient,
+    save() {}, restore() {}, translate() {}, scale() {}, beginPath() {}, arc() {}, fillRect() {},
+    moveTo() {}, lineTo() {}, bezierCurveTo() {}, stroke() {}, fill() { colors.add(this.fillStyle); },
+  };
+  sweep(ctx, 800, 600, 0.45, 1);
+  ignition(ctx, 400, 300, 440, 0.25, 0.1);
+  assert.ok(colors.has(atlas.sky));
+  const canvas = { getBoundingClientRect: () => ({ width: 800, height: 600 }) };
+  const dot = { x: 120, y: 120, seed: 0.4, depth: 0, record: true, color: atlas.cortex };
+  const scene = prepareFormation({ canvas, dots: [dot], links: [] });
+  assemble(ctx, scene, dot.travel / 2, 400, 300, 0, 1);
+  assert.ok(colors.has(network.spark) && colors.has(network.trace));
+  for (const color of colors)
+    assert.ok(parseInt(color.slice(5, 7), 16) >= parseInt(color.slice(1, 3), 16), color);
 });
 
 test('The canvas fallback lights cracks separately and keeps both atlas colors during the burst', () => {

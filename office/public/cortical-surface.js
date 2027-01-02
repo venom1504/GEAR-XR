@@ -68,7 +68,7 @@ void main() {
     float intensity = light * (0.25+seed) * (1.0-smoothstep(.05,1.,burst));
     // Let sparks brighten as they separate, keeping the surface visible at impact.
     intensity *= smoothstep(.018,.24,travel);
-    vec3 embers = mix(vec3(.04,.41,1.), vec3(1.,.36,.08), smoothstep(.05,.45,burst));
+    vec3 embers = mix(vec3(.04,.41,1.), ${rgb(atlas.sky)}, smoothstep(.05,.45,burst));
     color = vec4(mix(embers,vec3(.75,1.,1.),seed) * intensity,intensity);
     return;
   }

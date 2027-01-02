@@ -4,9 +4,9 @@ export function ease(value, start, end) {
   return t * t * (3 - 2 * t);
 }
 const tau = Math.PI * 2;
-const mint = '#87e8dc',
+const skyBlue = '#c6eeff',
   ice = '#73bfff',
-  gold = '#ffb465';
+  frost = '#f2fbff';
 const mix = (a, b, t) => a + (b - a) * t;
 const rand = (n) => {
   const f = Math.sin(n * 31.375 + 1.1) * 31415.19;
@@ -59,7 +59,7 @@ export function sky(c, x, y, size, time, alpha) {
       size * px,
       size * py,
       0.32 + Math.pow(s.c, 6) * 1.33,
-      s.e < 0.8 ? ice : mint,
+      s.e < 0.8 ? ice : skyBlue,
       intensity,
     );
   }
@@ -270,7 +270,7 @@ export function sweep(c, w, h, u, t) {
   c.globalCompositeOperation = 'lighter';
   const height = Math.min(h * 0.42, w * 0.46);
   const a = ease(t, 0.13, 0.8) * (1 - ease(t, 1.78, 2.78));
-  // Synchronized ribbons of sky blue, mint and a thin warm highlight.
+  // Blue ribbons with a thin silver highlight.
   for (let i = 0; i < 76; i++) {
     const d = dust[i],
       group = i % 4;
@@ -286,7 +286,7 @@ export function sweep(c, w, h, u, t) {
       x,
       y,
       offset * 0.76,
-      [ice, mint, '#6098ff', i % 8 === 7 ? gold : mint][group],
+      [ice, skyBlue, '#6098ff', i % 8 === 7 ? frost : '#98dcff'][group],
       a * (0.14 + 0.71 * d.d),
       0.48 + 2.85 * d.d ** 6,
     );
@@ -295,7 +295,7 @@ export function sweep(c, w, h, u, t) {
   bloom(c, w * 0.5, h * 0.5, w * 0.37, '#50818d', a * 0.35);
   c.translate(w * 0.5, h * 0.5);
   c.scale(1, 0.017);
-  bloom(c, 0, 0, w * 0.68, '#affeec', crossing * 0.87);
+  bloom(c, 0, 0, w * 0.68, skyBlue, crossing * 0.87);
   c.restore();
 }
 
@@ -310,11 +310,11 @@ export function ignition(c, x, y, size, age, burst) {
   if (age > 0 && age < 1.55) {
     const radius = size * (0.025 + 0.91 * wave);
     const front = c.createRadialGradient(0, 0, 0, 0, 0, radius);
-    front.addColorStop(0, '#ffb46500');
-    front.addColorStop(0.74, '#ff932600');
+    front.addColorStop(0, ice + '00');
+    front.addColorStop(0.74, '#398aff00');
     front.addColorStop(0.95, '#398aff49');
     front.addColorStop(0.986, '#bdeeffb0');
-    front.addColorStop(1, '#fffde500');
+    front.addColorStop(1, frost + '00');
     c.globalAlpha = 0.65 * ease(age, 0, 0.12) * (1 - ease(age, 0.15, 1.55));
     c.fillStyle = front;
     c.fillRect(-radius, -radius, 2 * radius, 2 * radius);
@@ -327,7 +327,7 @@ export function ignition(c, x, y, size, age, burst) {
     const stroke = i < 95;
     const radius = size * (0.18 + 0.95 * d.c) * (0.095 * charge * charge + wave);
     const r = radius * (0.54 + 0.46 * d.e);
-    const color = d.d > 0.66 ? ice : d.d > 0.3 ? gold : '#fff9de';
+    const color = d.d > 0.66 ? ice : d.d > 0.3 ? skyBlue : frost;
     if (stroke) {
       const tail = radius * (0.88 * wave + 0.05 * d.b);
       const g = c.createLinearGradient(tail * dx, tail * dy, radius * dx, radius * dy);
@@ -348,11 +348,11 @@ export function ignition(c, x, y, size, age, burst) {
   bloom(c, 0, 0, size * (0.18 + 0.64 * wave), '#146aff', flash);
   bloom(c, 0, 0, size * (0.045 + 0.29 * wave), '#ddf9ff', flash);
   const heat = ease(age, -0.02, 0.23) * decay * (1 - burst) * 1.35;
-  bloom(c, 0, 0, size * 0.56, '#ff5817', heat);
-  bloom(c, 0, 0, size * (0.17 + 0.43 * burst), '#ff9936', heat);
-  bloom(c, 0, 0, size * (0.085 + 0.21 * burst), '#fff7cf', heat);
+  bloom(c, 0, 0, size * 0.56, '#1865b6', heat);
+  bloom(c, 0, 0, size * (0.17 + 0.43 * burst), '#419fee', heat);
+  bloom(c, 0, 0, size * (0.085 + 0.21 * burst), skyBlue, heat);
   bloom(c, 0, 0, size * (0.044 + 0.14 * burst), '#f4ffff', heat);
   c.scale(1, 0.021);
-  bloom(c, 0, 0, size * 0.94, '#ffdb9d', heat * 0.9);
+  bloom(c, 0, 0, size * 0.94, skyBlue, heat * 0.9);
   c.restore();
 }

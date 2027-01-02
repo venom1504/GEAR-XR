@@ -1,5 +1,8 @@
 import { ease } from './radiance.js';
 import { light } from './cortex.js';
+import { mapLighting } from './network-views.js';
+
+const highlights = mapLighting(3);
 
 // Three isolated pulls, then compress the gaps between successive launches.
 // Use elapsed time rather than frame count so a busy frame loses no records.
@@ -144,9 +147,9 @@ function attract(c, records, t, halfWidth, halfHeight, scale, alpha) {
     const size = (1.3 + 2.75 * p.weight + 0.5 * p.depth) * pixel;
     const brightness = alpha * ease(u, 0, 0.15) * (0.38 + 0.62 * p.weight);
     const trail = c.createLinearGradient(tail.x, tail.y, head.x, head.y);
-    trail.addColorStop(0, '#ff500000');
+    trail.addColorStop(0, highlights.spark + '00');
     trail.addColorStop(0.65, p.color);
-    trail.addColorStop(1, '#fff2c5');
+    trail.addColorStop(1, highlights.trace);
     c.strokeStyle = trail;
     c.beginPath();
     c.moveTo(tail.x, tail.y);
@@ -160,9 +163,9 @@ function attract(c, records, t, halfWidth, halfHeight, scale, alpha) {
     c.lineWidth = size * 0.62;
     c.globalAlpha = brightness;
     c.stroke();
-    light(c, head.x, head.y, size * 6, '#ff873e', brightness);
+    light(c, head.x, head.y, size * 6, highlights.spark, brightness);
     c.globalAlpha = brightness;
-    c.fillStyle = '#fff9df';
+    c.fillStyle = highlights.tip;
     c.beginPath();
     c.arc(head.x, head.y, size, 0, 2 * Math.PI);
     c.fill();
@@ -208,7 +211,7 @@ function weave(c, scene, t, scale, alpha) {
     c.lineWidth = ((edge.width ?? 1) + 0.65 * heat) / scale;
     c.globalAlpha = alpha * Math.min(1, edge.opacity + 0.34 * sparse + heat * 0.39);
     c.stroke();
-    if (u < 1) light(c, tip.x, tip.y, (5 + 6 * sparse) / scale, '#ffb36d', alpha * heat);
+    if (u < 1) light(c, tip.x, tip.y, (5 + 6 * sparse) / scale, highlights.pulse, alpha * heat);
   }
   c.translate(scene.cx, scene.cy);
   for (const p of scene.dots) {
@@ -217,11 +220,11 @@ function weave(c, scene, t, scale, alpha) {
     const r = p.record ? 1.65 + p.depth : 3.8;
     const flare = heat * (0.24 + 0.76 * sparse);
     const radius = (r + 1.75 * flare) / scale;
-    const hue = p.failed ? '#ff1948' : p.person ? '#ffffc7' : p.color;
+    const hue = p.failed ? '#ff1948' : p.person ? highlights.anchor : p.color;
     light(c, p.x, p.y, radius * (p.indexed ? 4 : 6), p.color,
       alpha * (p.indexed ? 0.27 : 0.46));
-    if (flare > 0.15) light(c, p.x, p.y, 22 / scale, '#ff9d53', flare * alpha);
-    c.fillStyle = flare > 0.38 ? '#fff6d9' : hue;
+    if (flare > 0.15) light(c, p.x, p.y, 22 / scale, highlights.spark, flare * alpha);
+    c.fillStyle = flare > 0.38 ? highlights.tip : hue;
     c.globalAlpha = alpha;
     c.beginPath();
     c.arc(p.x, p.y, radius, 0, 2 * Math.PI);
