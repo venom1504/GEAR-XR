@@ -737,8 +737,9 @@ export function cortex(root, select) {
           signals.set(id, signalFrame(now - start, false, running));
         }
       }
-      layers.draw(hover?.item?.id || selected, signals);
-      if (signals.size) frame = requestAnimationFrame(draw);
+      const flowing = !paused && !cut && visible.length > 0;
+      layers.draw(hover?.item?.id || selected, signals, flowing, now);
+      if (flowing) frame = requestAnimationFrame(draw);
       return;
     }
     ctx.globalAlpha = 1;
@@ -1020,7 +1021,7 @@ export function cortex(root, select) {
     mapView.value = String(form);
     root.classList.toggle('lifeTree', form === 4);
     root.classList.toggle('cnn', form === 5);
-    hint.textContent = form === 5 ? 'Select a layer or category to explore' : orbitHint;
+    hint.textContent = form === 5 ? 'Drag to orbit  ·  Scroll to zoom  ·  Select a dot' : orbitHint;
     if (form === 5) {
       layers ??= cnnLayers(layer, id => inspect(graph.nodes.get(id)), () => select(null), paintOrb);
     } else if (layers) {

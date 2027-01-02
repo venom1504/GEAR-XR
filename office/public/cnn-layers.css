@@ -42,7 +42,7 @@ body:has(#network.cnn) .rail button:hover { background:#131e2c }
 }
 .cnnTools button:hover, .cnnTools button[aria-expanded=true] { color:white; background:#ffffff0e }
 .cnnTools svg { width:16px; height:16px }
-.cnnTools .cnnGuide { margin-left:auto }
+.cnnTools .cnnCategories { margin-left:auto }
 .cnnTools .cnnExport { border:1px solid #384555; border-radius:6px; color:#e2eaf6; background:#111923 }
 .cnnExport:disabled { opacity:0.6; cursor:default }
 #cnnGuideText {
@@ -62,26 +62,37 @@ body:has(#network.cnn) .rail button:hover { background:#131e2c }
 .cnnChart {
   min-height:200px;
   flex:1 0 0;
+  grid-template-rows:1fr 48px;
   position:relative;
   isolation:isolate;
   margin-bottom:4px;
 }
-.cnnChart::before {
-  content:'';
-  position:absolute;
-  inset:0 0 48px;
-  z-index:-1;
-  background-image:radial-gradient(circle,#b5c6ef1f .8px,transparent .85px);
-  background-size:18px 18px;
-  mask-image:linear-gradient(transparent,#000 15%,#000 84%,transparent)
-}
 #network .cnnChart canvas {
   inset:0 0 auto;
   height:calc(100% - 48px);
-  pointer-events:none;
-  z-index:-1;
+  cursor:grab;
 }
+#network .cnnChart canvas.picking {cursor:pointer}
+#network .cnnChart canvas:active {cursor:grabbing}
+#network .cnnChart canvas:focus-visible { outline:1px solid #88baff; outline-offset:-2px }
+.cnnHover {
+  position:absolute;
+  z-index:1;
+  pointer-events:none;
+  color:white;
+  background:#040913e8;
+  padding:7px 12px;
+  border-radius:3px;
+  border-left:2px solid var(--tone);
+  max-width:min(90%,315px);
+  font-size:13px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.cnnHover b {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cnnHover small {color:var(--tone)}
 .cnnChart .cnnStation {
+  grid-row:2;
   padding:0 clamp(5px,1cqw,19px) 13px;
   gap:8px;
   align-items:flex-end;
@@ -224,7 +235,9 @@ body:has(#network.cnn) .rail button:hover { background:#131e2c }
   .cnnTools h2 { font-size:16px }
   .cnnTools .cnnExport span span { display:none }
   .cnnTools button { font-size:12px; padding:8px; gap:4px }
-  .cnnChart { min-height:clamp(142px,29cqh,236px); flex:none }
+  .cnnChart { min-height:clamp(142px,29cqh,236px); flex:1 0 0; grid-template-rows:1fr 28px }
+  .cnnTools .cnnCategories svg { display:none }
+  .cnnTools button { padding-inline:5px }
   .cnnChart .cnnStation { padding-bottom:5px }
   .cnnChart .cnnStation b { display:none }
   .cnnChart .cnnNum { display:block; font-size:12px }
@@ -246,12 +259,36 @@ body:has(#network.cnn) .rail button:hover { background:#131e2c }
   .cnnResults .cnnRow { grid-template-columns:minmax(0,1fr) auto 12px; gap:3px 8px }
   .cnnName { grid-column:1/-1 }
   .cnnMap.drilled .cnnChart { min-height:125px }
+  .cnnMap:not(.listing,.drilled) .cnnChart {
+    grid-template-columns:clamp(89px,26cqw,125px) 1fr;
+    grid-template-rows:repeat(6,1fr);
+    min-height:272px
+  }
+  .cnnMap:not(.listing,.drilled) .cnnStation {
+    grid-column:1;
+    grid-row:auto;
+    justify-content:center;
+    align-items:start;
+    flex-direction:column;
+    gap:1px;
+    padding:4px 0;
+    border-color:#ffffff19;
+  }
+  .cnnMap:not(.listing,.drilled,.minimal) .cnnStation b {display:block; text-align:left}
+  .cnnMap:not(.listing,.drilled,.minimal) .cnnStation small {display:block;margin:0;color:#a4b3c8}
+  .cnnMap:not(.listing,.drilled,.minimal) .cnnNum, .cnnMap:not(.listing,.drilled,.minimal) .cnnOrb::after {display:none}
+  #network .cnnMap:not(.listing,.drilled) .cnnChart canvas {
+    height:100%;
+    width:calc(100% - clamp(89px,26cqw,125px));
+    left:auto; right:0;
+  }
 }
 @container (max-width:360px) {
   .cnnMap { --pad:9px }
   .cnnTools h2 { font-size:15px }
   .cnnColumn .cnnGroup { font-size:12px }
   .cnnColumn .cnnMobileTitle { font-size:13px }
+  .cnnTools .cnnExport span { display:none }
 }
 @media (max-width:540px) {
   .mapMode select:has(option[value="5"]:checked) { font-size:12px; width:105px }

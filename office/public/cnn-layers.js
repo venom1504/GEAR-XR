@@ -1,3 +1,4 @@
+import { volumeRenderer, spark } from './cnn-volume.js';
 import { layerModel, featureTensor } from './layer-model.js';
 
 const colors = ['#51e6d0', '#55bdff', '#9986ff', '#ee89df', '#ff976a'];
@@ -30,8 +31,16 @@ export function layerIndex(graph, rows) {
     if (!left || !right || left.i === right.i) continue;
     const [from, to] = left.i < right.i ? [left, right] : [right, left];
     const key = from.group.id + '/' + to.group.id;
-    if (!bands.has(key)) bands.set(key, { from, to, count: 0 });
-    bands.get(key).count++;
+    if (!bands.has(key))
+      bands.set(key, {
+        from,
+        to,
+        edges: [],
+        get count() {
+          return this.edges.length;
+        },
+      });
+    bands.get(key).edges.push(left.i < right.i ? [a.id, b.id] : [b.id, a.id]);
   }
   function source(id) {
     if (byRecord.has(id)) return byRecord.get(id);
@@ -89,212 +98,17 @@ function kind(row) {
   return row.source;
 }
 
-// Each translucent plane has one band per category. Illuminated cells
-// encode log-scaled counts so both one-off checks and file batches are legible.
-function plate(ctx, p, layer, tint, emphasized, highlight) {
-  const { x, y, dx, dy, slope, step } = p;
-  const count = layer.groups.length;
-  ctx.save();
-  ctx.translate(x - dx / 2, y - dy / 2 + slope / 2);
-  ctx.transform(1, -slope / dx, 0, 1, 0, 0);
-  const shade = ctx.createLinearGradient(0, 0, dx, dy);
-  shade.addColorStop(0, tint + '45');
-  shade.addColorStop(0.46, tint + '14');
-  shade.addColorStop(1, tint + '37');
-  for (let depth = 2; depth >= 0; depth--) {
-    ctx.save();
-    ctx.translate(-step * depth, -step * depth);
-    ctx.fillStyle = '#050b16';
-    ctx.globalAlpha = depth ? 0.4 : 0.93;
-    ctx.fillRect(0, 0, dx, dy);
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, dx, dy);
-    ctx.strokeStyle = tint;
-    ctx.lineWidth = depth ? 0.85 : 1.1;
-    ctx.globalAlpha = depth ? 0.32 : emphasized ? 1 : 0.8;
-    ctx.strokeRect(0, 0, dx, dy);
-    ctx.restore();
-  }
-  const height = dy / count,
-    cols = dx < 44 ? 4 : 8;
-  const size = Math.min(2.05, (dx / cols) * 0.19, height / 10);
-  ctx.fillStyle = ctx.strokeStyle = tint;
-  ctx.lineWidth = 0.65;
-  layer.groups.forEach((g, j) => {
-    const hot = highlight.has(g.id);
-    const n = g.rows.length,
-      level = Math.min(2 * cols, Math.ceil((2 * cols * Math.log1p(n)) / Math.log1p(250)));
-    const top = j * height;
-    if (hot) {
-      ctx.globalAlpha = 0.32;
-      ctx.fillRect(0, top, dx, height);
-    }
-    ctx.globalAlpha = 0.22;
-    ctx.beginPath();
-    ctx.moveTo(0, top);
-    ctx.lineTo(dx, top);
-    ctx.stroke();
-    for (let k = 0; k < 2 * cols; k++) {
-      const lit = k < level;
-      ctx.globalAlpha = lit ? (hot || emphasized ? 1 : 0.84) : 0.17;
-      ctx.beginPath();
-      ctx.arc(
-        ((0.5 + Math.floor(k / 2)) * dx) / cols,
-        top + height * (0.32 + (k % 2) * 0.36),
-        size * (lit ? 1 : 0.62),
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
-    }
-    if (n) {
-      ctx.globalAlpha = hot ? 1 : 0.74;
-      ctx.fillRect(dx - 1.2, top + height * 0.2, 2.4, height * 0.6);
-      ctx.save();
-      ctx.shadowColor = tint;
-      ctx.shadowBlur = hot ? 11 : 5;
-      ctx.fillStyle = hot ? '#ffffff' : tint;
-      ctx.beginPath();
-      ctx.arc(dx, top + height / 2, size * (hot ? 1.7 : 1.2), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  });
-  ctx.restore();
-}
-
-function curve(ctx, a, b, tint, alpha, width) {
-  const span = (b.x - a.x) * 0.43;
-  ctx.globalAlpha = alpha;
-  ctx.lineWidth = width;
-  ctx.strokeStyle = tint;
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.bezierCurveTo(a.x + span, a.y, b.x - span, b.y, b.x, b.y);
-  ctx.stroke();
-}
-
-function spark(ctx, a, b, t, tint) {
-  const span = (b.x - a.x) * 0.43;
-  const point = (u) => {
-    const z = u * u * (3 - 2 * u);
-    return {
-      x: a.x + (b.x - a.x) * z + 3 * span * u * (1 - u) * (1 - 2 * u),
-      y: a.y + (b.y - a.y) * z,
-    };
-  };
-  ctx.save();
-  ctx.shadowBlur = 9;
-  ctx.shadowColor = tint;
-  let pt = point(t);
-  for (let j = 1; j <= 15; j++) {
-    const end = point(Math.max(0, t - j / 85));
-    ctx.globalAlpha = 1 - j / 16;
-    ctx.lineWidth = 3 - j / 7;
-    ctx.strokeStyle = j < 5 ? '#fff' : tint;
-    ctx.beginPath();
-    ctx.moveTo(pt.x, pt.y);
-    ctx.lineTo(end.x, end.y);
-    ctx.stroke();
-    pt = end;
-  }
-  ctx.restore();
-}
-
-function diagram(canvas, model, highlight, lights, drawOrb) {
-  const w = canvas.clientWidth,
-    h = canvas.clientHeight;
-  if (!w || !h) return;
-  const ratio = Math.min(2, window.devicePixelRatio);
-  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
-    canvas.width = Math.round(w * ratio);
-    canvas.height = Math.round(h * ratio);
-  }
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  const unit = w / 6;
-  const center = { x: unit * 5.5, y: h * 0.51 };
-  const planes = model.layers.map((l, i) => {
-    const dx = Math.min(unit * 0.44, h * 0.32, 118) * (1 - i * 0.045);
-    const slope = dx * 0.44,
-      step = dx * 0.14;
-    const dy = Math.min(h * 0.82 - slope - 2 * step, 325) * (1 - i * 0.054);
-    return { x: unit * (i + 0.5) + step, y: center.y + step, dx, dy, slope, step };
-  });
-  function port(slot, right = true) {
-    const p = planes[slot.i];
-    return {
-      x: p.x + ((right ? 1 : -1) * p.dx) / 2,
-      y:
-        p.y +
-        ((slot.j + 0.5) / slot.layer.groups.length - 0.5) * p.dy +
-        ((right ? -1 : 1) * p.slope) / 2,
-    };
-  }
-  // Thin threads are index membership, one per occupied category. The
-  // weighted bands connect only pairs with actual cross-layer evidence.
-  for (const slot of model.groups.values()) {
-    if (!slot.group.rows.length) continue;
-    const from = port(slot);
-    const bright = highlight.has(slot.group.id);
-    curve(
-      ctx,
-      from,
-      center,
-      color(slot.i),
-      bright ? 0.76 : highlight.size ? 0.08 : 0.27,
-      bright ? 1.45 : 0.8,
-    );
-  }
-  for (const { from, to, count } of model.bands.values()) {
-    const hot = highlight.has(from.group.id) || highlight.has(to.group.id);
-    const a = port(from),
-      b = port(to, false);
-    const gradient = ctx.createLinearGradient(a.x, 0, b.x, 0);
-    gradient.addColorStop(0, color(from.i));
-    gradient.addColorStop(1, color(to.i));
-    curve(
-      ctx,
-      a,
-      b,
-      gradient,
-      hot ? 0.9 : highlight.size ? 0.08 : 0.45,
-      0.6 + Math.min(Math.log1p(count) * 0.31, 2.1),
-    );
-  }
-  planes.forEach((p, i) => {
-    const layer = model.layers[i],
-      focused = layer.groups.some((g) => highlight.has(g.id));
-    const radius = Math.min(unit * 0.76, h * 0.62);
-    const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
-    glow.addColorStop(0, color(i));
-    glow.addColorStop(1, color(i) + '00');
-    ctx.globalAlpha = focused ? 0.22 : 0.1;
-    ctx.fillStyle = glow;
-    ctx.fillRect(p.x - radius, p.y - radius, radius * 2, radius * 2);
-    ctx.globalAlpha = 1;
-    plate(ctx, p, layer, color(i), focused, highlight);
-  });
-  let glow = 0;
-  for (const [slot, state] of lights) {
-    const from = port(slot);
-    curve(ctx, from, center, color(slot.i), 0.67, 1.5);
-    if (state.incoming !== null) spark(ctx, from, center, state.incoming, color(slot.i));
-    glow = Math.max(glow, state.glow);
-  }
-  ctx.globalAlpha = 1;
-  drawOrb(ctx, center.x, center.y, Math.min(h * 0.11, unit * 0.17, 40), glow);
-  return { center, port };
-}
-
 export function cnnLayers(parent, inspect, journal, drawOrb) {
   const root = el('section', 'cnnMap');
   root.setAttribute('aria-label', 'CNN Layers');
   root.innerHTML = `
     <div class="cnnTools">
-      <h2>Project architecture</h2>
+      <h2>Neural layers</h2>
       <span class="cnnInfo"></span>
+      <button class="cnnCategories" aria-expanded="false" aria-controls="cnnGroups">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+        <span>Categories</span>
+      </button>
       <button class="cnnGuide" aria-expanded="false" aria-controls="cnnGuideText" aria-label="How to read CNN Layers">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>
         <span>Map guide</span>
@@ -305,16 +119,19 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
       </button>
     </div>
     <div id="cnnGuideText" hidden>
-      <p>Each stack represents a project layer. Each band is one category, in the order listed below.
-        More lit dots mean more records on a logarithmic scale. A file bundle counts as one record.</p>
-      <p>Thin threads lead to the journal. Thicker lines group links between records in different layers.
-        Pulses mark incoming activity. Choose a category, then a record, to inspect the evidence.</p>
+      <p>Drag to orbit. Scroll or pinch to zoom. Each bright dot opens one record. Fainter dots
+        outline the shape of each layer. Choose Categories to browse the full list.</p>
+      <p>Threads show links between records and paths to the Second Brain. The slow wave is
+        background motion. Only a bright gold pulse marks activity. Use Pause to hold the view still.</p>
       <p>This is a project map inspired by convolutional networks. No model has been trained here.
         Export features downloads daily record, pass and failure counts across all visible layers
         for up to 365 days ending on the latest visible date (UTC). An empty day means no observations.</p>
     </div>
-    <div class="cnnChart"><canvas aria-hidden="true"></canvas></div>
-    <div class="cnnOverview"></div>
+    <div class="cnnChart">
+      <canvas tabindex="0" aria-label="3D project layers. Use arrow keys to orbit and plus or minus to zoom. Tab to browse layers."></canvas>
+      <div class="cnnHover" hidden></div>
+    </div>
+    <div class="cnnOverview" id="cnnGroups" hidden></div>
     <div class="cnnDetail" hidden>
       <div class="cnnFilters">
         <button class="cnnBack">← All layers</button>
@@ -330,6 +147,8 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
   const find = (selector) => root.querySelector(selector);
   const chart = find('.cnnChart'),
     canvas = find('canvas'),
+    tip = find('.cnnHover'),
+    browse = find('.cnnCategories'),
     guide = find('.cnnGuide'),
     detail = find('.cnnDetail'),
     overview = find('.cnnOverview'),
@@ -354,7 +173,13 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
     matches = [],
     restore,
     lastActive = '';
-  let geometry;
+  const volume = volumeRenderer(canvas, drawOrb);
+  let motionTime = 0,
+    previousTime,
+    lastPaint = 0,
+    moving = false,
+    hit,
+    expanded = false;
 
   function paint() {
     if (!model) return;
@@ -379,9 +204,148 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
     if (model.groups.has(target)) marks.add(target);
     const chosen = model.layers.find((l) => l.id === target);
     if (chosen) for (const g of chosen.groups) marks.add(g.id);
-    geometry = diagram(canvas, model, marks, lights, drawOrb);
+    volume.draw(motionTime, marks, lights, hit?.row?.id || focus);
+    if (hit && !hit.core && !tip.hidden) {
+      tip.style.left =
+        Math.max(0, Math.min(canvas.clientWidth - tip.offsetWidth, hit.x + 13)) +
+        canvas.offsetLeft +
+        'px';
+      tip.style.top =
+        Math.max(
+          0,
+          Math.min(canvas.clientHeight - tip.offsetHeight, hit.y - tip.offsetHeight - 12),
+        ) + 'px';
+    }
   }
   const summary = () => model.layers.length + ' layers  ·  ' + model.groups.size + ' categories';
+
+  function clearHit() {
+    hit = null;
+    hover = '';
+    tip.hidden = true;
+    tip.replaceChildren();
+    canvas.classList.remove('picking');
+  }
+  function point(e) {
+    const box = canvas.getBoundingClientRect();
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  }
+  function probe(e, p) {
+    const target = volume.pick(p.x, p.y, e.pointerType !== 'mouse');
+    if (target === hit) return;
+    clearHit();
+    hit = target;
+    if (hit) {
+      canvas.classList.add('picking');
+      if (!hit.core) {
+        const { layer, group, i } = hit.slot;
+        hover = group.id;
+        tip.style.setProperty('--tone', color(i));
+        tip.append(
+          el('small', '', layer.title + ' · ' + group.title),
+          el('b', '', hit.row?.title || number(group.rows.length) + ' records'),
+        );
+        tip.hidden = false;
+      }
+    }
+    paint();
+  }
+  function orbit(x, y) {
+    const v = volume.view;
+    v.yaw += (volume.vertical ? y : x) * 0.006;
+    v.pitch = Math.max(-1.35, Math.min(1.35, v.pitch + (volume.vertical ? -x : y) * 0.006));
+  }
+  function magnify(factor, p, previous = p) {
+    const v = volume.view;
+    const next = Math.max(0.65, Math.min(4.5, v.scale * factor));
+    for (const key of ['x', 'y']) {
+      const dim = key === 'x' ? canvas.clientWidth : canvas.clientHeight;
+      const offset = ((previous[key] / dim - 0.5 - v[key]) * next) / v.scale;
+      const limit = next * 0.46;
+      v[key] = Math.max(-limit, Math.min(limit, p[key] / dim - 0.5 - offset));
+    }
+    v.scale = next;
+  }
+  const fingers = new Map();
+  let dragged = false,
+    origin;
+  const gesture = () => {
+    const [p, q] = fingers.values();
+    return {
+      x: (p.x + q.x) / 2,
+      y: (p.y + q.y) / 2,
+      d: Math.max(1, Math.hypot(p.x - q.x, p.y - q.y)),
+    };
+  };
+  canvas.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    origin = point(e);
+    fingers.set(e.pointerId, origin);
+    dragged = fingers.size > 1;
+  };
+  canvas.onpointermove = (e) => {
+    const last = fingers.get(e.pointerId),
+      p = point(e);
+    if (!last) {
+      if (!fingers.size && e.pointerType === 'mouse') probe(e, p);
+      return;
+    }
+    if (!dragged && Math.hypot(p.x - origin.x, p.y - origin.y) < 4) return;
+    dragged = true;
+    if (hit) clearHit();
+    const pinch = fingers.size > 1 && gesture();
+    fingers.set(e.pointerId, p);
+    if (pinch) {
+      const next = gesture();
+      magnify(next.d / pinch.d, next, pinch);
+    } else if (e.shiftKey) magnify(1, p, last);
+    else orbit(p.x - last.x, p.y - last.y);
+    paint();
+  };
+  canvas.onpointerup = (e) => {
+    if (!fingers.delete(e.pointerId) || dragged) return;
+    const p = point(e);
+    const choice = hit || volume.pick(p.x, p.y, e.pointerType !== 'mouse');
+    clearHit();
+    if (choice?.core) journal();
+    else if (choice?.row) inspect(choice.row.id);
+    else if (choice?.slot) open(choice.slot.layer.id, choice.slot.group.id, canvas);
+  };
+  canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+    fingers.delete(e.pointerId);
+  };
+  canvas.onpointerleave = () => {
+    if (hit) {
+      clearHit();
+      paint();
+    }
+  };
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    clearHit();
+    magnify(Math.exp(-e.deltaY * (e.deltaMode ? 0.035 : 0.0013)), point(e));
+    paint();
+  };
+  canvas.onkeydown = (e) => {
+    const arrows = {
+      ArrowUp: [0, -16],
+      ArrowDown: [0, 16],
+      ArrowLeft: [-16, 0],
+      ArrowRight: [16, 0],
+    };
+    if (Object.hasOwn(arrows, e.key)) orbit(...arrows[e.key]);
+    else if (['+', '=', '-'].includes(e.key))
+      magnify(e.key === '-' ? 0.83 : 1.2, {
+        x: canvas.clientWidth / 2,
+        y: canvas.clientHeight / 2,
+      });
+    else if (e.key === '0') volume.reset();
+    else return;
+    e.preventDefault();
+    clearHit();
+    paint();
+  };
 
   function track(b, id) {
     b.onpointerenter = b.onfocus = () => {
@@ -516,7 +480,9 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
   }
   function refreshDetail() {
     for (const [id, b] of stations) b.setAttribute('aria-pressed', String(id === drill?.id));
-    overview.hidden = !!drill;
+    overview.hidden = !!drill || !expanded;
+    browse.setAttribute('aria-expanded', String(!overview.hidden));
+    root.classList.toggle('listing', !overview.hidden);
     detail.hidden = !drill;
     root.classList.toggle('drilled', !!drill);
     if (!drill) {
@@ -537,6 +503,7 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
     renderRows();
   }
   function open(id, key, origin) {
+    clearHit();
     drill = model.layers.find((l) => l.id === id);
     restore = origin;
     category = key;
@@ -549,6 +516,7 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
     if (origin) back.focus({ preventScroll: true });
   }
   function reset() {
+    clearHit();
     category = hover = focus = filter.value = '';
     drill = restore = null;
     signals = new Map();
@@ -580,6 +548,10 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
     help.hidden = !help.hidden;
     guide.setAttribute('aria-expanded', String(!help.hidden));
   };
+  browse.onclick = () => {
+    expanded = overview.hidden;
+    reset();
+  };
   save.onclick = () => {
     const data = featureTensor(rows);
     const file = new Blob([JSON.stringify(data)], { type: 'application/json' });
@@ -590,6 +562,7 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   const resize = new ResizeObserver(paint);
+  resize.observe(canvas);
   resize.observe(chart);
   return {
     update(nextGraph, nextRows, show) {
@@ -598,6 +571,8 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
       graph = nextGraph;
       rows = nextRows;
       model = layerIndex(graph, rows);
+      clearHit();
+      volume.update(model);
       if (!stations.size) prepare();
       hover = '';
       save.disabled = !rows.length;
@@ -618,9 +593,24 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
       if (drill) drill = model.layers.find((l) => l.id === drill.id);
       refreshDetail();
     },
-    draw(id, activity) {
+    draw(id, activity, flowing, now) {
+      // Use a monotonic scene clock, separate from real job timestamps.
+      // No ongoing render loop is needed when paused or viewing history.
+      if (flowing && previousTime != null)
+        motionTime += Math.min(0.08, (now - previousTime) / 1000);
+      previousTime = flowing ? now : null;
+      const skip =
+        flowing &&
+        moving &&
+        focus === id &&
+        !signals.size &&
+        !activity.size &&
+        now - lastPaint < 30;
       focus = id;
       signals = activity;
+      moving = flowing;
+      if (skip) return;
+      lastPaint = now;
       paint();
     },
     reveal(id) {
@@ -637,10 +627,10 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
     },
     welcome(target) {
       // The welcome overlay has its own canvas and never creates map activity.
-      if (!geometry) return;
-      const { center, port } = geometry;
+      const path = volume.path(model.groups.get('agents'));
+      if (!path) return;
       const start = performance.now(),
-        from = port(model.groups.get('agents'));
+        tint = '#ff9966';
       target.width = canvas.width;
       target.height = canvas.height;
       const ctx = target.getContext('2d');
@@ -650,12 +640,18 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
         ctx.clearRect(0, 0, target.width, target.height);
         const t = (now - start) / 1800;
         if (t >= 4) return;
-        spark(ctx, from, center, t % 1, '#ff9966');
+        spark(ctx, path, t % 1, tint);
         requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
     },
-    reset,
+    reset() {
+      expanded = false;
+      volume.reset();
+      motionTime = 0;
+      previousTime = null;
+      reset();
+    },
     remove() {
       resize.disconnect();
       root.remove();

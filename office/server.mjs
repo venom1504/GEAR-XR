@@ -38,6 +38,7 @@ const files = new Map(
     'network.js',
     'cortex.js',
     'cnn-layers.js',
+    'cnn-volume.js',
     'cnn-layers.css',
     'layer-model.js',
     'life-tree.js',
