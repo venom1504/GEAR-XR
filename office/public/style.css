@@ -1652,7 +1652,7 @@ dialog.brainWelcome {
   font:600 13px/18px Manrope,system-ui,sans-serif;
   color:#efba9c; background:#080709ee;
   border-radius:4px; padding:3px 7px;
-  max-width: min(240px,45vw); box-shadow:0 0 10px #000a;
+  max-width: min(240px,68vw); box-shadow:0 0 10px #000a;
 }
 #network:is([data-view=edge-labels],[data-view=organic-network]) .botPins:not(.strip) .botPin::before {
   display:none;
@@ -1678,7 +1678,7 @@ dialog.brainWelcome {
   background:#45190b;
   box-shadow:0 0 0 2px #45190b;
 }
-#network:is([data-view=edge-labels],[data-view=organic-network]) .memberPins { bottom:4px }
+#network .mapLayer:not(:has(.strip:not([hidden]))) .memberPins { bottom:4px }
 #network[data-view=edge-labels] .mapLayer:has(.strip:not([hidden])) .memberPins { bottom:42px }
 @container (max-width:880px) {
   #colorKey span, .bottom #hint { display:none }
@@ -1714,4 +1714,14 @@ dialog.brainWelcome {
   header #menu { margin-right:0 }
   header { padding-inline:4px }
   header button { font-size:12px; padding-inline:3px }
+}
+@media (max-height:465px) {
+  :root { --top:calc(48px + env(safe-area-inset-top)) }
+  #network,.rail { bottom:44px }
+  .bottom { padding-block:2px }
+  .mapMode select { padding-block:4px }
+  #network .mapLayer { bottom:38px }
+  .historyBar { bottom:2px }
+  .mapLayer .constellation { padding-block:3px; font-size:11px }
+  .mapLayer .memoryCore { width:36px; height:36px }
 }
