@@ -62,14 +62,14 @@ body:has(#network.cnn) .rail button:hover { background:#131e2c }
 .cnnChart {
   min-height:200px;
   flex:1 0 0;
-  grid-template-rows:1fr 48px;
+  grid-template-rows:52px 1fr;
   position:relative;
   isolation:isolate;
   margin-bottom:4px;
 }
 #network .cnnChart canvas {
-  inset:0 0 auto;
-  height:calc(100% - 48px);
+  inset:auto 0 0;
+  height:calc(100% - 52px);
   cursor:grab;
 }
 #network .cnnChart canvas.picking {cursor:pointer}
@@ -92,26 +92,25 @@ body:has(#network.cnn) .rail button:hover { background:#131e2c }
 .cnnHover b {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .cnnHover small {color:var(--tone)}
 .cnnChart .cnnStation {
-  grid-row:2;
-  padding:0 clamp(5px,1cqw,19px) 13px;
+  grid-row:1;
+  justify-content:center;
   gap:8px;
-  align-items:flex-end;
   border-radius:0;
-  border-bottom:1px solid color-mix(in srgb,var(--tone) 55%,transparent);
+  border-top:1px solid var(--rule);
   color:var(--tone);
   line-height:20px;
 }
 .cnnStation:hover, .cnnStation[aria-pressed=true], .cnnStation[data-active=true] {
-  background:linear-gradient(transparent 30%,color-mix(in srgb,var(--tone) 10%,transparent));
-  box-shadow:inset 0 -2px var(--tone)
+  background:linear-gradient(color-mix(in srgb,var(--tone) 8%,transparent),transparent);
+  box-shadow:inset 0 1px var(--tone)
 }
-.cnnStation[data-active=true] b { color:white; text-shadow:0 0 9px var(--tone) }
-.cnnStation b { font-weight:600; font-size:clamp(13px,1.2cqw,17px); letter-spacing:-.015em }
+.cnnStation[data-active=true] b { color:#ffd69a }
+.cnnStation b { font-weight:550; font-size:clamp(13px,1.2cqw,17px); letter-spacing:-.015em }
 .cnnMap small, .cnnNum, .cnnFilters output {
   font:12px/20px ui-monospace,monospace;
   font-variant-numeric:tabular-nums;
 }
-.cnnStation small { margin-left:auto; color:var(--tone) }
+.cnnStation small { color:var(--muted) }
 .cnnMap .cnnNum { font-size:10px; opacity:.88 }
 .cnnMap.minimal .cnnStation :is(b,small) { display:none }
 .cnnMap.minimal .cnnStation { justify-content:center }
@@ -235,7 +234,7 @@ body:has(#network.cnn) .rail button:hover { background:#131e2c }
   .cnnTools h2 { font-size:16px }
   .cnnTools .cnnExport span span { display:none }
   .cnnTools button { font-size:12px; padding:8px; gap:4px }
-  .cnnChart { min-height:clamp(142px,29cqh,236px); flex:1 0 0; grid-template-rows:1fr 28px }
+  .cnnChart { min-height:clamp(142px,29cqh,236px); flex:1 0 0; grid-template-rows:28px 1fr }
   .cnnTools .cnnCategories svg { display:none }
   .cnnTools button { padding-inline:5px }
   .cnnChart .cnnStation { padding-bottom:5px }

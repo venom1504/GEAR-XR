@@ -1,8 +1,7 @@
-import { volumeRenderer, spark } from './cnn-volume.js';
+import { volumeRenderer, spark, tones } from './cnn-volume.js';
 import { layerModel, featureTensor } from './layer-model.js';
 
-const colors = ['#51e6d0', '#55bdff', '#9986ff', '#ee89df', '#ff976a'];
-const color = (i) => colors[i] || '#ffbc77';
+const color = (i) => tones[i] || '#ffbc77';
 const number = (n) => n.toLocaleString();
 const ordinal = (i) => String(i + 1).padStart(2, '0');
 const date = new Intl.DateTimeFormat(undefined, {
@@ -119,16 +118,16 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
       </button>
     </div>
     <div id="cnnGuideText" hidden>
-      <p>Drag to orbit. Scroll or pinch to zoom. Each bright dot opens one record. Fainter dots
-        outline the shape of each layer. Choose Categories to browse the full list.</p>
-      <p>Threads show links between records and paths to the Second Brain. The slow wave is
-        background motion. Only a bright gold pulse marks activity. Use Pause to hold the view still.</p>
+      <p>Each dot is one project category. Select it to browse records. Hollow dots have no
+        records in this view. Drag to rotate, scroll or pinch to zoom, and press 0 to reset.</p>
+      <p>The fine curves illustrate the layer layout. Select a category to see its recorded links
+        in white. A gold signal travels to the Second Brain only for a new event or running job.</p>
       <p>This is a project map inspired by convolutional networks. No model has been trained here.
         Export features downloads daily record, pass and failure counts across all visible layers
         for up to 365 days ending on the latest visible date (UTC). An empty day means no observations.</p>
     </div>
     <div class="cnnChart">
-      <canvas tabindex="0" aria-label="3D project layers. Use arrow keys to orbit and plus or minus to zoom. Tab to browse layers."></canvas>
+      <canvas tabindex="0" aria-label="Project categories. Use arrows to rotate, plus or minus to zoom, and 0 to reset. Tab to browse layers."></canvas>
       <div class="cnnHover" hidden></div>
     </div>
     <div class="cnnOverview" id="cnnGroups" hidden></div>
@@ -191,20 +190,19 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
       if (!slot) continue;
       lights.set(slot, state);
       litLayers.add(slot.layer.id);
-      marks.add(slot.group.id);
     }
     const caption = [...lights.keys()].map((slot) => slot.group.title).join(' · ');
     if (lastActive !== caption) {
       lastActive = caption;
       find('.cnnInfo').textContent = caption || summary();
       for (const [id, b] of stations) b.dataset.active = String(litLayers.has(id));
-      for (const [id, b] of categories) b.dataset.active = String(marks.has(id));
+      for (const [id, b] of categories) b.dataset.active = String(lights.has(model.groups.get(id)));
     }
     const target = hover || model.byRecord.get(focus)?.group.id || category || drill?.id;
     if (model.groups.has(target)) marks.add(target);
     const chosen = model.layers.find((l) => l.id === target);
     if (chosen) for (const g of chosen.groups) marks.add(g.id);
-    volume.draw(motionTime, marks, lights, hit?.row?.id || focus);
+    volume.draw(motionTime, marks, lights, hover || category ? null : focus);
     if (hit && !hit.core && !tip.hidden) {
       tip.style.left =
         Math.max(0, Math.min(canvas.clientWidth - tip.offsetWidth, hit.x + 13)) +
@@ -214,7 +212,9 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
         Math.max(
           0,
           Math.min(canvas.clientHeight - tip.offsetHeight, hit.y - tip.offsetHeight - 12),
-        ) + 'px';
+        ) +
+        canvas.offsetTop +
+        'px';
     }
   }
   const summary = () => model.layers.length + ' layers  ·  ' + model.groups.size + ' categories';
@@ -242,8 +242,15 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
         hover = group.id;
         tip.style.setProperty('--tone', color(i));
         tip.append(
-          el('small', '', layer.title + ' · ' + group.title),
-          el('b', '', hit.row?.title || number(group.rows.length) + ' records'),
+          el(
+            'small',
+            '',
+            layer.title +
+              ' · ' +
+              number(group.rows.length) +
+              (group.rows.length === 1 ? ' record' : ' records'),
+          ),
+          el('b', '', group.title),
         );
         tip.hidden = false;
       }
@@ -252,8 +259,8 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
   }
   function orbit(x, y) {
     const v = volume.view;
-    v.yaw += (volume.vertical ? y : x) * 0.006;
-    v.pitch = Math.max(-1.35, Math.min(1.35, v.pitch + (volume.vertical ? -x : y) * 0.006));
+    v.yaw = Math.max(-1.15, Math.min(1.15, v.yaw + (volume.vertical ? y : x) * 0.006));
+    v.pitch = Math.max(-1.15, Math.min(1.15, v.pitch + (volume.vertical ? x : y) * 0.006));
   }
   function magnify(factor, p, previous = p) {
     const v = volume.view;
@@ -309,7 +316,6 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
     const choice = hit || volume.pick(p.x, p.y, e.pointerType !== 'mouse');
     clearHit();
     if (choice?.core) journal();
-    else if (choice?.row) inspect(choice.row.id);
     else if (choice?.slot) open(choice.slot.layer.id, choice.slot.group.id, canvas);
   };
   canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
@@ -365,7 +371,7 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
       const b = button('cnnStation', '', () => open(id, '', b));
       b.dataset.layer = id;
       const count = el('small');
-      b.append(el('span', 'cnnNum', ordinal(i)), el('b', '', l.title), count);
+      b.append(el('span', 'cnnNum', 'L' + (i + 1)), el('b', '', l.title), count);
       counters.set(id, count);
       stations.set(id, b);
       b.style.setProperty('--tone', color(i));
@@ -605,7 +611,7 @@ export function cnnLayers(parent, inspect, journal, drawOrb) {
         focus === id &&
         !signals.size &&
         !activity.size &&
-        now - lastPaint < 30;
+        now - lastPaint < 48;
       focus = id;
       signals = activity;
       moving = flowing;

@@ -1193,7 +1193,7 @@ function welcomeAI(client, replay = false) {
   document.body.append(panel);
   panel.showModal();
   const started = performance.now();
-  network.fire(panel.querySelector('.neurons'));
+  if (!replay || $('#mapView').value !== '5') network.fire(panel.querySelector('.neurons'));
 
   const voice = new Audio('/takeover.mp3');
   let timer,

@@ -118,12 +118,12 @@ function signal(ctx, e, t, life = false) {
   light(ctx, x, y, 4, '#ffffdd');
 }
 
-const burstMs = 5100, fadeMs = 450;
+const burstMs = 5100, fadeMs = 450, singleArrivalMs = 780;
 // The incoming leg and the halo share one clock. A dropped frame cannot
 // lose the arrival, including the last one after the AI relay has finished.
 export function signalFrame(elapsed, viaAI, running) {
   const period = running ? 1800 : burstMs / 3;
-  const arrival = viaAI ? period : running ? 1500 : 780;
+  const arrival = viaAI ? period : running ? 1500 : singleArrivalMs;
   const transfer = viaAI ? arrival / 2 : 0;
   const phase = elapsed % period;
   const inFlight = elapsed >= 0 && (running || elapsed < burstMs);
@@ -262,7 +262,10 @@ export function cortex(root, select) {
   selectedName.hidden = true;
   layer.append(selectedName);
   const labels = new Map(),
-    pulses = new Map();
+    pulses = new Map(),
+    // Only the live notice callback can add these. Clicking an old notice
+    // or running a local replay must never trigger a CNN event.
+    layerEvents = new Map();
   const mapView = document.getElementById('mapView');
   const hint = document.getElementById('hint'), orbitHint = hint.textContent;
   let layers;
@@ -313,6 +316,9 @@ export function cortex(root, select) {
       },
       (records) => {
         if (cut || paused) return;
+        for (const row of records) {
+          if (firingSources(graph, [row]).size) layerEvents.set(row.id, performance.now());
+        }
         for (const key of firingSources(graph, records)) {
           const owner = graph.nodes.get(key)?.owner;
           if (show && (owner || form === 4)) {
@@ -730,11 +736,13 @@ export function cortex(root, select) {
     if (form === 5) {
       const signals = new Map(), now = performance.now();
       if (!paused && !cut) {
-        for (const id of new Set([...active.keys(), ...pulses.keys()])) {
-          const running = active.has(id);
-          const start = running ? active.get(id) : pulses.get(id) - burstMs;
-          if (!graph.routes.has(id) || (!running && now >= start + burstMs + fadeMs)) continue;
-          signals.set(id, signalFrame(now - start, false, running));
+        for (const [id, start] of layerEvents) {
+          const elapsed = now - start;
+          if (elapsed >= singleArrivalMs + fadeMs || !graph.nodes.has(id)) layerEvents.delete(id);
+          else signals.set(id, signalFrame(elapsed, false, false));
+        }
+        for (const [id, start] of active) {
+          if (graph.routes.has(id)) signals.set(id, signalFrame(now - start, false, true));
         }
       }
       const flowing = !paused && !cut && visible.length > 0;
@@ -1006,6 +1014,7 @@ export function cortex(root, select) {
   slider.oninput = () => {
     alerts.clear();
     pulses.clear();
+    layerEvents.clear();
     cut = +slider.value === rows.length ? null : rows[+slider.value - 1];
     selected = selectedEdge = '';
     rebuild();
@@ -1021,7 +1030,7 @@ export function cortex(root, select) {
     mapView.value = String(form);
     root.classList.toggle('lifeTree', form === 4);
     root.classList.toggle('cnn', form === 5);
-    hint.textContent = form === 5 ? 'Drag to orbit  ·  Scroll to zoom  ·  Select a dot' : orbitHint;
+    hint.textContent = form === 5 ? 'Select a dot for records  ·  Drag to rotate  ·  Scroll to zoom' : orbitHint;
     if (form === 5) {
       layers ??= cnnLayers(layer, id => inspect(graph.nodes.get(id)), () => select(null), paintOrb);
     } else if (layers) {
@@ -1070,11 +1079,13 @@ export function cortex(root, select) {
         layers?.reset();
         alerts.clear();
         pulses.clear();
+        layerEvents.clear();
         audience = role;
       }
       const notices = changes(data, role, serverTime);
 
       for (const [id, end] of pulses) if (end + fadeMs < performance.now()) pulses.delete(id);
+      for (const [id, start] of layerEvents) if (performance.now() - start > singleArrivalMs + fadeMs) layerEvents.delete(id);
       if (!data.length) {
         cut = null;
         pulses.clear();
