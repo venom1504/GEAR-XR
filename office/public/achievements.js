@@ -136,48 +136,67 @@ export function achievements(open, activate) {
   host.setAttribute('role', 'status');
   host.setAttribute('aria-live', 'polite');
   document.body.append(host);
-  let pending = [],
-    timer;
+  // Map activity and popup reading time have separate clocks. Only waiting
+  // needs to fire. Pending notices have already reached the map.
+  const waiting = [], pending = [];
+  let timer, wakeTimer;
   function reset() {
     clearTimeout(timer);
-    pending = [];
+    clearTimeout(wakeTimer);
+    waiting.length = pending.length = 0;
     host.replaceChildren();
   }
   // Retain only the newest unseen save per bot while the user is in Discord.
   const deferred = new Map();
-  function remember(notices) {
-    for (const notice of notices)
-      if (notice.row.connectionId)
-        deferred.set(notice.row.connectionId, {notice, until:Date.now()+300000});
-      else if (notice.row.source === 'Codex save')
-        deferred.set(notice.row.id, {notice, until:Date.now()+300000});
-      else if (notice.replay) deferred.set('local-replay', {notice, until:Date.now()+300000});
-      else if (notice.row.preset && ['passed', 'failed'].includes(notice.row.status))
-        deferred.set('preset:' + notice.row.preset, {notice, until:Date.now()+300000});
-      else if (notice.row.source === 'Discord archive')
-        deferred.set(notice.row.topic, {notice, until:Date.now()+300000});
+  function remember(notices, fired = false) {
+    const until = Date.now() + 300000;
+    for (const notice of notices) {
+      const { row } = notice;
+      let key;
+      if (row.connectionId) key = row.connectionId;
+      else if (row.source === 'Codex save') key = row.id;
+      else if (notice.replay) key = 'local-replay';
+      else if (row.preset && ['passed', 'failed'].includes(row.status)) key = 'preset:' + row.preset;
+      else if (row.source === 'Discord archive') key = row.topic;
+      if (key) deferred.set(key, { notice, until, fired });
+    }
+  }
+  function flush() {
+    clearTimeout(wakeTimer);
+    if (document.hidden || (!waiting.length && !pending.length)) return;
+    if (document.querySelector('.brainWelcome')) {
+      wakeTimer = setTimeout(flush, 300);
+      return;
+    }
+    // One draw for the entire snapshot, even while a popup is held open.
+    const records = [];
+    for (const notice of waiting) {
+      if (notice.replay) notice.replay();
+      else records.push(...(notice.records || [notice.row]));
+    }
+    if (records.length) activate(records);
+    pending.push(...waiting);
+    waiting.length = 0;
+    if (pending.length && !host.childElementCount) next();
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      remember(pending);
+      remember(pending, true);
+      remember(waiting);
       reset();
     } else {
-      for (const {notice,until} of deferred.values()) if (until > Date.now()) pending.push(notice);
+      for (const { notice, until, fired } of deferred.values())
+        if (until > Date.now()) (fired ? pending : waiting).push(notice);
       deferred.clear();
-      if (pending.length && !host.childElementCount) next();
+      flush();
     }
   });
   function next() {
     clearTimeout(timer);
     host.replaceChildren();
     if (!pending.length) return;
-    if (document.hidden || document.querySelector('.brainWelcome')) {
-      timer = setTimeout(next, 500);
-      return;
-    }
+    if (document.hidden || document.querySelector('.brainWelcome')) return flush();
     const { row, label, detail, records, replay } = pending.shift();
-    if (replay) replay();
-    else activate(records || [row]);
     const box = document.createElement('div');
     box.className = 'unlock';
     box.innerHTML =
@@ -211,8 +230,8 @@ export function achievements(open, activate) {
     add(notices) {
       if (!notices.length) return;
       if (document.hidden) return remember(notices);
-      pending.push(...notices);
-      if (!host.childElementCount) next();
+      waiting.push(...notices);
+      flush();
     },
   };
 }
@@ -266,4 +285,18 @@ export function firingSources(graph, records) {
       if (edge.a.id === row.id && edge.b.person) result.add(edge.b.id);
   }
   return result;
+}
+
+// Several saves can share one route to the orb. Mark each original record
+// separately, without ever turning a related node into another firing route.
+export function startPulses(graph, records, pulses, until) {
+  const sources = new Set();
+  for (const row of records) {
+    const keys = firingSources(graph, [row]);
+    if (!keys.size) continue;
+    if (!graph.routes.has(row.id)) pulses.set(row.id, until);
+    for (const key of keys) sources.add(key);
+  }
+  for (const key of sources) pulses.set(key, until);
+  return sources;
 }

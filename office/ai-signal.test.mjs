@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createJournal } from './journal.mjs';
 import { projectHistory } from './history.mjs';
 import { projectGraph } from './public/network.js';
-import { firingSources, tracker, notificationTargets } from './public/achievements.js';
+import { achievements, firingSources, tracker, notificationTargets, startPulses } from './public/achievements.js';
 
 const now = Date.now();
 const chat = { person: 'Ritvik', client: 'ChatGPT', tag: 'ChatOne_73', createdAt: now - 8000 };
@@ -95,12 +95,8 @@ test('long uploads light once on completion and a burst groups only the same gra
   assert.deepEqual(initial(await snapshot(), 'member', now), []);
 });
 
-test('returning to a hidden Office shows the saved route once and clicking selects the actual entry', async (t) => {
-  const { achievements } = await import('./public/achievements.js');
-  const { save, tick, snapshot } = fixture();
-  const { id } = await save(chat, 'hidden-turn');
-  const notices = tick(await snapshot(), 'member', now);
-  const clicks = [], activated = [], elements = {};
+function popupFixture(t) {
+  const clicks = [], batches = [], elements = {};
   const host = {
     childElementCount: 0,
     replaceChildren() { this.childElementCount = 0; },
@@ -110,22 +106,101 @@ test('returning to a hidden Office shows the saved route once and clicking selec
     addEventListener() {},
   };
   const doc = new EventTarget();
-  doc.hidden = true;
+  doc.hidden = false;
   doc.createElement = () => host;
   doc.body = { append() {} };
   doc.querySelector = () => null;
   globalThis.document = doc;
   t.after(() => { delete globalThis.document; });
-  const popup = achievements((id) => clicks.push(id), rows => activated.push(...rows));
+  const popup = achievements((id) => clicks.push(id), rows => batches.push(rows));
   t.after(() => popup.clear());
+  return { popup, doc, host, clicks, batches, elements };
+}
+
+test('returning to a hidden Office shows the saved route once and clicking selects the actual entry', async (t) => {
+  const { save, tick, snapshot } = fixture();
+  const { id } = await save(chat, 'hidden-turn');
+  const notices = tick(await snapshot(), 'member', now);
+  const { popup, doc, clicks, batches, elements } = popupFixture(t);
+  doc.hidden = true;
   popup.add(notices);
-  assert.equal(activated.length, 0);
+  assert.equal(batches.length, 0);
   doc.hidden = false;
   doc.dispatchEvent(new Event('visibilitychange'));
-  assert.deepEqual(activated.map(r => r.id), [id]);
+  assert.deepEqual(batches.flat().map(r => r.id), [id]);
   assert.equal(elements['span span'].textContent, 'Ritvik → ChatGPT → Second Brain');
   elements['.inspectUnlock'].onclick();
   assert.deepEqual(clicks, [id]);
   doc.dispatchEvent(new Event('visibilitychange'));
-  assert.equal(activated.length, 1);
+  assert.equal(batches.length, 1);
+});
+
+test('a held popup never serializes simultaneous or later signals, even on a shared route', async t => {
+  const { save, tick, snapshot } = fixture();
+  const { popup, host, batches, elements, clicks } = popupFixture(t);
+  const first = await save(chat, 'first');
+  const second = await save(chat, 'second');
+  const third = await save(other, 'third');
+  const rows = await snapshot();
+  const notices = tick(rows, 'member', now);
+  popup.add(notices);
+  assert.equal(host.childElementCount, 1);
+  assert.equal(batches.length, 1);
+  const pulses = new Map();
+  const sources = startPulses(projectGraph(rows), batches[0], pulses, 5100);
+  assert.deepEqual(sources, new Set([grantId(chat), grantId(other)]));
+  assert.deepEqual(new Set(pulses.keys()), new Set([first.id, second.id, third.id, ...sources]));
+  host.onmouseenter();
+  const fourth = await save(claude, 'fourth');
+  const nextRows = await snapshot();
+  popup.add(tick(nextRows, 'member', now));
+  assert.equal(batches.length, 2);
+  assert.deepEqual(batches[1].map(row => row.id), [fourth.id]);
+  startPulses(projectGraph(nextRows), batches[1], pulses, 6200);
+  assert.equal(pulses.get(grantId(claude)), 6200);
+  assert.equal(pulses.get(grantId(chat)), 5100);
+  elements['.dismissUnlock'].onclick();
+  elements['.inspectUnlock'].onclick();
+  assert.deepEqual(clicks, [notices[1].row.id]);
+  elements['.dismissUnlock'].onclick();
+  assert.equal(batches.length, 2, 'advancing the queue does not replay signals');
+});
+
+test('hidden saves fire together on return without replaying already lit notifications', async t => {
+  const { popup, doc, batches } = popupFixture(t);
+  const notice = topic => ({ row: { id: topic, topic, source: 'Discord archive' } });
+  popup.add([notice('journalBot'), notice('statusBot')]);
+  doc.hidden = true;
+  doc.dispatchEvent(new Event('visibilitychange'));
+  popup.add([notice('journalBot'), notice('updatesBot')]);
+  assert.equal(batches.length, 1);
+  doc.hidden = false;
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.deepEqual(batches.map(batch => batch.map(row => row.id)),
+    [['journalBot', 'statusBot'], ['journalBot', 'updatesBot']]);
+});
+
+test('the AI welcome defers the whole burst and clearing access cancels outstanding signals', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { popup, doc, batches, host } = popupFixture(t);
+  let welcome = true;
+  doc.querySelector = () => welcome;
+  const row = id => ({ row: { id, title: id } });
+  popup.add([row('a')]);
+  popup.add([row('b')]);
+  t.mock.timers.tick(400);
+  assert.equal(batches.length, 0);
+  welcome = false;
+  t.mock.timers.tick(400);
+  assert.deepEqual(batches[0].map(r => r.id), ['a', 'b']);
+  assert.equal(host.childElementCount, 1);
+  t.mock.timers.tick(5200);
+  assert.equal(batches.length, 1);
+  welcome = true;
+  popup.add([row('c')]);
+  popup.clear();
+  welcome = false;
+  t.mock.timers.tick(6000);
+  assert.equal(host.childElementCount, 0);
+  assert.equal(batches.length, 1);
 });

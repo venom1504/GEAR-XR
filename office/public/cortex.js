@@ -1,4 +1,4 @@
-import { tracker, achievements, notificationTargets, firingSources } from './achievements.js';
+import { tracker, achievements, notificationTargets, startPulses } from './achievements.js';
 import { groups, projectGraph, contributionLines, hitTest, recordLabel } from './network.js';
 import { colorKey, layouts, mapLighting, networkView, viewColor, networkCurve } from './network-views.js';
 
@@ -300,7 +300,7 @@ export function cortex(root, select) {
         if (!hit) return;
         scale = 1;
         layout();
-        for (const key of firingSources(graph, records)) pulses.set(key, performance.now() + burstMs);
+        startPulses(graph, records, pulses, performance.now() + burstMs);
         inspect(hit);
         for (const key of targets) {
           const pin = pins.get(key) || people.get(key);
@@ -310,7 +310,8 @@ export function cortex(root, select) {
       },
       (records) => {
         if (cut || paused) return;
-        for (const key of firingSources(graph, records)) {
+        const sources = startPulses(graph, records, pulses, performance.now() + burstMs);
+        for (const key of sources) {
           const owner = graph.nodes.get(key)?.owner;
           if (show && owner) {
             // On narrow displays the selected provider may be offscreen
@@ -318,7 +319,6 @@ export function cortex(root, select) {
             pins.get(key)?.scrollIntoView({block:'nearest', inline:'nearest'});
             people.get(owner.id)?.scrollIntoView({block:'nearest', inline:'nearest'});
           }
-          pulses.set(key, performance.now() + burstMs);
         }
         if (form === 5) layout();
         else draw();
@@ -824,17 +824,18 @@ export function cortex(root, select) {
       }
       if (lit) {
         const phase = ((1 - (pulses.get(n.id) - now) / burstMs) * 3) % 1;
+        const source = graph.routes.has(n.id);
         ctx.beginPath();
-        ctx.arc(n.xp, n.yp, 7 + 28 * phase, 0, 2 * Math.PI);
+        ctx.arc(n.xp, n.yp, source ? 7 + 28 * phase : 5 + 10 * phase, 0, 2 * Math.PI);
         ctx.strokeStyle = colors.pulse;
         ctx.globalAlpha = 1 - phase;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = source ? 1.6 : 1;
         ctx.stroke();
         moving = true;
       }
       const anchor = n.hub || n.person || pins.has(n.id);
       const color = point || viewColor(form,n);
-      const r = match ? 5 : point ? 3.25 : size * (anchor ? (n.hub ? 4.7 : 3.3) : 1.55 + n.depth);
+      const r = lit && !anchor ? 3.5 : match ? 5 : point ? 3.25 : size * (anchor ? (n.hub ? 4.7 : 3.3) : 1.55 + n.depth);
       if (form >= 4 && n.hub) {
         ctx.beginPath();
         ctx.arc(n.xp,n.yp,9*size,0,2*Math.PI);
