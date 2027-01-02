@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="mouse-cutaway.css?v=grid-9" />
     <link rel="stylesheet" href="abc-grid.css?v=grid-stream-1" />
     <link rel="stylesheet" href="mouse-layout.css?v=range-3" />
+    <link rel="stylesheet" href="organoid.css?v=1" />
     <script type="importmap">
       { "imports": { "three": "./assets/three.module.js" } }
     </script>
@@ -50,6 +51,7 @@
           <option value="home" disabled>Choose an atlas</option>
           <option value="human">Human Autism Gene Expression</option>
           <option value="mouse">Allen CCF Mouse Brain</option>
+          <option value="organoid">Brain Organoids (prototype)</option>
         </select>
       </div>
       <div class="live"><i></i> Research demo</div>
@@ -308,6 +310,21 @@
             <div class="atlas-card-bottom"><span>10 µm source · Mouse reference</span></div>
           </div>
         </button>
+        <button class="atlas-card organoid-atlas-card" data-open-atlas="organoid">
+          <div class="atlas-card-top">
+            <span>Organoid</span><span class="atlas-status">Early prototype</span>
+          </div>
+          <div class="atlas-card-art organoid-card-art" aria-hidden="true">
+            <img src="assets/organoid/preview.jpg" alt="" loading="lazy" />
+          </div>
+          <div class="atlas-card-copy">
+            <h2>Brain Organoids</h2>
+            <p>
+              Recorded activity in 3D over weeks, with a network that forecasts what comes next.
+            </p>
+            <div class="atlas-card-bottom"><span>Recorded and predicted, kept apart</span></div>
+          </div>
+        </button>
       </div>
       <div class="atlas-home-note">
         <span class="dot"></span>
@@ -481,6 +498,8 @@
       </aside>
     </section>
 
+    <section id="organoidAtlas" aria-labelledby="organoidTitle" hidden></section>
+
     <footer>
       <div class="steps" hidden aria-hidden="true">
         <span class="current" id="step1">01 <b>Brain</b></span
@@ -516,6 +535,6 @@
     <script type="module" src="site-ui.js?v=full-prototype-1"></script>
     <script type="module" src="phone-notice.js?v=full-prototype-1"></script>
     <script type="module" src="app.js?v=original-look-1"></script>
-    <script type="module" src="atlas-ui.js?v=range-3"></script>
+    <script type="module" src="atlas-ui.js?v=organoid-1"></script>
   </body>
 </html>

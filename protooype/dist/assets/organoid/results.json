@@ -1,0 +1,136 @@
+{
+ "organoids": [
+  {
+   "id": "23139",
+   "line": "KH2",
+   "days": [
+    28,
+    31,
+    35,
+    38,
+    42,
+    45,
+    49,
+    52
+   ]
+  },
+  {
+   "id": "23141",
+   "line": "C57",
+   "days": [
+    28,
+    31,
+    35,
+    38,
+    42,
+    45,
+    49,
+    52
+   ]
+  },
+  {
+   "id": "23150",
+   "line": "E14",
+   "days": [
+    28,
+    31,
+    35,
+    38,
+    42,
+    45,
+    49,
+    52
+   ]
+  }
+ ],
+ "moments": {
+  "headline": "Yes, for the next few hundredths of a second. The network predicts firing better than the simpler methods, then loses its edge by 100–200 ms.",
+  "bars": [
+   {
+    "name": "Usual rate only",
+    "value": 0,
+    "label": "0"
+   },
+   {
+    "name": "Network, other electrodes hidden",
+    "value": 0.222,
+    "label": "0.22"
+   },
+   {
+    "name": "Straight-line model",
+    "value": 0.242,
+    "label": "0.24"
+   },
+   {
+    "name": "Full network",
+    "value": 0.348,
+    "label": "0.35",
+    "network": true
+   }
+  ],
+  "caption": "Bits of information gained per spike for the next 10 ms. Higher is better. Average of 13 organoids, each scored by a network that never saw it. For 100–200 ms ahead the full network gains only 0.04. On a separate June batch it beat the usual rate in 7 of 11 organoids."
+ },
+ "weeks": {
+  "headline": "Partly. The forecast beats assuming nothing changes, but a simple straight-line model does just as well. The neural network adds nothing here yet.",
+  "bars": [
+   {
+    "name": "Average organoid that day",
+    "value": 6.73,
+    "label": "6.7×"
+   },
+   {
+    "name": "Assume nothing changes",
+    "value": 4.75,
+    "label": "4.7×"
+   },
+   {
+    "name": "Straight-line model",
+    "value": 3.91,
+    "label": "3.9×"
+   },
+   {
+    "name": "Network",
+    "value": 4.06,
+    "label": "4.1×",
+    "network": true
+   }
+  ],
+  "caption": "Typical miss for one patch’s firing rate, as a multiple. Lower is better. Forecasts run from days 28–35 to days 45–52, which is 10 to 24 days ahead. The network beat “nothing changes” in 8 of 11 unseen organoids. With only 11 complete organoids, more data is the main need."
+ },
+ "notes": [
+  [
+   "Recorded (orange).",
+   "Real voltage recordings of mouse organoids on a chip, published by the lab. We detected spikes ourselves in 31 seconds of each recording. They are spikes per electrode, not separated into single neurons."
+  ],
+  [
+   "Predicted (blue).",
+   "The output of our trained networks, calculated live in your browser. The networks never saw any of the three organoids shown here during training."
+  ],
+  [
+   "Linked pairs.",
+   "Electrodes at least 100 µm apart that tend to fire within 10 ms of each other. This is synchrony, not proof of a physical connection."
+  ],
+  [
+   "Organoid shape.",
+   "The see-through body is illustrative, drawn by us. The chip records the surface touching it, so the real 3D shape and deeper activity are not known here."
+  ],
+  [
+   "Not recorded is not zero.",
+   "Different electrodes were used on different days. Dark patches have no forecast or no recording to compare with."
+  ],
+  [
+   "Limits.",
+   "The last recording of these organoids is day 52. This is a research prototype, not a replacement for growing and recording an organoid."
+  ]
+ ],
+ "sources": [
+  [
+   "Recordings: DANDI 001374, CC BY 4.0",
+   "https://dandiarchive.org/dandiset/001374"
+  ],
+  [
+   "Hernandez et al., Stem Cell Reports 2026",
+   "https://doi.org/10.1016/j.stemcr.2026.102832"
+  ]
+ ]
+}
