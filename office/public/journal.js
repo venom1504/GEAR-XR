@@ -42,6 +42,15 @@ export async function copySecret(value, title) {
 }
 
 const endpoint = globalThis.location?.origin + '/mcp';
+const contextPrompt =
+  'Before we begin, familiarize yourself with the entire GEAR-XR project using the Second Brain MCP. Retrieve the project context, development history, research objectives, technical architecture, ML experiments, GitHub contributions, team discussions, previous decisions and outstanding tasks. Search and fetch relevant journal entries beyond the initial summary. Identify any conflicting or outdated information. Then summarize your understanding of the project, our current progress and next steps. Continue consulting the Second Brain whenever additional context is needed.';
+
+function contextControls() {
+  return `<div class="section">Start a new chat <button type="button" data-copy="context">Copy context prompt</button></div>
+    <details><summary>View context prompt</summary><p class="entry-text">${contextPrompt}</p></details>
+    <p>After connecting, select Second Brain in a new chat and paste this prompt to request a project overview.</p>`;
+}
+
 const handoff =
   'Use Second Brain for this GEAR-XR update. Follow my enabled summary preferences and confirm any saved entry.';
 
@@ -81,6 +90,7 @@ function aiSetup(esc, admin, signedIn = false) {
       <li>Paste the URL, choose OAuth and use automatic registration if asked.</li>
       <li>On the GEAR-XR authorization page, enter your real name, GitHub username and team key. Enable shared notes for chat capture. After approval, return to this tab. Your name will appear on the map automatically.</li>
     </ol>
+    ${contextControls()}
     <h3>Share a project update</h3>
     <p>Choose summary categories when connecting. Select or @mention Second Brain on the message describing your work. No setup prompt or extension is needed. Select it again for later updates.</p>
     <p>Your AI may ask for confirmation or skip a tool call. Check the journal for your entry. If it is missing, select the app again and use this optional prompt.</p>
@@ -112,7 +122,7 @@ export function mountJournal(
     for (const button of el.querySelectorAll('[data-copy]'))
       button.onclick = async () => {
         try {
-          await navigator.clipboard.writeText(button.dataset.copy === 'url' ? endpoint : handoff);
+          await navigator.clipboard.writeText({ url: endpoint, context: contextPrompt, instructions: handoff }[button.dataset.copy]);
           message('Copied to clipboard.');
         } catch {
           message('Select the text and copy it manually.');
@@ -141,6 +151,7 @@ export function mountJournal(
     </div>
     <p class="error" role="alert" id="journalError"></p>
     <section data-page="entries">
+      ${contextControls()}
       <div id="projectBrief" hidden>
         <details>
           <summary>Project brief</summary>
@@ -461,9 +472,14 @@ export function mountJournal(
       } else if (d.entry || d.copy) {
         const value = d.entry
           ? location.origin + location.pathname + '#journal/' + encodeURIComponent(d.entry)
-          : { brief, instructions: handoff, url: endpoint }[d.copy];
+          : { brief, context: contextPrompt, instructions: handoff, url: endpoint }[d.copy];
         if (!value) throw Error('Project brief unavailable. Refresh the journal and try again.');
-        await navigator.clipboard.writeText(value);
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch (error) {
+          if (d.copy !== 'context') throw error;
+          return message('Open View context prompt and copy the text manually.');
+        }
         message(d.entry ? 'Copied link. Team access required.' : 'Copied to clipboard.');
       } else if (d.revoke && confirm('Revoke this connection’s access to the team journal?')) {
         b.disabled = true;
